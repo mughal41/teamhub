@@ -22,9 +22,19 @@ import PersonalDocumentsPage from "./views/PersonalDocumentsPage";
 import RolesPermissionsPage from "./views/RolesPermissionsPage";
 import OrganizationProfilePage from "./views/OrganizationProfilePage";
 import BillingPage from "./views/BillingPage";
+import FinanceDashboardPage from "./views/FinanceDashboardPage";
+import IncrementsPage from "./views/IncrementsPage";
+import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
 import { initDB } from "./lib/db";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProtectedRoute, GuestOnly } from "./components/auth/ProtectedRoute";
+
+/** Home screen depends on the signed-in role */
+function HomePage() {
+  const { user } = useAuth();
+  if (user?.roleId === "finance_manager") return <FinanceDashboardPage />;
+  return <DashboardPage />;
+}
 
 export default function App() {
   React.useEffect(() => {
@@ -56,7 +66,7 @@ export default function App() {
             path="/"
             element={
               <ProtectedRoute>
-                <DashboardPage />
+                <HomePage />
               </ProtectedRoute>
             }
           />
@@ -129,6 +139,22 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <PayStructuresPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/increments"
+            element={
+              <ProtectedRoute>
+                <IncrementsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/benefits"
+            element={
+              <ProtectedRoute>
+                <MedicalBenefitsPage />
               </ProtectedRoute>
             }
           />

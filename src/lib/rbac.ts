@@ -11,6 +11,8 @@ export type ModuleKey =
   | "leave"
   | "timesheet"
   | "payroll"
+  | "compensation"
+  | "benefits"
   | "employees"
   | "reports"
   | "roles"
@@ -51,6 +53,8 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
   leave: "Leave",
   timesheet: "Timesheet",
   payroll: "Payroll / salary",
+  compensation: "Increments / compensation",
+  benefits: "Medical / benefits",
   employees: "Employee records",
   reports: "Reports",
   roles: "Roles and settings",
@@ -76,6 +80,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "own",
       timesheet: "own",
       payroll: "own",
+      compensation: "none",
+      benefits: "own",
       employees: "none",
       reports: "none",
       roles: "none",
@@ -97,6 +103,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "view",
       timesheet: "approve",
       payroll: "none",
+      compensation: "none",
+      benefits: "own",
       employees: "view",
       reports: "view",
       roles: "none",
@@ -119,6 +127,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "approve",
       timesheet: "approve",
       payroll: "none",
+      compensation: "none",
+      benefits: "own",
       employees: "view",
       reports: "view",
       roles: "none",
@@ -141,6 +151,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "full",
       timesheet: "view",
       payroll: "view",
+      compensation: "view",
+      benefits: "view",
       employees: "full",
       reports: "full",
       roles: "none",
@@ -154,6 +166,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     notes: [
       "Payroll process, run",
       "Deductions, bonuses",
+      "Increments approve and apply",
+      "Medical claims approve and reimburse",
       "Attendance / leave view for payroll",
       "No delete",
     ],
@@ -163,6 +177,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "view",
       timesheet: "view",
       payroll: "full",
+      compensation: "full",
+      benefits: "full",
       employees: "view",
       reports: "full",
       roles: "none",
@@ -185,6 +201,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "none",
       timesheet: "none",
       payroll: "none",
+      compensation: "none",
+      benefits: "none",
       employees: "view",
       reports: "view",
       roles: "full",
@@ -247,6 +265,8 @@ export type NavModule =
   | "attendance"
   | "performance"
   | "payroll"
+  | "increments"
+  | "benefits"
   | "leave"
   | "recruitment";
 
@@ -269,6 +289,10 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
       return canView(roleId, "employees") || canView(roleId, "reports");
     case "payroll":
       return canView(roleId, "payroll");
+    case "increments":
+      return canView(roleId, "compensation");
+    case "benefits":
+      return canView(roleId, "benefits");
     case "leave":
       return canView(roleId, "leave");
     case "recruitment":
@@ -289,6 +313,8 @@ export const ROUTE_ACCESS: { pattern: RegExp; module: ModuleKey | null; nav?: Na
   { pattern: /^\/performance/, module: "employees", nav: "performance" },
   { pattern: /^\/payroll/, module: "payroll", nav: "payroll" },
   { pattern: /^\/leave/, module: "leave", nav: "leave" },
+  { pattern: /^\/increments/, module: "compensation", nav: "increments" },
+  { pattern: /^\/benefits/, module: "benefits", nav: "benefits" },
   { pattern: /^\/recruitment/, module: "employees", nav: "recruitment" },
   { pattern: /^\/settings\/roles/, module: "roles" },
   { pattern: /^\/settings\/organization/, module: "roles" },

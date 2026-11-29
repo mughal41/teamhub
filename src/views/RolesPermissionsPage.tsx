@@ -17,6 +17,8 @@ const MODULE_ORDER: ModuleKey[] = [
   "leave",
   "timesheet",
   "payroll",
+  "compensation",
+  "benefits",
   "employees",
   "reports",
   "roles",

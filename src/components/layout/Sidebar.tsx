@@ -9,6 +9,8 @@ import {
   CircleDollarSign,
   CalendarX,
   UserPlus2,
+  TrendingUp,
+  HeartPulse,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import * as React from "react";
@@ -29,6 +31,8 @@ const navItems: {
   { icon: UserCheck, label: "Attendance", id: "attendance", path: "/attendance" },
   { icon: LineChart, label: "Performance", id: "performance", path: "/performance" },
   { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll" },
+  { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments" },
+  { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits" },
   { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave" },
   { icon: UserPlus2, label: "Recruitment", id: "recruitment", path: "/recruitment" },
 ];

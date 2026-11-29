@@ -6,7 +6,7 @@ export function AppLayout({ children, title, breadcrumbs }: { children: React.Re
   return (
     <div className="flex bg-surface min-h-screen">
       <Sidebar />
-      <main className="flex-1 lg:pl-64">
+      <main className="flex-1 min-w-0 lg:pl-64">
         <Header title={title} breadcrumbs={breadcrumbs} />
         <div className="p-8">
           {children}
