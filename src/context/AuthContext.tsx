@@ -14,6 +14,8 @@ import {
   canAccessPath,
   type NavModule,
 } from "../lib/rbac";
+import { DEMO_MODE } from "../lib/appConfig";
+import { logAudit } from "../lib/audit";
 
 const SESSION_KEY = "teamhub_auth_session";
 
@@ -178,6 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = React.useCallback((next: AuthUser, rememberMe = false) => {
     writeSession(next, rememberMe);
     setUser(next);
+    logAudit({ module: "Access", action: "Signed in", target: `${next.name} · ${next.roleLabel}` });
   }, []);
 
   const loginAsRole = React.useCallback(
@@ -196,10 +199,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const switchRole = React.useCallback(
     (roleId: RoleId) => {
+      // Becoming another role without signing in again defeats maker-checker and
+      // self-approval rules, so it only exists in demo mode.
+      if (!DEMO_MODE) return;
       const demo = DEMO_USERS.find((u) => u.roleId === roleId);
       if (demo && user) {
+        const from = user;
         writeSession(demo, true);
         setUser(demo);
+        logAudit({
+          module: "Access",
+          action: "Switched role (demo mode)",
+          target: `${from.name} · ${from.roleLabel} → ${demo.roleLabel}`,
+        });
       }
     },
     [user]

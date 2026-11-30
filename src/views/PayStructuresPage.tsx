@@ -31,9 +31,14 @@ import { cn } from "../lib/utils";
 import { AssignStructureModal } from "../components/payroll/AssignStructureModal";
 import { EmployeeOverrideModal } from "../components/payroll/EmployeeOverrideModal";
 import { PayStructureEditor } from "../components/payroll/PayStructureEditor";
+import { useAuth } from "../context/AuthContext";
+import { getOwnEmployeeId } from "../lib/finance";
+import { logAudit } from "../lib/audit";
 
 export default function PayStructuresPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const ownEmployeeId = getOwnEmployeeId(user?.roleId);
 
   const [structures, setStructures] = React.useState<PayStructure[]>(() =>
     getCollection<PayStructure[]>("db_pay_structures", [])
@@ -114,17 +119,52 @@ export default function PayStructuresPage() {
     );
     saveCollection("db_pay_structures", updated);
     setStructures(updated);
+    const s = structures.find((x) => x.id === structureId);
+    logAudit({
+      module: "Compensation",
+      action: "Changed pay structure assignment",
+      target: s?.name || structureId,
+      note: `${assignedEmployeeIds.length} employee(s), ${assignedDepartments.length} department(s), effective ${effectiveDate}`,
+    });
   };
 
   // Handler: Save employee override
+  // Allowance overrides only. Base salary and increment history are never changed here —
+  // salary changes go through Increments (approval + effective date + audit).
   const handleSaveOverride = (newOverride: EmployeeCompensationOverride) => {
+    if (newOverride.employeeId === ownEmployeeId) {
+      showToast("You cannot change your own compensation.");
+      return;
+    }
     const currentList = getCollection<EmployeeCompensationOverride[]>("db_comp_overrides", []);
-    const filtered = currentList.filter(
-      (o) => !(o.employeeId === newOverride.employeeId && o.structureId === newOverride.structureId)
-    );
-    const updated = [...filtered, newOverride];
+    const existing = currentList.find((o) => o.employeeId === newOverride.employeeId);
+    const merged: EmployeeCompensationOverride = {
+      ...existing,
+      ...newOverride,
+      baseSalaryOverride: existing?.baseSalaryOverride,
+      salaryRevisions: existing?.salaryRevisions,
+    };
+    const updated = [...currentList.filter((o) => o.employeeId !== newOverride.employeeId), merged];
     saveCollection("db_comp_overrides", updated);
     setOverrides(updated);
+
+    // Audit each allowance that actually changed
+    const names = new Map((selectedStructure?.earnings || []).map((c) => [c.id, c.name]));
+    const before = new Map((existing?.componentOverrides || []).map((c) => [c.componentId, c.overrideAmount]));
+    const after = new Map(newOverride.componentOverrides.map((c) => [c.componentId, c.overrideAmount]));
+    const changes = Array.from(new Set([...before.keys(), ...after.keys()]))
+      .filter((id) => before.get(id) !== after.get(id))
+      .map((id) => `${names.get(id) || id}: ${before.get(id) ?? "standard"} → ${after.get(id) ?? "standard"}`);
+    const emp = employees.find((e) => e.id === newOverride.employeeId);
+    if (changes.length) {
+      logAudit({
+        module: "Compensation",
+        action: "Changed allowance overrides",
+        target: `${newOverride.employeeId} · ${emp?.name || ""}`,
+        note: `${changes.join(" · ")} — reason: ${newOverride.customNotes || "—"}`,
+      });
+    }
+    showToast(changes.length ? `${changes.length} allowance change(s) saved` : "No changes");
   };
 
   // Handler: Save newly created pay structure from shared editor
@@ -137,14 +177,35 @@ export default function PayStructuresPage() {
     setEditorMode(null);
     setJustCreatedStructure(newStructure);
     showToast("Pay structure created.");
+    logAudit({ module: "Compensation", action: "Created pay structure", target: newStructure.name });
   };
 
   // Handler: Save updated pay structure from shared editor
   const handleSaveUpdatedStructure = (updatedStructure: PayStructure) => {
     const currentStructures = getCollection<PayStructure[]>("db_pay_structures", []);
+    const previous = currentStructures.find((s) => s.id === updatedStructure.id);
     const updatedList = currentStructures.map((s) =>
       s.id === updatedStructure.id ? updatedStructure : s
     );
+    // Structure components change pay for everyone assigned — record what moved
+    const describe = (s?: PayStructure) =>
+      new Map(
+        [...(s?.earnings || []), ...(s?.deductions || [])].map((c) => [
+          c.name,
+          c.type === "percentage" ? `${c.percentage}%` : String(c.defaultAmount ?? 0),
+        ])
+      );
+    const was = describe(previous);
+    const now = describe(updatedStructure);
+    const diffs = Array.from(new Set([...was.keys(), ...now.keys()]))
+      .filter((k) => was.get(k) !== now.get(k))
+      .map((k) => `${k}: ${was.get(k) ?? "—"} → ${now.get(k) ?? "removed"}`);
+    logAudit({
+      module: "Compensation",
+      action: "Edited pay structure",
+      target: updatedStructure.name,
+      note: diffs.length ? diffs.join(" · ") : "Details only (no amounts changed)",
+    });
     saveCollection("db_pay_structures", updatedList);
     setStructures(updatedList);
     setEditorMode(null);
@@ -586,11 +647,8 @@ export default function PayStructuresPage() {
           employee={selectedEmployeeForOverride}
           structure={selectedStructure}
           existingOverride={
-            overrides.find(
-              (o) =>
-                o.employeeId === selectedEmployeeForOverride?.id &&
-                o.structureId === selectedStructure?.id
-            ) || null
+            // One compensation record per employee (it also holds increment history)
+            overrides.find((o) => o.employeeId === selectedEmployeeForOverride?.id) || null
           }
           onSaveOverride={handleSaveOverride}
         />

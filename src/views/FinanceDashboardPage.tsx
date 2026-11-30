@@ -20,6 +20,8 @@ import {
   ChevronRight,
   CheckCircle2,
   Circle,
+  HandCoins,
+  FileBarChart,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
@@ -35,8 +37,13 @@ import {
   getMedicalLimit,
   getMedicalUsed,
   getPayrollSummary,
+  canDecideFor,
   incrementPercent,
 } from "../lib/finance";
+import { getRun } from "../lib/payrollRun";
+import { lastPaidPeriodKey } from "../lib/cycle";
+import { periodLabel } from "../lib/loans";
+import { getLoans, isActive, outstanding } from "../lib/loans";
 import {
   EmployeeCell,
   FinanceStatCard,
@@ -50,28 +57,43 @@ function greeting() {
 }
 
 export default function FinanceDashboardPage() {
-  const { user, canView } = useAuth();
+  const { user, canView, canManage } = useAuth();
+  // Only items this user may decide (own salary / claims go to the HR manager)
+  const mine = (employeeId: string, module: "compensation" | "benefits") =>
+    canDecideFor(user?.roleId, canManage(module), employeeId);
   const { format } = useCurrency();
 
   const payroll = useDbRefresh(getPayrollSummary);
+  // Chart: current cycle if it has payslips, otherwise the last paid month
+  const lastPaid = lastPaidPeriodKey();
+  const chartPeriod = payroll.byDept.length === 0 && lastPaid ? periodLabel(lastPaid) : CURRENT_CYCLE();
+  const chartData = chartPeriod === CURRENT_CYCLE() ? payroll.byDept : getPayrollSummary(chartPeriod).byDept;
   const increments = useDbRefresh(getIncrements);
   const claims = useDbRefresh(getMedicalClaims);
   const employees = useDbRefresh(getEmployees);
   const empById = React.useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
 
-  const pendingInc = increments.filter((r) => r.status === "Pending");
-  const pendingClaims = claims.filter((c) => c.status === "Pending");
-  const toPay = claims.filter((c) => c.status === "Approved");
+  const pendingInc = increments.filter((r) => r.status === "Pending" && mine(r.employeeId, "compensation"));
+  const pendingClaims = claims.filter((c) => c.status === "Pending" && mine(c.employeeId, "benefits"));
+  const toPay = claims.filter((c) => c.status === "Approved" && !c.includedInPayroll);
   const medLimit = employees.reduce((s, e) => s + getMedicalLimit(e.type), 0);
   const medUsed = employees.reduce((s, e) => s + getMedicalUsed(e.id, claims), 0);
-  const payrollDone = payroll.notProcessed === 0 && payroll.pending === 0;
+  // The payroll run (prepare → HR approval → pay & lock) decides whether payroll is done
+  const run = getRun(CURRENT_CYCLE());
+  const payrollDone = run.status === "Paid";
+  const loans = useDbRefresh(getLoans);
+  const activeLoans = loans.filter(isActive);
 
   const responsibilities = [
     {
-      title: `Run ${CURRENT_CYCLE} payroll`,
+      title: `Run ${CURRENT_CYCLE()} payroll`,
       detail: payrollDone
-        ? `All ${payroll.headcount} employees paid`
-        : `${payroll.paid} paid · ${payroll.pending} pending · ${payroll.notProcessed} not processed`,
+        ? `Paid and locked · ${payroll.headcount} employees`
+        : run.status === "Submitted"
+        ? "Waiting for HR manager approval"
+        : run.status === "Approved"
+        ? "Approved — download bank file and disburse"
+        : `${payroll.notProcessed + payroll.pending} payslip(s) to finalize, then submit`,
       done: payrollDone,
       href: "/payroll",
       icon: CircleDollarSign,
@@ -91,13 +113,22 @@ export default function FinanceDashboardPage() {
       icon: HeartPulse,
     },
     {
-      title: "Pay out approved claims",
+      title: "Pay approved claims via payroll",
       detail: toPay.length
         ? `${toPay.length} claim(s) · ${format(toPay.reduce((s, c) => s + (c.approvedAmount ?? c.amount), 0))}`
-        : "Nothing to pay out",
+        : "No approved claims waiting",
       done: toPay.length === 0,
-      href: "/benefits",
+      href: "/payroll",
       icon: Wallet,
+    },
+    {
+      title: "Track loans & advances",
+      detail: activeLoans.length
+        ? `${activeLoans.length} active · ${format(activeLoans.reduce((s, l) => s + outstanding(l), 0))} outstanding`
+        : "No active loans",
+      done: null,
+      href: "/loans",
+      icon: HandCoins,
     },
     {
       title: "Maintain pay structures",
@@ -105,6 +136,13 @@ export default function FinanceDashboardPage() {
       done: null,
       href: "/payroll/pay-structures",
       icon: Layers,
+    },
+    {
+      title: "Reports & audit trail",
+      detail: "Department cost, tax withholding, activity log",
+      done: null,
+      href: "/reports",
+      icon: FileBarChart,
     },
     ...(canView("attendance")
       ? [
@@ -156,7 +194,7 @@ export default function FinanceDashboardPage() {
           <p className="text-[14px] text-[#63716E]">Hello {user?.name.split(" ")[0]}!</p>
           <h2 className="text-[24px] font-bold text-[#203430] tracking-[-0.03em]">{greeting()}</h2>
           <p className="text-[12px] text-[#63716E]">
-            Viewing as <span className="font-bold text-[#0E4D41]">{user?.roleLabel}</span> · payroll cycle {CURRENT_CYCLE}
+            Viewing as <span className="font-bold text-[#0E4D41]">{user?.roleLabel}</span> · payroll cycle {CURRENT_CYCLE()}
           </p>
         </div>
 
@@ -164,7 +202,7 @@ export default function FinanceDashboardPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <FinanceStatCard
-            label={`Net Payroll (${CURRENT_CYCLE})`}
+            label={`Net Payroll (${CURRENT_CYCLE()})`}
             value={format(payroll.totalNet)}
             chip={`${payroll.records} payslips`}
             chipNote={`${format(payroll.totalDeductions)} deductions`}
@@ -174,7 +212,7 @@ export default function FinanceDashboardPage() {
           <FinanceStatCard
             label="Payroll Status"
             value={`${payroll.paid}/${payroll.headcount}`}
-            chip={payrollDone ? "Completed" : `${payroll.pending + payroll.notProcessed} open`}
+            chip={payrollDone ? "Completed" : `Run: ${run.status}`}
             chipNote="employees paid"
             icon={ClipboardCheck}
           />
@@ -227,18 +265,18 @@ export default function FinanceDashboardPage() {
             <div className="flex items-center justify-between mb-1">
               <h3 className="text-[16px] font-bold text-[#203430]">Payroll Cost by Department</h3>
               <span className="h-[34px] px-3 bg-[#E4F2D3] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center">
-                {CURRENT_CYCLE}
+                {chartPeriod}
               </span>
             </div>
-            <p className="text-[11px] text-[#63716E] mb-3">Net pay per department from processed payslips</p>
+            <p className="text-[11px] text-[#63716E] mb-3">{chartPeriod === CURRENT_CYCLE() ? "Net pay per department from processed payslips" : `No payslips yet for ${CURRENT_CYCLE()} — showing the last paid month`}</p>
             <div className="flex-1 min-h-[260px]">
-              {payroll.byDept.length === 0 ? (
+              {chartData.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-[12px] text-[#63716E]">
                   No payslips processed for this cycle yet.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height={340}>
-                  <BarChart data={payroll.byDept} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="#E5E6E6" />
                     <XAxis
                       dataKey="dept"

@@ -120,6 +120,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       "Leave approve",
       "Timesheet approve",
       "Team reports",
+      "Request increments for team",
     ],
     permissions: {
       profile: "own",
@@ -127,7 +128,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "approve",
       timesheet: "approve",
       payroll: "none",
-      compensation: "none",
+      compensation: "view",
       benefits: "own",
       employees: "view",
       reports: "view",
@@ -267,8 +268,16 @@ export type NavModule =
   | "payroll"
   | "increments"
   | "benefits"
+  | "loans"
+  | "reports"
+  | "audit"
   | "leave"
   | "recruitment";
+
+/** HR manager and team leads may raise increment requests; Finance decides them. */
+export function canProposeIncrement(roleId: RoleId): boolean {
+  return roleId === "hr_manager" || roleId === "team_lead";
+}
 
 /**
  * Which nav items each role can see.
@@ -293,6 +302,15 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
       return canView(roleId, "compensation");
     case "benefits":
       return canView(roleId, "benefits");
+    case "loans":
+      // Company loan register: payroll managers and viewers, not "own payslip" roles
+      return can(roleId, "payroll", "view");
+    case "reports":
+      // Finance reports contain salary data
+      return can(roleId, "payroll", "view") && canView(roleId, "reports");
+    case "audit":
+      // Finance reviews its own trail; system admin owns audit logs
+      return canManage(roleId, "payroll") || canManage(roleId, "roles");
     case "leave":
       return canView(roleId, "leave");
     case "recruitment":
@@ -315,6 +333,9 @@ export const ROUTE_ACCESS: { pattern: RegExp; module: ModuleKey | null; nav?: Na
   { pattern: /^\/leave/, module: "leave", nav: "leave" },
   { pattern: /^\/increments/, module: "compensation", nav: "increments" },
   { pattern: /^\/benefits/, module: "benefits", nav: "benefits" },
+  { pattern: /^\/loans/, module: "payroll", nav: "loans" },
+  { pattern: /^\/reports/, module: "reports", nav: "reports" },
+  { pattern: /^\/audit/, module: null, nav: "audit" },
   { pattern: /^\/recruitment/, module: "employees", nav: "recruitment" },
   { pattern: /^\/settings\/roles/, module: "roles" },
   { pattern: /^\/settings\/organization/, module: "roles" },

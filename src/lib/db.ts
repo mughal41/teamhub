@@ -151,6 +151,15 @@ export interface EmployeeCompensationOverride {
   employeeId: string;
   structureId: string;
   baseSalaryOverride?: number;
+  /**
+   * Approved salary increments. Each one replaces the base salary for payroll
+   * periods that end on or after its effective date (ISO yyyy-mm-dd).
+   */
+  salaryRevisions?: {
+    ref: string;
+    effectiveDate: string;
+    baseSalary: number;
+  }[];
   componentOverrides: {
     componentId: string;
     overrideAmount: number;

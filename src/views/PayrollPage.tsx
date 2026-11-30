@@ -49,7 +49,13 @@ import {
   getEmployeeOverride,
   calculateEmployeePayrollBreakdown,
   getMonthlyPayrollAnalytics,
+  periodEndOf,
 } from "../lib/payrollResolver";
+import { isLocked, upsertPayrollRecord } from "../lib/payrollRun";
+import { currentCycleParts } from "../lib/cycle";
+import { getPayableClaims } from "../lib/finance";
+import { logAudit } from "../lib/audit";
+import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
 
 function SegmentedProgressBar({
   distribution,
@@ -134,8 +140,9 @@ export default function PayrollPage() {
   }, []);
 
   // Monthly Payroll Period selector state (Default June 2035 matching Figma)
-  const [selectedMonth, setSelectedMonth] = React.useState("June");
-  const [selectedYear, setSelectedYear] = React.useState("2035");
+  // Opens on the current cycle (month after the last paid payroll)
+  const [selectedMonth, setSelectedMonth] = React.useState(() => currentCycleParts().month);
+  const [selectedYear, setSelectedYear] = React.useState(() => currentCycleParts().year);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = React.useState(false);
   const monthPickerRef = React.useRef<HTMLDivElement>(null);
 
@@ -287,6 +294,13 @@ export default function PayrollPage() {
           employee: emp,
           structure: struc,
           override,
+          periodEnd: periodEndOf(selectedMonth, selectedYear),
+          // Same approved medical claims the payslip modal will add, so list and modal agree
+          customReimbursements: getPayableClaims(emp.id).map((c) => ({
+            id: c.id,
+            name: `Medical claim ${c.id}`,
+            amount: c.approvedAmount ?? c.amount,
+          })),
         });
 
         list.push({
@@ -450,35 +464,33 @@ export default function PayrollPage() {
     setIsModalOpen(true);
   };
 
-  // Save Draft handler
-  const handleSaveDraft = (updatedRecord: any) => {
-    const currentList = getCollection<any[]>("db_payroll", []);
-    const exists = currentList.some((p) => p.id === updatedRecord.id);
-    let updated: any[];
-    if (exists) {
-      updated = currentList.map((p) => (p.id === updatedRecord.id ? updatedRecord : p));
-    } else {
-      updated = [...currentList, updatedRecord];
+  // Payslips are saved per employee AND period, and only while the period's run is Open.
+  // Paying out happens for the whole period in the Payroll Run bar (maker-checker).
+  const savePayslip = (updatedRecord: any, okMsg: string) => {
+    if (!canRunPayroll) return;
+    const res = upsertPayrollRecord(updatedRecord);
+    if (!res.ok) {
+      showToast(res.reason || "This payroll period is locked.");
+      return;
     }
-    saveCollection("db_payroll", updated);
-    setPayrolls(updated);
-    showToast(`Payroll draft saved for ${updatedRecord.name}`);
+    setPayrolls(getCollection<any[]>("db_payroll", []));
+    showToast(okMsg);
   };
 
-  // Finalize handler
+  const handleSaveDraft = (updatedRecord: any) =>
+    savePayslip(updatedRecord, `Payroll draft saved for ${updatedRecord.name}`);
+
   const handleFinalize = (updatedRecord: any) => {
-    const currentList = getCollection<any[]>("db_payroll", []);
-    const exists = currentList.some((p) => p.id === updatedRecord.id);
-    let updated: any[];
-    if (exists) {
-      updated = currentList.map((p) => (p.id === updatedRecord.id ? updatedRecord : p));
-    } else {
-      updated = [...currentList, updatedRecord];
-    }
-    saveCollection("db_payroll", updated);
-    setPayrolls(updated);
-    showToast(`Payroll successfully processed for ${updatedRecord.name}!`);
+    savePayslip(updatedRecord, `Payslip finalized for ${updatedRecord.name}`);
+    logAudit({
+      module: "Payroll",
+      action: "Finalized payslip",
+      target: `${updatedRecord.id} · ${updatedRecord.name} · ${activePeriodLabel}`,
+      amount: parseFloat(String(updatedRecord.total).replace(/[^0-9.-]/g, "")) || 0,
+    });
   };
+
+  const periodLocked = isLocked(activePeriodLabel);
 
   const handleDownloadPayslip = (emp: any) => {
     setPayslipEmployee(emp);
@@ -952,6 +964,18 @@ export default function PayrollPage() {
             </div>
           </Card>
         </div>
+
+        {/* Payroll run for the selected period: maker-checker approval and lock */}
+        {!payrollOwnOnly && (
+          <PayrollRunBar
+            period={activePeriodLabel}
+            headcount={employees.length}
+            processedCount={
+              currentPeriodPayrolls.filter((p) => p.status === "Processed" || p.status === "Paid").length
+            }
+            onToast={showToast}
+          />
+        )}
 
         {/* =========================================================================
             ROW 3: PAYROLL LIST (TABLE) WITH CONTROLS & PERIOD SELECTOR
@@ -1445,7 +1469,7 @@ export default function PayrollPage() {
                             onClick={() => handleRowClick(emp)}
                             className="inline-flex items-center gap-1 bg-[#0E4D41] hover:bg-[#165a4e] text-white px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
                           >
-                            <span>Continue</span>
+                            <span>{canRunPayroll && !periodLocked ? "Continue" : "View"}</span>
                           </button>
                         ) : emp.status === "Pending" ? (
                           <button
@@ -1453,7 +1477,7 @@ export default function PayrollPage() {
                             onClick={() => handleRowClick(emp)}
                             className="inline-flex items-center gap-1 bg-[#F8C947] hover:bg-[#eab932] text-[#203430] px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
                           >
-                            <span>Review</span>
+                            <span>{canRunPayroll && !periodLocked ? "Review" : "View"}</span>
                           </button>
                         ) : (
                           <button
@@ -1461,7 +1485,7 @@ export default function PayrollPage() {
                             onClick={() => handleRowClick(emp)}
                             className="inline-flex items-center gap-1 bg-[#35BFA3] hover:bg-[#28C2A9] text-white px-2.5 py-1 rounded-[6px] text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
                           >
-                            <span>Process</span>
+                            <span>{canRunPayroll && !periodLocked ? "Process" : "View"}</span>
                           </button>
                         )}
                       </td>
@@ -1596,6 +1620,7 @@ export default function PayrollPage() {
         period={activePeriodLabel}
         onSaveDraft={handleSaveDraft}
         onFinalize={handleFinalize}
+        locked={periodLocked}
         onDownloadPayslip={handleDownloadPayslip}
       />
 

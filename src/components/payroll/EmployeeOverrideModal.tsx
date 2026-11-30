@@ -2,6 +2,7 @@ import * as React from "react";
 import { X, CheckCircle, Edit, Calendar, AlertCircle } from "lucide-react";
 import { Employee, PayStructure, EmployeeCompensationOverride } from "../../lib/db";
 import { cn } from "../../lib/utils";
+import { getCurrentBaseSalary } from "../../lib/finance";
 
 export interface EmployeeOverrideModalProps {
   isOpen: boolean;
@@ -22,9 +23,8 @@ export function EmployeeOverrideModal({
 }: EmployeeOverrideModalProps) {
   if (!isOpen || !employee || !structure) return null;
 
-  const [baseSalary, setBaseSalary] = React.useState<number>(
-    existingOverride?.baseSalaryOverride || 3000
-  );
+  // Read-only: base salary changes only through Increments (approval, effective date, audit)
+  const baseSalary = getCurrentBaseSalary(employee);
   const [componentOverrides, setComponentOverrides] = React.useState<
     { componentId: string; overrideAmount: number; reason: string; effectiveDate: string }[]
   >(existingOverride?.componentOverrides || []);
@@ -54,15 +54,24 @@ export function EmployeeOverrideModal({
   };
 
   const handleSave = () => {
-    if (baseSalary <= 0) {
-      setValidationError("Please specify a valid base salary rate.");
+    const before = JSON.stringify(
+      (existingOverride?.componentOverrides || []).map((c) => [c.componentId, c.overrideAmount]).sort()
+    );
+    const after = JSON.stringify(componentOverrides.map((c) => [c.componentId, c.overrideAmount]).sort());
+    const changed = before !== after;
+    if (changed && customNotes.trim().length < 10) {
+      setValidationError("Write the justification for this change (at least 10 characters) — it goes into the audit log.");
       return;
     }
+    // Base salary and increment history are kept by the page; only allowances are sent.
+    // The justification becomes the reason on every changed allowance.
+    const prevAmounts = new Map((existingOverride?.componentOverrides || []).map((c) => [c.componentId, c.overrideAmount]));
     onSaveOverride({
       employeeId: employee.id,
       structureId: structure.id,
-      baseSalaryOverride: baseSalary,
-      componentOverrides,
+      componentOverrides: componentOverrides.map((c) =>
+        prevAmounts.get(c.componentId) === c.overrideAmount ? c : { ...c, reason: customNotes.trim() }
+      ),
       customNotes,
     });
     onClose();
@@ -121,15 +130,20 @@ export function EmployeeOverrideModal({
                   Contractual Base Salary ($)
                 </span>
                 <span className="text-[10px] text-[#63716E]">
-                  Individual gross monthly baseline
+                  Changed only through Increments (approval + effective date)
                 </span>
               </div>
-              <input
-                type="number"
-                value={baseSalary}
-                onChange={(e) => setBaseSalary(parseFloat(e.target.value) || 0)}
-                className="w-28 h-8 px-2.5 text-right font-bold text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg focus:border-[#35BFA3] outline-none"
-              />
+              <div className="flex items-center gap-2">
+                <span className="w-28 h-8 px-2.5 flex items-center justify-end font-bold text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg text-[#63716E]">
+                  {baseSalary.toLocaleString()}
+                </span>
+                <a
+                  href="/increments"
+                  className="text-[11px] font-bold text-[#006B5F] hover:underline whitespace-nowrap"
+                >
+                  Increments →
+                </a>
+              </div>
             </div>
           </div>
 

@@ -25,6 +25,9 @@ import BillingPage from "./views/BillingPage";
 import FinanceDashboardPage from "./views/FinanceDashboardPage";
 import IncrementsPage from "./views/IncrementsPage";
 import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
+import LoansPage from "./views/LoansPage";
+import FinanceReportsPage from "./views/FinanceReportsPage";
+import AuditLogPage from "./views/AuditLogPage";
 import { initDB } from "./lib/db";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProtectedRoute, GuestOnly } from "./components/auth/ProtectedRoute";
@@ -155,6 +158,30 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MedicalBenefitsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/loans"
+            element={
+              <ProtectedRoute>
+                <LoansPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <ProtectedRoute>
+                <FinanceReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/audit"
+            element={
+              <ProtectedRoute>
+                <AuditLogPage />
               </ProtectedRoute>
             }
           />

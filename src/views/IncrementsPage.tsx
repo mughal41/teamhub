@@ -14,6 +14,10 @@ import {
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { canProposeIncrement } from "../lib/rbac";
+import { getVisibleNames } from "../lib/roleScope";
+import { isLocked } from "../lib/payrollRun";
+import { currentPeriodStartISO, currentYear } from "../lib/cycle";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../lib/utils";
 import { cn } from "@/src/lib/utils";
@@ -21,11 +25,21 @@ import {
   type IncrementRequest,
   type IncrementType,
   INCREMENT_TYPES,
-  MONTHLY_INCREMENT_BUDGET,
+  ANNUAL_INCREMENT_BUDGET,
+  incrementBudgetUsed,
+  incrementCostInYear,
   approveIncrement,
   createAndApplyIncrement,
   findEmployee,
-  getCurrentBaseSalary,
+  canDecideFor,
+  isoToDisplay,
+  resolveEffectiveDate,
+  hasPendingIncrement,
+  requestIncrement,
+  getBaseBefore,
+  getOwnEmployeeId,
+  isScheduled,
+  toISODate,
   getEmployees,
   getIncrements,
   incrementPercent,
@@ -53,12 +67,26 @@ const TABS: Tab[] = ["All", "Pending", "Approved", "Rejected"];
 
 export default function IncrementsPage() {
   const { user, canManage } = useAuth();
+  // Finance (full access) creates increments; per-row decisions also block self-approval
+  // and let HR act as second signatory on the Finance manager's own increment.
   const canDecide = canManage("compensation");
+  const decide = (employeeId: string) => canDecideFor(user?.roleId, canDecide, employeeId);
+  const ownId = getOwnEmployeeId(user?.roleId);
   const { format } = useCurrency();
   const { showToast, toastNode } = useToast();
 
-  const increments = useDbRefresh(getIncrements);
+  const allIncrements = useDbRefresh(getIncrements);
   const employees = useDbRefresh(getEmployees);
+  const canPropose = !!user && canProposeIncrement(user.roleId);
+
+  // Team lead sees and requests for their own team only (null = whole company)
+  const visibleNames = user ? getVisibleNames(user.roleId, "compensation") : null;
+  const teamIds = React.useMemo(
+    () => (visibleNames ? employees.filter((e) => visibleNames.includes(e.name)).map((e) => e.id) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [employees, user?.roleId]
+  );
+  const increments = teamIds ? allIncrements.filter((r) => teamIds.includes(r.employeeId)) : allIncrements;
 
   const [tab, setTab] = React.useState<Tab>("Pending");
   const [query, setQuery] = React.useState("");
@@ -69,12 +97,17 @@ export default function IncrementsPage() {
 
   const pending = increments.filter((r) => r.status === "Pending");
   const approved = increments.filter((r) => r.status === "Approved");
-  const approvedImpact = approved.reduce((s, r) => s + (r.proposedSalary - r.currentSalary), 0);
+  // Budget figures are for the current budget year and the whole company
+  const budgetYear = currentYear();
+  const approvedThisYear = allIncrements.filter(
+    (r) => r.status === "Approved" && toISODate(r.effectiveDate).startsWith(budgetYear)
+  );
+  const approvedMonthly = approvedThisYear.reduce((s, r) => s + (r.proposedSalary - r.currentSalary), 0);
   const pendingImpact = pending.reduce((s, r) => s + (r.proposedSalary - r.currentSalary), 0);
-  const avgPct = approved.length
-    ? approved.reduce((s, r) => s + incrementPercent(r), 0) / approved.length
+  const avgPct = approvedThisYear.length
+    ? approvedThisYear.reduce((s, r) => s + incrementPercent(r), 0) / approvedThisYear.length
     : 0;
-  const budgetLeft = MONTHLY_INCREMENT_BUDGET - approvedImpact;
+  const budgetLeft = ANNUAL_INCREMENT_BUDGET - incrementBudgetUsed(allIncrements, budgetYear);
 
   const counts = {
     All: increments.length,
@@ -108,7 +141,17 @@ export default function IncrementsPage() {
         {!canDecide && (
           <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
-            View only — increments are approved and applied by the Finance manager.
+            {canPropose
+              ? "You can request increments; the Finance manager approves them."
+              : "View only — increments are approved by the Finance manager."}
+            {user?.roleId === "hr_manager" && " You also sign off the Finance manager's own increment as second signatory."}
+            {user?.roleId === "team_lead" && " Showing your team only."}
+          </div>
+        )}
+        {canDecide && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
+            <Info className="h-3.5 w-3.5 text-[#006B5F] shrink-0" />
+            Approved increments apply from their effective date. Your own increment is approved by the HR manager.
           </div>
         )}
 
@@ -122,23 +165,23 @@ export default function IncrementsPage() {
             highlight
           />
           <FinanceStatCard
-            label="Approved This Cycle"
-            value={String(approved.length)}
-            chip={`+${format(approvedImpact)}`}
-            chipNote="added to monthly payroll"
+            label={`Approved ${budgetYear}`}
+            value={String(approvedThisYear.length)}
+            chip={`+${format(approvedMonthly)}`}
+            chipNote="per month on payroll"
             icon={TrendingUp}
           />
           <FinanceStatCard
-            label="Average Increment"
+            label={`Average Increment ${budgetYear}`}
             value={`${avgPct.toFixed(1)}%`}
             chip="Approved only"
             icon={Percent}
           />
           <FinanceStatCard
-            label="Monthly Budget Left"
+            label={`${budgetYear} Budget Left`}
             value={format(Math.max(0, budgetLeft))}
-            chip={`of ${format(MONTHLY_INCREMENT_BUDGET)}`}
-            chipNote={budgetLeft < 0 ? "over budget" : "increment budget"}
+            chip={`of ${format(ANNUAL_INCREMENT_BUDGET)}`}
+            chipNote={budgetLeft < 0 ? "over budget" : "yearly increment budget"}
             icon={Wallet}
           />
         </div>
@@ -162,10 +205,10 @@ export default function IncrementsPage() {
                   className="h-9 w-60 pl-8 pr-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
                 />
               </div>
-              {canDecide && (
+              {(canDecide || canPropose) && (
                 <button type="button" className={cn(primaryBtn, "ml-auto")} onClick={() => setCreating(true)}>
                   <Plus className="h-3.5 w-3.5" />
-                  New Increment
+                  {canDecide ? "New Increment" : "Request Increment"}
                 </button>
               )}
             </div>
@@ -226,6 +269,12 @@ export default function IncrementsPage() {
                         </td>
                         <td className="px-4 py-3">
                           <StatusPill status={r.status} />
+                          {isScheduled(r) && (
+                            <p className="text-[10px] text-[#63716E] mt-0.5 whitespace-nowrap">Scheduled</p>
+                          )}
+                          {r.status === "Pending" && r.employeeId === ownId && (
+                            <p className="text-[10px] text-[#63716E] mt-0.5 whitespace-nowrap">Awaiting HR</p>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-center">
                           <button
@@ -233,12 +282,12 @@ export default function IncrementsPage() {
                             onClick={() => setReviewing(r)}
                             className={cn(
                               "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1",
-                              r.status === "Pending" && canDecide
+                              r.status === "Pending" && decide(r.employeeId)
                                 ? "bg-[#35BFA3] hover:bg-[#28C2A9] text-white"
                                 : "bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41]"
                             )}
                           >
-                            {r.status === "Pending" && canDecide ? "Review" : <><Eye className="h-3 w-3" /> View</>}
+                            {r.status === "Pending" && decide(r.employeeId) ? "Review" : <><Eye className="h-3 w-3" /> View</>}
                           </button>
                         </td>
                       </tr>
@@ -254,18 +303,25 @@ export default function IncrementsPage() {
       {reviewing && (
         <IncrementReviewModal
           request={reviewing}
-          canDecide={canDecide}
+          canDecide={decide(reviewing.employeeId)}
+          isOwn={reviewing.employeeId === ownId}
           budgetLeft={budgetLeft}
           onClose={() => setReviewing(null)}
           onApprove={(comment) => {
+            if (!decide(reviewing.employeeId)) return;
             const res = approveIncrement(reviewing.id, user?.name || "Finance", comment);
             setReviewing(null);
             if (res) {
               const name = findEmployee(res.employeeId)?.name || res.employeeId;
-              showToast(`Approved — ${name}'s base salary is now ${format(res.proposedSalary)}`);
+              showToast(
+                isScheduled(res)
+                  ? `Approved — ${name} moves to ${format(res.proposedSalary)} from ${res.effectiveDate}`
+                  : `Approved — ${name}'s base salary is now ${format(res.proposedSalary)}`
+              );
             }
           }}
           onReject={(comment) => {
+            if (!decide(reviewing.employeeId)) return;
             rejectIncrement(reviewing.id, user?.name || "Finance", comment);
             setReviewing(null);
             showToast(`Increment ${reviewing.id} rejected`);
@@ -275,8 +331,26 @@ export default function IncrementsPage() {
 
       {creating && (
         <NewIncrementModal
+          mode={canDecide ? "grant" : "request"}
+          excludeEmployeeId={ownId}
+          allowedIds={teamIds}
           onClose={() => setCreating(false)}
           onSave={(input) => {
+            if (!canDecide) {
+              const req = requestIncrement({
+                ...input,
+                requestedBy: user?.name || "",
+                requestedByRole: user?.roleLabel || "",
+              });
+              setCreating(false);
+              setTab("Pending");
+              showToast(
+                req
+                  ? `${req.id} sent to Finance for approval`
+                  : "Could not send — this employee already has a pending request"
+              );
+              return;
+            }
             const res = createAndApplyIncrement({
               ...input,
               reviewer: user?.name || "Finance",
@@ -285,7 +359,11 @@ export default function IncrementsPage() {
             setCreating(false);
             if (res) {
               const name = findEmployee(res.employeeId)?.name || res.employeeId;
-              showToast(`Increment applied — ${name} now earns ${format(res.proposedSalary)}`);
+              showToast(
+                isScheduled(res)
+                  ? `Increment approved — ${name} moves to ${format(res.proposedSalary)} from ${res.effectiveDate}`
+                  : `Increment applied — ${name} now earns ${format(res.proposedSalary)}`
+              );
             }
           }}
         />
@@ -324,6 +402,7 @@ function SalaryCompare({ current, proposed }: { current: number; proposed: numbe
 function IncrementReviewModal({
   request,
   canDecide,
+  isOwn,
   budgetLeft,
   onClose,
   onApprove,
@@ -331,6 +410,7 @@ function IncrementReviewModal({
 }: {
   request: IncrementRequest;
   canDecide: boolean;
+  isOwn: boolean;
   budgetLeft: number;
   onClose: () => void;
   onApprove: (comment: string) => void;
@@ -342,8 +422,16 @@ function IncrementReviewModal({
   const emp = findEmployee(request.employeeId);
   const isPending = request.status === "Pending";
   const impact = request.proposedSalary - request.currentSalary;
-  const overBudget = isPending && impact > budgetLeft;
   const pct = incrementPercent(request);
+  // If the requested month is already locked, approval starts it in the first open month
+  const effective = isPending ? resolveEffectiveDate(request.effectiveDate) : { iso: toISODate(request.effectiveDate), moved: false };
+  const effectiveLabel = effective.moved ? isoToDisplay(effective.iso) : request.effectiveDate;
+  // Charged to the budget year the increment starts in (monthly raise × months left in that year)
+  const costYear = effective.iso.slice(0, 4);
+  const yearCost = incrementCostInYear({ ...request, effectiveDate: effectiveLabel }, costYear);
+  const monthsInYear = impact > 0 ? Math.round(yearCost / impact) : 0;
+  const isCurrentBudgetYear = costYear === currentYear();
+  const overBudget = isPending && isCurrentBudgetYear && yearCost > budgetLeft;
 
   return (
     <FinanceModal
@@ -367,7 +455,7 @@ function IncrementReviewModal({
               Reject
             </button>
             <button type="button" className={primaryBtn} onClick={() => onApprove(comment.trim())}>
-              Approve & Apply
+              Approve
             </button>
           </>
         ) : (
@@ -386,6 +474,23 @@ function IncrementReviewModal({
       </div>
 
       <SalaryCompare current={request.currentSalary} proposed={request.proposedSalary} />
+
+      {effective.moved && (
+        <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
+          <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+          <span>
+            Requested from <strong>{request.effectiveDate}</strong>, but that payroll month is already locked. If approved it
+            starts from <strong>{effectiveLabel}</strong>. Back-pay for the locked month is not included.
+          </span>
+        </div>
+      )}
+
+      {isPending && isOwn && (
+        <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
+          <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+          <span>This is your own increment. To keep duties separate it is approved by the HR manager, not by you.</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 text-[11px]">
         <div>
@@ -413,9 +518,11 @@ function IncrementReviewModal({
         >
           <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
           <span>
-            {overBudget
-              ? `This adds ${format(impact)}/month but only ${format(Math.max(0, budgetLeft))} of this cycle's increment budget is left.`
-              : `Adds ${format(impact)}/month. ${format(budgetLeft - impact)} of this cycle's increment budget remains after approval.`}
+            {!isCurrentBudgetYear
+              ? `Adds ${format(impact)}/month from ${effectiveLabel} — charged to the ${costYear} budget (${format(yearCost)}).`
+              : overBudget
+              ? `Costs ${format(yearCost)} in ${costYear} (${format(impact)}/month × ${monthsInYear} months) but only ${format(Math.max(0, budgetLeft))} of the ${costYear} increment budget is left.`
+              : `Costs ${format(yearCost)} in ${costYear} (${format(impact)}/month × ${monthsInYear} months). ${format(budgetLeft - yearCost)} of the ${costYear} budget remains after approval.`}
             {pct > 10 && " Above the 10% guideline — add a comment for the audit trail."}
           </span>
         </div>
@@ -451,7 +558,11 @@ function IncrementReviewModal({
           </div>
           {request.financeComment && <p className="text-[#203430]">{request.financeComment}</p>}
           {request.status === "Approved" && (
-            <p className="text-[#63716E]">New base salary is applied in Payroll.</p>
+            <p className="text-[#63716E]">
+              {isScheduled(request)
+                ? `Scheduled — Payroll uses the new base from ${request.effectiveDate}.`
+                : `Applied in Payroll from ${request.effectiveDate}.`}
+            </p>
           )}
         </div>
       )}
@@ -460,9 +571,18 @@ function IncrementReviewModal({
 }
 
 function NewIncrementModal({
+  mode: formMode = "grant",
+  excludeEmployeeId,
+  allowedIds,
   onClose,
   onSave,
 }: {
+  /** grant = Finance approves on creation; request = HR / team lead ask Finance */
+  mode?: "grant" | "request";
+  /** The signed-in user — nobody grants or requests their own increment */
+  excludeEmployeeId?: string;
+  /** Limit choices (team lead → own team) */
+  allowedIds?: string[] | null;
   onClose: () => void;
   onSave: (input: {
     employeeId: string;
@@ -473,19 +593,28 @@ function NewIncrementModal({
   }) => void;
 }) {
   const employees = React.useMemo(
-    () => getEmployees().filter((e) => e.status !== "Resigned" && e.status !== "Terminated"),
-    []
+    () =>
+      getEmployees().filter(
+        (e) =>
+          e.status !== "Resigned" &&
+          e.status !== "Terminated" &&
+          e.id !== excludeEmployeeId &&
+          (!allowedIds || allowedIds.includes(e.id))
+      ),
+    [excludeEmployeeId, allowedIds]
   );
+  const isRequest = formMode === "request";
   const [employeeId, setEmployeeId] = React.useState("");
   const [type, setType] = React.useState<IncrementType>("Annual");
   const [mode, setMode] = React.useState<"percent" | "amount">("percent");
   const [value, setValue] = React.useState("");
-  const [effective, setEffective] = React.useState("2035-07-01");
+  const [effective, setEffective] = React.useState(() => currentPeriodStartISO());
   const [reason, setReason] = React.useState("");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const emp = employees.find((e) => e.id === employeeId);
-  const current = emp ? getCurrentBaseSalary(emp) : 0;
+  // Baseline is the salary in force the day before the increment starts
+  const current = emp && effective ? getBaseBefore(emp, toISODate(effective)) : 0;
   const num = parseFloat(value);
   const proposed =
     emp && !isNaN(num)
@@ -497,7 +626,10 @@ function NewIncrementModal({
     if (!emp) next.employee = "Select an employee.";
     if (isNaN(num) || num <= 0) next.value = mode === "percent" ? "Enter a percentage above 0." : "Enter an amount above 0.";
     else if (mode === "percent" && num > 50) next.value = "Increments above 50% need board approval.";
+    if (emp && hasPendingIncrement(emp.id)) next.employee = "This employee already has a pending increment request.";
     if (!effective) next.effective = "Pick the effective date.";
+    // A paid/locked month cannot be changed retroactively — that would need a back-pay adjustment
+    else if (isLocked(effective.slice(0, 7))) next.effective = "That payroll month is already locked. Choose a later date.";
     if (reason.trim().length < 10) next.reason = "Write a short justification (at least 10 characters).";
     setErrors(next);
     if (Object.keys(next).length || !emp) return;
@@ -513,8 +645,12 @@ function NewIncrementModal({
 
   return (
     <FinanceModal
-      title="New Increment"
-      subtitle="Finance-initiated salary revision — applied to Payroll immediately"
+      title={isRequest ? "Request Increment" : "New Increment"}
+      subtitle={
+        isRequest
+          ? "Sent to Finance for approval — nothing changes until Finance approves"
+          : "Finance-initiated salary revision — Payroll uses it from the effective date"
+      }
       onClose={onClose}
       footer={
         <>
@@ -522,7 +658,7 @@ function NewIncrementModal({
             Cancel
           </button>
           <button type="button" className={primaryBtn} onClick={submit}>
-            Apply Increment
+            {isRequest ? "Send Request" : "Approve Increment"}
           </button>
         </>
       }

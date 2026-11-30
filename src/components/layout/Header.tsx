@@ -20,6 +20,7 @@ import { cn } from "@/src/lib/utils";
 import { Link, useNavigate } from "react-router-dom";
 import { TeamHubIcon } from "../ui/TeamHubLogo";
 import { useAuth, DEMO_USERS } from "../../context/AuthContext";
+import { DEMO_MODE } from "../../lib/appConfig";
 
 export function Header({ title, breadcrumbs }: { title: string; breadcrumbs: { label: string; href?: string }[] }) {
   const [isOpenSettings, setIsOpenSettings] = useState(false);
@@ -469,7 +470,8 @@ export function Header({ title, breadcrumbs }: { title: string; breadcrumbs: { l
 
                   <div className="h-px bg-slate-100 my-1" />
 
-                  {/* Demo: switch role without re-login */}
+                  {/* Demo only: switch role without re-login (off unless VITE_DEMO_MODE=true) */}
+                  {DEMO_MODE && (
                   <div className="relative">
                     <button 
                       onClick={() => setIsOpenRoleSwitch(!isOpenRoleSwitch)}
@@ -507,6 +509,7 @@ export function Header({ title, breadcrumbs }: { title: string; breadcrumbs: { l
                       </div>
                     )}
                   </div>
+                  )}
 
                   <button 
                     onClick={() => {

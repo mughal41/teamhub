@@ -25,15 +25,14 @@ import {
   type MedicalClaim,
   CLAIM_CATEGORIES,
   CLAIM_YEAR,
-  CURRENT_CYCLE,
   approveClaim,
+  canDecideFor,
   findEmployee,
   getEmployees,
   getMedicalClaims,
   getMedicalLimit,
   getMedicalRemaining,
   getMedicalUsed,
-  markClaimReimbursed,
   rejectClaim,
   submitClaim,
 } from "../lib/finance";
@@ -62,6 +61,10 @@ export default function MedicalBenefitsPage() {
   const canDecide = canManage("benefits");
   const ownOnly = isOwnOnly("benefits");
   const myEmployeeId = user ? ROLE_IDENTITY[user.roleId].employeeId : undefined;
+  // Nobody approves their own claim; HR is second signatory for the Finance manager's claims
+  const decide = (employeeId: string) => canDecideFor(user?.roleId, canDecide, employeeId);
+  // Everyone with an employee record can claim for themself — including Finance
+  const canSubmitOwn = ownOnly || canDecide;
   const { format } = useCurrency();
   const { showToast, toastNode } = useToast();
 
@@ -82,7 +85,7 @@ export default function MedicalBenefitsPage() {
 
   const pending = claims.filter((c) => c.status === "Pending");
   const awaitingPayout = claims.filter((c) => c.status === "Approved");
-  const reimbursed = claims.filter((c) => c.status === "Reimbursed" && c.claimDate.endsWith(CLAIM_YEAR));
+  const reimbursed = claims.filter((c) => c.status === "Reimbursed" && c.claimDate.endsWith(CLAIM_YEAR()));
   const totalLimit = employees.reduce((s, e) => s + getMedicalLimit(e.type), 0);
   const totalUsed = employees.reduce((s, e) => s + getMedicalUsed(e.id, allClaims), 0);
   const utilisation = totalLimit ? (totalUsed / totalLimit) * 100 : 0;
@@ -125,14 +128,21 @@ export default function MedicalBenefitsPage() {
         {!canDecide && !ownOnly && (
           <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            View only — medical claims are approved and reimbursed by the Finance manager.
+            View only — medical claims are approved by the Finance manager.
+            {user?.roleId === "hr_manager" && " You approve the Finance manager's own claims as second signatory."}
+          </div>
+        )}
+        {canDecide && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
+            <Info className="h-3.5 w-3.5 text-[#006B5F] shrink-0" />
+            Approved claims are paid with the employee's next payroll. Your own claims are approved by the HR manager.
           </div>
         )}
 
         {ownOnly && me ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <FinanceStatCard
-              label={`Yearly Limit (${CLAIM_YEAR})`}
+              label={`Yearly Limit (${CLAIM_YEAR()})`}
               value={format(getMedicalLimit(me.type))}
               chip={me.type}
               icon={ShieldPlus}
@@ -172,11 +182,11 @@ export default function MedicalBenefitsPage() {
               label="Awaiting Payout"
               value={format(sum(awaitingPayout, true))}
               chip={`${awaitingPayout.length} approved`}
-              chipNote={`pay in ${CURRENT_CYCLE}`}
+              chipNote="paid via payroll"
               icon={Wallet}
             />
             <FinanceStatCard
-              label={`Reimbursed ${CLAIM_YEAR}`}
+              label={`Reimbursed ${CLAIM_YEAR()}`}
               value={format(sum(reimbursed, true))}
               chip={`${reimbursed.length} claims`}
               icon={BadgeCheck}
@@ -204,7 +214,7 @@ export default function MedicalBenefitsPage() {
                       : "Check receipts against the yearly limit, then approve and pay out with payroll."}
                   </p>
                 </div>
-                {ownOnly && (
+                {canSubmitOwn && me && (
                   <button type="button" className={primaryBtn} onClick={() => setSubmitting(true)}>
                     <Plus className="h-3.5 w-3.5" />
                     Submit Claim
@@ -257,8 +267,8 @@ export default function MedicalBenefitsPage() {
                   ) : (
                     rows.map((c) => {
                       const emp = empById.get(c.employeeId);
-                      const actionable =
-                        canDecide && (c.status === "Pending" || c.status === "Approved");
+                      // Payout happens through Payroll, so only pending claims need action here
+                      const actionable = c.status === "Pending" && decide(c.employeeId);
                       return (
                         <tr key={c.id} className="hover:bg-[#F8FCF3] transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap">
@@ -282,6 +292,14 @@ export default function MedicalBenefitsPage() {
                           </td>
                           <td className="px-4 py-3">
                             <StatusPill status={c.status} />
+                            {c.status === "Approved" && (
+                              <p className="text-[10px] text-[#63716E] mt-0.5 whitespace-nowrap">
+                                {c.includedInPayroll ? `On ${c.includedInPayroll} payslip` : "Next payroll"}
+                              </p>
+                            )}
+                            {c.status === "Pending" && c.employeeId === myEmployeeId && !ownOnly && (
+                              <p className="text-[10px] text-[#63716E] mt-0.5 whitespace-nowrap">Awaiting HR</p>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-center">
                             <button
@@ -295,7 +313,7 @@ export default function MedicalBenefitsPage() {
                               )}
                             >
                               {actionable ? (
-                                c.status === "Pending" ? "Review" : "Pay Out"
+                                "Review"
                               ) : (
                                 <>
                                   <Eye className="h-3 w-3" /> View
@@ -316,7 +334,7 @@ export default function MedicalBenefitsPage() {
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
               <h3 className="text-[16px] font-bold text-[#203430]">Employee Limits</h3>
               <p className="text-[11px] text-[#63716E] mb-3">
-                {CLAIM_YEAR} yearly cover: Full-Time {format(2000)}, Part-Time {format(1000)}, Intern {format(500)}, Freelance {format(300)}.
+                {CLAIM_YEAR()} yearly cover: Full-Time {format(2000)}, Part-Time {format(1000)}, Intern {format(500)}, Freelance {format(300)}.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-1 gap-x-6 gap-y-3">
                 {limitRows.map(({ emp, used, limit }) => {
@@ -349,22 +367,20 @@ export default function MedicalBenefitsPage() {
           claim={reviewing}
           employee={empById.get(reviewing.employeeId)}
           claims={allClaims}
-          canDecide={canDecide}
+          canDecide={decide(reviewing.employeeId)}
+          isOwn={reviewing.employeeId === myEmployeeId}
           onClose={() => setReviewing(null)}
           onApprove={(amount, comment) => {
+            if (!decide(reviewing.employeeId)) return;
             approveClaim(reviewing.id, amount, user?.name || "Finance", comment);
             setReviewing(null);
-            showToast(`${reviewing.id} approved for ${format(amount)}`);
+            showToast(`${reviewing.id} approved for ${format(amount)} — added to the next payroll`);
           }}
           onReject={(comment) => {
+            if (!decide(reviewing.employeeId)) return;
             rejectClaim(reviewing.id, user?.name || "Finance", comment);
             setReviewing(null);
             showToast(`${reviewing.id} rejected`);
-          }}
-          onReimburse={() => {
-            markClaimReimbursed(reviewing.id);
-            setReviewing(null);
-            showToast(`${reviewing.id} marked as paid in ${CURRENT_CYCLE} payroll`);
           }}
         />
       )}
@@ -391,19 +407,19 @@ function ClaimReviewModal({
   employee,
   claims,
   canDecide,
+  isOwn,
   onClose,
   onApprove,
   onReject,
-  onReimburse,
 }: {
   claim: MedicalClaim;
   employee?: Employee;
   claims: MedicalClaim[];
   canDecide: boolean;
+  isOwn: boolean;
   onClose: () => void;
   onApprove: (amount: number, comment: string) => void;
   onReject: (comment: string) => void;
-  onReimburse: () => void;
 }) {
   const { format } = useCurrency();
   const limit = getMedicalLimit(employee?.type);
@@ -413,7 +429,6 @@ function ClaimReviewModal({
   const [amount, setAmount] = React.useState(String(Math.min(claim.amount, remaining)));
   const [comment, setComment] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const canPay = claim.status === "Approved" && canDecide;
   const exceeds = claim.amount > remaining;
 
   const approve = () => {
@@ -444,15 +459,6 @@ function ClaimReviewModal({
               Approve
             </button>
           </>
-        ) : canPay ? (
-          <>
-            <button type="button" className={secondaryBtn} onClick={onClose}>
-              Later
-            </button>
-            <button type="button" className={primaryBtn} onClick={onReimburse}>
-              Mark Paid in {CURRENT_CYCLE} Payroll
-            </button>
-          </>
         ) : (
           <button type="button" className={secondaryBtn} onClick={onClose}>
             Close
@@ -464,6 +470,13 @@ function ClaimReviewModal({
         <EmployeeCell employee={employee} fallbackId={claim.employeeId} />
         <StatusPill status={claim.status} />
       </div>
+
+      {isPending && isOwn && (
+        <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
+          <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+          <span>This is your own claim. To keep duties separate it is approved by the HR manager, not by you.</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 text-[11px]">
         <div>

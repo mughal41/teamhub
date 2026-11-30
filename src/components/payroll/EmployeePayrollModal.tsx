@@ -28,8 +28,12 @@ import {
   getEmployeeOverride,
   calculateEmployeePayrollBreakdown,
   ResolvedComponentItem,
+  periodEndOf,
 } from "../../lib/payrollResolver";
 import { PayslipModal } from "./PayslipModal";
+import { useAuth } from "../../context/AuthContext";
+import { MEDICAL_LINE_PREFIX, getPayableClaims, markClaimsIncluded } from "../../lib/finance";
+import { TAX_COMPONENT_ID, effectiveRate, monthlyWithholding } from "../../lib/tax";
 
 export interface CustomAdjustmentItem {
   id: string;
@@ -46,6 +50,8 @@ export interface EmployeePayrollModalProps {
   period: string; // e.g. "June 2035"
   onSaveDraft?: (updatedPayroll: any) => void;
   onFinalize?: (updatedPayroll: any) => void;
+  /** The period's payroll run is submitted/approved/paid — no edits allowed */
+  locked?: boolean;
   onDownloadPayslip?: (employee: any) => void;
 }
 
@@ -56,9 +62,16 @@ export function EmployeePayrollModal({
   period = "June 2035",
   onSaveDraft,
   onFinalize,
+  locked = false,
   onDownloadPayslip,
 }: EmployeePayrollModalProps) {
   if (!isOpen || !employee) return null;
+
+  // Only roles with full payroll access (Finance) may edit or finalize, and only while
+  // the period is still open. HR has view access and gets a read-only modal.
+  const { canManage } = useAuth();
+  const hasPayrollAccess = canManage("payroll");
+  const canEdit = hasPayrollAccess && !locked;
 
   // Determine lifecycle state
   const isPaid = employee.status === "Paid";
@@ -69,7 +82,7 @@ export function EmployeePayrollModal({
 
   // Editable mode: default true for Not Processed / Draft / Pending; read-only for Processed & Paid
   const isFinalizedOrPaid = isPaid || isProcessed;
-  const [isEditing, setIsEditing] = React.useState(!isFinalizedOrPaid);
+  const [isEditing, setIsEditing] = React.useState(!isFinalizedOrPaid && canEdit);
   const [isPayslipOpen, setIsPayslipOpen] = React.useState(false);
 
   // Helper numeric parse
@@ -93,7 +106,19 @@ export function EmployeePayrollModal({
   const initialAllowVal = parseNum(employee.allowance);
   const initialOtVal = parseNum(employee.overtime);
   const initialIncVal = parseNum(employee.incen);
-  const initialDedVal = parseNum(employee.deduct);
+  // Late/absence amounts stored on a saved payslip (gross of any waiver), if any
+  const savedDeduction = (id: "late" | "absence"): number | undefined => {
+    const line = (Array.isArray(employee.deductionsBreakdown) ? employee.deductionsBreakdown : []).find(
+      (d: any) => d.id === id
+    );
+    return line ? parseNum(line.amount) + parseNum(line.waived) : undefined;
+  };
+  const savedWaived = (id: "late" | "absence"): number | undefined => {
+    const line = (Array.isArray(employee.deductionsBreakdown) ? employee.deductionsBreakdown : []).find(
+      (d: any) => d.id === id
+    );
+    return line ? parseNum(line.waived) : undefined;
+  };
 
   const baselineBreakdown = React.useMemo(() => {
     return calculateEmployeePayrollBreakdown({
@@ -103,10 +128,14 @@ export function EmployeePayrollModal({
       manualBaseSalary: initialSalaryVal > 0 ? initialSalaryVal : undefined,
       overtime: initialOtVal,
       incentives: initialIncVal,
-      lateDeduction: Math.round(initialDedVal * 0.4) || (isNotProcessed ? 25 : 40),
-      absenceDeduction: Math.round(initialDedVal * 0.6) || (isNotProcessed ? 45 : 60),
+      // Saved payslip amounts win; otherwise the resolver derives them from attendance
+      lateDeduction: savedDeduction("late"),
+      absenceDeduction: savedDeduction("absence"),
+      lateWaived: savedWaived("late"),
+      absenceWaived: savedWaived("absence"),
+      periodEnd: periodEndOf(String(period).split(" ")[0], String(period).split(" ")[1]),
     });
-  }, [employee, struc, override, initialSalaryVal, initialOtVal, initialIncVal, initialDedVal, isNotProcessed]);
+  }, [employee, struc, override, initialSalaryVal, initialOtVal, initialIncVal, isNotProcessed, period]);
 
   // =========================================================================
   // 1. DYNAMIC EARNINGS STATE (Synchronized from assigned Pay Structure)
@@ -119,7 +148,19 @@ export function EmployeePayrollModal({
   const [incentiveAmount, setIncentiveAmount] = React.useState<number>(baselineBreakdown.incentiveAmount);
 
   // Custom Reimbursements
-  const [customReimbursements, setCustomReimbursements] = React.useState<CustomAdjustmentItem[]>([]);
+  // Approved medical claims not yet paid are added automatically, so they are neither
+  // forgotten nor entered twice by hand. Finalizing tags them to this period.
+  const [customReimbursements, setCustomReimbursements] = React.useState<CustomAdjustmentItem[]>(() =>
+    isFinalizedOrPaid
+      ? []
+      : getPayableClaims(employee.id).map((c) => ({
+          id: `${MEDICAL_LINE_PREFIX}${c.id}`,
+          name: `Medical claim ${c.id}`,
+          amount: c.approvedAmount ?? c.amount,
+          reason: `${c.category} · ${c.provider}`,
+          category: "reimbursement" as const,
+        }))
+  );
   const [showAddReimbursement, setShowAddReimbursement] = React.useState(false);
   const [newReimbType, setNewReimbType] = React.useState("Travel");
   const [newReimbName, setNewReimbName] = React.useState("");
@@ -134,8 +175,9 @@ export function EmployeePayrollModal({
   );
 
   // Employee Loans & Salary Advances
-  const hasLoanRecord =
-    employee.hasLoan || employee.id === "EMP-0115" || employee.id === "EMP-0291";
+  // Loan section shows when the Loans & Advances register has a balance or an installment this period
+  const loanOutstanding = baselineBreakdown.loanOutstanding ?? 0;
+  const hasLoanRecord = loanOutstanding > 0 || baselineBreakdown.loanInstallment > 0;
   const [loanInstallment, setLoanInstallment] = React.useState<number>(
     baselineBreakdown.loanInstallment
   );
@@ -211,6 +253,14 @@ export function EmployeePayrollModal({
   // Dynamically compute statutory deductions
   const dynamicDeductions = React.useMemo(() => {
     return deductionItems.map((item) => {
+      // Income tax follows the progressive slabs on taxable pay (reimbursements excluded)
+      if (item.id === TAX_COMPONENT_ID && !item.isOverridden) {
+        return {
+          ...item,
+          amount: monthlyWithholding(grossEarnings - totalCustomReimbursements),
+          description: "Progressive withholding per company tax slabs",
+        };
+      }
       if (item.type === "percentage" && item.percentage && !item.isOverridden) {
         const basisVal = item.basis === "gross" ? grossEarnings : baseSalary;
         return {
@@ -220,7 +270,7 @@ export function EmployeePayrollModal({
       }
       return item;
     });
-  }, [deductionItems, grossEarnings, baseSalary]);
+  }, [deductionItems, grossEarnings, baseSalary, totalCustomReimbursements]);
 
   const totalStatutoryDeductions = dynamicDeductions.reduce((sum, d) => sum + d.amount, 0);
   const effectiveLateDeduction = Math.max(0, lateDeduction - lateWaived);
@@ -397,6 +447,10 @@ export function EmployeePayrollModal({
       ...currentModalRecord,
       status: "Processed",
     };
+    const claimIds = customReimbursements
+      .filter((r) => r.id.startsWith(MEDICAL_LINE_PREFIX))
+      .map((r) => r.id.slice(MEDICAL_LINE_PREFIX.length));
+    markClaimsIncluded(claimIds, period);
     onFinalize?.(updated);
     setShowConfirmFinalize(false);
     onClose();
@@ -793,10 +847,17 @@ export function EmployeePayrollModal({
                   <div key={comp.id} className="flex items-center justify-between py-0.5">
                     <div>
                       <span className="text-[#63716E]">{comp.name}</span>
-                      {comp.percentage && (
+                      {comp.id === TAX_COMPONENT_ID && !comp.isOverridden ? (
                         <span className="text-[10px] text-[#A4ACAB] ml-1">
-                          ({comp.percentage}% {comp.basis || "basic"})
+                          (tax slabs ·{" "}
+                          {effectiveRate(grossEarnings - totalCustomReimbursements).toFixed(1)}% effective)
                         </span>
+                      ) : (
+                        comp.percentage && (
+                          <span className="text-[10px] text-[#A4ACAB] ml-1">
+                            ({comp.percentage}% {comp.basis || "basic"})
+                          </span>
+                        )
                       )}
                     </div>
                     <span className="font-semibold text-red-500">
@@ -815,7 +876,8 @@ export function EmployeePayrollModal({
                         Employee Loan Repayment
                       </span>
                       <p className="text-[10px] text-[#63716E]">
-                        Balance: $1,200 · 8 installments remaining
+                        Balance: ${loanOutstanding.toLocaleString()} ·{" "}
+                        {baselineBreakdown.remainingInstallments ?? 0} installment(s) remaining
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -896,7 +958,9 @@ export function EmployeePayrollModal({
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="font-semibold text-[#203430]">Late Arrival Penalty</span>
-                      <p className="text-[10px] text-[#63716E]">Biometric clocking logs</p>
+                      <p className="text-[10px] text-[#63716E]">
+                        {baselineBreakdown.attendanceBasis || "From attendance records"}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-red-500">
@@ -979,7 +1043,9 @@ export function EmployeePayrollModal({
                       <span className="font-semibold text-[#203430]">
                         Unpaid Absence Deduction
                       </span>
-                      <p className="text-[10px] text-[#63716E]">Unapproved leave logs</p>
+                      <p className="text-[10px] text-[#63716E]">
+                        One day's pay per unapproved absent day (attendance)
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-red-500">
@@ -1211,7 +1277,15 @@ export function EmployeePayrollModal({
                 Close
               </button>
 
-              {isEditing && (
+              {!canEdit && (
+                <span className="text-[11px] font-semibold text-[#63716E] bg-white border border-[#EBECEB] px-2.5 py-1.5 rounded-[8px]">
+                  {hasPayrollAccess
+                    ? `${period} payroll is locked for approval/payment`
+                    : "View only — payroll is processed by Finance"}
+                </span>
+              )}
+
+              {isEditing && canEdit && (
                 <>
                   <button
                     type="button"

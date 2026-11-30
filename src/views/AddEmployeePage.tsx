@@ -27,6 +27,7 @@ import { cn } from "@/src/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../context/AuthContext";
 import { Navigate } from "react-router-dom";
+import { logAudit } from "../lib/audit";
 
 // List of Supported Countries for Phone Number Inputs
 const COUNTRIES = [
@@ -366,33 +367,32 @@ export default function AddEmployeePage() {
 
       saveCollection("db_employees", updatedList);
 
-      // Automatically append starting payroll master-card as well!
-      const currentPayroll = getCollection<any[]>("db_payroll", []);
-      const newPayroll = {
-        id: targetId,
-        name: empName,
-        role: empRole,
-        subRole: empRole,
-        date: "28 Jun 35",
-        salary: empSalary,
-        allowance: `$${(allowanceTrans ? 100 : 0) + (allowanceMeal ? 50 : 0) + (allowanceInternet ? 50 : 0)}`,
-        overtime: "$0",
-        incen: "$0",
-        deduct: "$0",
-        total: empSalary,
-        status: "Pending",
-        avatar: newEmp.avatar
-      };
-
-      const payrollIndex = currentPayroll.findIndex(p => p.id === targetId);
-      let updatedPayroll;
-      if (payrollIndex !== -1) {
-        updatedPayroll = [...currentPayroll];
-        updatedPayroll[payrollIndex] = newPayroll;
-      } else {
-        updatedPayroll = [...currentPayroll, newPayroll];
+      // Store the contract salary as the employee's compensation record. No payslip is
+      // created here: the employee appears as "Not Processed" in the current open payroll
+      // period and is paid through the normal prepare → approve → pay flow. (Writing a
+      // payslip directly used to bypass processing and could land in a locked period.)
+      // Only a NEW hire's starting salary is set here. Once a salary exists it can only
+      // change through Increments (approval + effective date + audit).
+      const contractBase = parseFloat(String(empSalary).replace(/[^0-9.]/g, "")) || 0;
+      const overrides = getCollection<any[]>("db_comp_overrides", []);
+      const existing = overrides.find((o) => o.employeeId === targetId);
+      const hasSalaryOnFile = existing && (existing.baseSalaryOverride !== undefined || existing.salaryRevisions?.length);
+      if (contractBase > 0 && !hasSalaryOnFile) {
+        saveCollection("db_comp_overrides", [
+          ...overrides.filter((o) => o.employeeId !== targetId),
+          {
+            ...(existing || { structureId: "", componentOverrides: [] }),
+            employeeId: targetId,
+            baseSalaryOverride: contractBase,
+          },
+        ]);
+        logAudit({
+          module: "Compensation",
+          action: "Set starting salary (new hire)",
+          target: `${targetId} · ${empName}`,
+          amount: contractBase,
+        });
       }
-      saveCollection("db_payroll", updatedPayroll);
 
       // Trigger global tab/view notifications or updates
       window.dispatchEvent(new Event("storage"));

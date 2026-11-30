@@ -11,6 +11,9 @@ import {
   UserPlus2,
   TrendingUp,
   HeartPulse,
+  HandCoins,
+  FileBarChart,
+  ScrollText,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import * as React from "react";
@@ -33,6 +36,9 @@ const navItems: {
   { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll" },
   { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments" },
   { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits" },
+  { icon: HandCoins, label: "Loans & Advances", id: "loans", path: "/loans" },
+  { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports" },
+  { icon: ScrollText, label: "Audit Log", id: "audit", path: "/audit" },
   { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave" },
   { icon: UserPlus2, label: "Recruitment", id: "recruitment", path: "/recruitment" },
 ];
@@ -45,7 +51,7 @@ export function Sidebar() {
 
   return (
     <aside className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-slate-100 bg-white lg:flex justify-between">
-      <div>
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex h-20 items-center px-8">
           <Link to="/" className="flex items-center gap-2.5 group">
             <TeamHubIcon
@@ -68,7 +74,7 @@ export function Sidebar() {
           </div>
         )}
 
-        <div className="space-y-1 px-4 py-2">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-2 custom-scrollbar">
           {visibleItems.map((item) => {
             const isActive =
               location.pathname === item.path ||
@@ -99,7 +105,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <div className="p-4 mb-4">
+      <div className="shrink-0 p-4 mb-4">
         <div className="rounded-[16px] bg-[#E4F2D3] p-5">
           <h4 className="mb-2 text-sm font-bold text-[#0E4D41]">Level Up Your HR System</h4>
           <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">

@@ -5,6 +5,36 @@ import {
   EmployeeCompensationOverride,
   getCollection,
 } from "./db";
+import { TAX_COMPONENT_ID, monthlyWithholding } from "./tax";
+import { installmentFor, outstandingFor } from "./loans";
+import { currentPeriodEnd } from "./cycle";
+import { attendanceDeductions } from "./attendancePay";
+
+
+/** Last day of a payroll month, e.g. ("June", "2035") → 30 Jun 2035 */
+export function periodEndOf(month: string, year: string | number): Date {
+  const idx = new Date(`${month} 1, 2000`).getMonth();
+  const y = Number(year);
+  if (isNaN(idx) || isNaN(y)) return currentPeriodEnd();
+  return new Date(y, idx + 1, 0);
+}
+
+/**
+ * Base salary after applying approved increments whose effective date falls on or
+ * before the end of the payroll period. Revisions dated later are ignored.
+ */
+export function applySalaryRevisions(
+  base: number,
+  override: EmployeeCompensationOverride | undefined,
+  periodEnd: Date = currentPeriodEnd()
+): number {
+  const revisions = override?.salaryRevisions;
+  if (!revisions || revisions.length === 0) return base;
+  const due = revisions
+    .filter((r) => new Date(r.effectiveDate) <= periodEnd)
+    .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
+  return due.length ? due[due.length - 1].baseSalary : base;
+}
 
 export interface ResolvedComponentItem {
   id: string;
@@ -40,6 +70,8 @@ export interface ResolvedPayrollBreakdown {
   effectiveAbsenceDeduction: number;
   absenceWaived: number;
   totalAttendanceDeductions: number;
+  /** How late/absence deductions were derived from attendance */
+  attendanceBasis?: string;
   totalCustomDeductions: number;
   totalDeductions: number;
   netPayable: number;
@@ -111,6 +143,8 @@ export function calculateEmployeePayrollBreakdown(params: {
   lateWaived?: number;
   absenceDeduction?: number;
   absenceWaived?: number;
+  /** End of the payroll period being calculated; decides which increments apply */
+  periodEnd?: Date;
 }): ResolvedPayrollBreakdown {
   const { employee, structure, override } = params;
 
@@ -124,14 +158,16 @@ export function calculateEmployeePayrollBreakdown(params: {
       : 2800;
 
   const baseFromStructure = structure?.earnings?.find((e) => e.id === "comp-base")?.defaultAmount;
-  const baseSalary =
-    params.manualBaseSalary !== undefined
-      ? params.manualBaseSalary
-      : override?.baseSalaryOverride !== undefined
+  const contractualBase =
+    override?.baseSalaryOverride !== undefined
       ? override.baseSalaryOverride
       : baseFromStructure !== undefined
       ? baseFromStructure
       : defaultBaseFromRole;
+  const baseSalary =
+    params.manualBaseSalary !== undefined
+      ? params.manualBaseSalary
+      : applySalaryRevisions(contractualBase, override, params.periodEnd);
 
   // 2. Earnings components resolution (excluding comp-base)
   const earningsComponents: ResolvedComponentItem[] = [];
@@ -229,6 +265,9 @@ export function calculateEmployeePayrollBreakdown(params: {
         amount = compOverride.overrideAmount;
         isOverridden = true;
         overrideReason = compOverride.reason;
+      } else if (comp.id === TAX_COMPONENT_ID) {
+        // Progressive slabs on taxable pay; reimbursements are not income
+        amount = monthlyWithholding(grossEarnings - totalCustomReimbursements);
       } else if (comp.type === "percentage") {
         const pct = comp.percentage || 0;
         const basisVal = comp.basis === "gross" ? grossEarnings : baseSalary;
@@ -253,7 +292,7 @@ export function calculateEmployeePayrollBreakdown(params: {
     });
   } else {
     // Default statutory deductions
-    const defaultTax = Math.round(grossEarnings * 0.08) || 120;
+    const defaultTax = monthlyWithholding(grossEarnings - totalCustomReimbursements);
     const defaultSoc = Math.round(baseSalary * 0.04) || 60;
     totalStatutoryDeductions = defaultTax + defaultSoc;
     deductionsComponents.push(
@@ -263,9 +302,8 @@ export function calculateEmployeePayrollBreakdown(params: {
         category: "deductions",
         type: "percentage",
         amount: defaultTax,
-        percentage: 8,
         basis: "gross",
-        description: "Statutory income tax withholding",
+        description: "Progressive withholding per company tax slabs",
       },
       {
         id: "comp-soc",
@@ -281,20 +319,27 @@ export function calculateEmployeePayrollBreakdown(params: {
   }
 
   // Loan, attendance, and custom deductions
-  const hasLoanRecord =
-    employee?.hasLoan || employee?.id === "EMP-0115" || employee?.id === "EMP-0291";
+  // Loan installment comes from the Loans & Advances register for this period
+  const periodEnd = params.periodEnd || currentPeriodEnd();
+  const loanPeriod = `${periodEnd.getFullYear()}-${String(periodEnd.getMonth() + 1).padStart(2, "0")}`;
   const loanInstallment =
     params.loanInstallment !== undefined
       ? params.loanInstallment
-      : hasLoanRecord
-      ? 150
+      : employee?.id
+      ? installmentFor(employee.id, loanPeriod)
       : 0;
+  const loanOutstanding = employee?.id ? outstandingFor(employee.id) : 0;
 
-  const lateDeduction = params.lateDeduction !== undefined ? params.lateDeduction : 0;
+  // Late / absence deductions come from the month's attendance records unless the caller
+  // passes saved amounts (e.g. a finalized payslip)
+  const attendance = employee?.id ? attendanceDeductions(employee.id, loanPeriod, baseSalary) : null;
+  const lateDeduction =
+    params.lateDeduction !== undefined ? params.lateDeduction : attendance?.lateDeduction ?? 0;
   const lateWaived = params.lateWaived !== undefined ? params.lateWaived : 0;
   const effectiveLateDeduction = Math.max(0, lateDeduction - lateWaived);
 
-  const absenceDeduction = params.absenceDeduction !== undefined ? params.absenceDeduction : 0;
+  const absenceDeduction =
+    params.absenceDeduction !== undefined ? params.absenceDeduction : attendance?.absenceDeduction ?? 0;
   const absenceWaived = params.absenceWaived !== undefined ? params.absenceWaived : 0;
   const effectiveAbsenceDeduction = Math.max(0, absenceDeduction - absenceWaived);
 
@@ -326,13 +371,15 @@ export function calculateEmployeePayrollBreakdown(params: {
     deductionsComponents,
     totalStatutoryDeductions,
     loanInstallment,
-    loanOutstanding: hasLoanRecord ? 1200 : 0,
-    remainingInstallments: hasLoanRecord ? 8 : 0,
+    loanOutstanding,
+    remainingInstallments:
+      loanInstallment > 0 ? Math.ceil(loanOutstanding / loanInstallment) : 0,
     effectiveLateDeduction,
     lateWaived,
     effectiveAbsenceDeduction,
     absenceWaived,
     totalAttendanceDeductions,
+    attendanceBasis: attendance?.basis,
     totalCustomDeductions,
     totalDeductions,
     netPayable,

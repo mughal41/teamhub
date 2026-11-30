@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, AlertCircle, X, Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth, DEMO_USERS } from "../context/AuthContext";
 import type { RoleId } from "../lib/rbac";
+import { DEMO_MODE } from "../lib/appConfig";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -24,8 +25,9 @@ export default function LoginPage() {
   const [forgotSent, setForgotSent] = React.useState<boolean>(false);
   const [forgotLoading, setForgotLoading] = React.useState<boolean>(false);
 
-  // Prefill demo email when role chip changes
+  // Prefill demo email when role chip changes (demo mode only)
   React.useEffect(() => {
+    if (!DEMO_MODE) return;
     const demo = DEMO_USERS.find((u) => u.roleId === selectedRole);
     if (demo) setEmail(demo.email);
   }, [selectedRole]);
@@ -46,7 +48,8 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    // Static auth: match demo email → role, else use selected role
+    // Static auth: the email decides the account. An unknown email used to sign in as
+    // the selected role (e.g. HR manager) — now only allowed in demo mode.
     setTimeout(() => {
       setIsLoading(false);
       const matched = DEMO_USERS.find(
@@ -54,8 +57,11 @@ export default function LoginPage() {
       );
       if (matched) {
         login(matched, rememberMe);
-      } else {
+      } else if (DEMO_MODE) {
         loginAsRole(selectedRole, rememberMe);
+      } else {
+        setErrorMessage("No account found for this email address.");
+        return;
       }
       navigate("/");
     }, 600);
@@ -89,7 +95,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Static role picker (demo RBAC) */}
+        {/* Static role picker (demo RBAC) — only when VITE_DEMO_MODE=true */}
+        {DEMO_MODE && (
         <div className="space-y-2 text-left">
           <label className="block text-sm font-semibold text-[#111827]">
             Sign in as role
@@ -115,6 +122,7 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Email Address */}
         <div className="space-y-1.5 text-left">
