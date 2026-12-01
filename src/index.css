@@ -94,3 +94,40 @@
 }
 
 
+
+/* Payslip printing: only the payslip document is printed, colours kept, full height */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .payslip-print,
+  .payslip-print * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .payslip-print {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .payslip-print .payslip-body {
+    overflow: visible !important;
+    max-height: none !important;
+    background: #ffffff !important;
+  }
+  .print-hidden {
+    display: none !important;
+  }
+}

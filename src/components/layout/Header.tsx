@@ -26,6 +26,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { TeamHubIcon } from "../ui/TeamHubLogo";
 import { useAuth, DEMO_USERS } from "../../context/AuthContext";
 import { DEMO_MODE } from "../../lib/appConfig";
+import { isNotificationFor } from "../../lib/notify";
 import { useGlobalModals } from "../../context/GlobalModalsContext";
 import {
   AttendanceRecord,
@@ -176,11 +177,13 @@ export function Header({
   const isSystemAdmin = user?.roleId === "system_admin";
 
   const roleFilteredFlyoutNotifications = React.useMemo(() => {
-    if (!isSystemAdmin) return flyoutNotifications;
-    return flyoutNotifications.filter(
+    // Targeted items (payroll approvals, payslips, claim decisions) only reach their recipient
+    const mine = flyoutNotifications.filter((n) => isNotificationFor(n, user?.roleId));
+    if (!isSystemAdmin) return mine;
+    return mine.filter(
       (n) => n.category === "system" || n.category === "billing"
     );
-  }, [flyoutNotifications, isSystemAdmin]);
+  }, [flyoutNotifications, isSystemAdmin, user?.roleId]);
 
   const unreadFlyoutCount = roleFilteredFlyoutNotifications.filter((n) => n.unread).length;
   const totalBellCount = unreadFlyoutCount + pendingActionAlerts.length;
@@ -695,6 +698,10 @@ export function Header({
                                 const updated = flyoutNotifications.map(n => n.id === item.id ? { ...n, unread: false } : n);
                                 setFlyoutNotifications(updated);
                                 saveCollection("db_notifications", updated);
+                                if (item.link) {
+                                  setIsOpenNotifications(false);
+                                  navigate(item.link);
+                                }
                               }}
                             >
                               {/* Circle indicators of unread state */}

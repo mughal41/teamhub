@@ -33,13 +33,10 @@ import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
 import LoansPage from "./views/LoansPage";
 import FinanceReportsPage from "./views/FinanceReportsPage";
 import AuditLogPage from "./views/AuditLogPage";
-import FinanceDashboardPage from "./views/FinanceDashboardPage";
-import IncrementsPage from "./views/IncrementsPage";
-import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
+import MyPayPage from "./views/MyPayPage";
 import { initDB } from "./lib/db";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { GlobalModalsProvider } from "./context/GlobalModalsContext";
-import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProtectedRoute, GuestOnly } from "./components/auth/ProtectedRoute";
 
 function RoleDashboardHome() {
@@ -146,6 +143,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          */}
           <Route
             path="/inbox"
             element={
@@ -235,6 +233,14 @@ export default function App() {
             }
           />
           <Route
+            path="/my-pay"
+            element={
+              <ProtectedRoute>
+                <MyPayPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/loans"
             element={
               <ProtectedRoute>
@@ -255,22 +261,6 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <AuditLogPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/increments"
-            element={
-              <ProtectedRoute>
-                <IncrementsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/benefits"
-            element={
-              <ProtectedRoute>
-                <MedicalBenefitsPage />
               </ProtectedRoute>
             }
           />

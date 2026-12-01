@@ -1,4 +1,5 @@
 import * as React from "react";
+import { formatDate, formatISODate } from "../lib/dates";
 import {
   HeartPulse,
   Hourglass,
@@ -36,6 +37,7 @@ import {
   rejectClaim,
   submitClaim,
 } from "../lib/finance";
+import { currentPeriodEnd } from "../lib/cycle";
 import {
   EmployeeCell,
   FilterTabs,
@@ -492,9 +494,31 @@ function ClaimReviewModal({
           <p className="text-[#203430] leading-relaxed">{claim.description}</p>
         </div>
         {claim.receiptName && (
-          <div className="col-span-2 flex items-center gap-2 p-2.5 rounded-lg border border-[#EBECEB]">
-            <Paperclip className="h-3.5 w-3.5 text-[#006B5F]" />
-            <span className="text-[#203430] font-medium truncate">{claim.receiptName}</span>
+          <div className="col-span-2 rounded-lg border border-[#EBECEB] overflow-hidden">
+            <div className="flex items-center gap-2 p-2.5">
+              <Paperclip className="h-3.5 w-3.5 text-[#006B5F]" />
+              <span className="text-[#203430] font-medium truncate flex-1">{claim.receiptName}</span>
+              {claim.receiptDataUrl ? (
+                <a
+                  href={claim.receiptDataUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={claim.receiptName}
+                  className="text-[11px] font-bold text-[#006B5F] hover:underline whitespace-nowrap"
+                >
+                  Open receipt
+                </a>
+              ) : (
+                <span className="text-[10px] text-[#A4ACAB] whitespace-nowrap">file not stored (older claim)</span>
+              )}
+            </div>
+            {claim.receiptDataUrl?.startsWith("data:image/") && (
+              <img
+                src={claim.receiptDataUrl}
+                alt={`Receipt for ${claim.id}`}
+                className="w-full max-h-64 object-contain bg-[#F7F7F7] border-t border-[#EBECEB]"
+              />
+            )}
           </div>
         )}
       </div>
@@ -592,6 +616,7 @@ function SubmitClaimModal({
     description: string;
     amount: number;
     receiptName?: string;
+    receiptDataUrl?: string;
   }) => void;
 }) {
   const { format } = useCurrency();
@@ -602,13 +627,18 @@ function SubmitClaimModal({
   const [amount, setAmount] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [receipt, setReceipt] = React.useState<string>("");
+  const [receiptData, setReceiptData] = React.useState<string>("");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const submit = () => {
     const n = parseFloat(amount);
     const next: Record<string, string> = {};
+    // Dates are checked against the payroll calendar (current cycle / benefit year), not the PC clock
+    const cycleEnd = currentPeriodEnd();
     if (!date) next.date = "Pick the treatment date.";
-    else if (new Date(date) > new Date()) next.date = "Treatment date cannot be in the future.";
+    else if (new Date(`${date}T00:00:00`) > cycleEnd)
+      next.date = `Treatment date cannot be after ${formatDate(cycleEnd)}.`;
+    else if (!date.startsWith(CLAIM_YEAR())) next.date = `Only ${CLAIM_YEAR()} treatments can be claimed against this year's limit.`;
     if (!provider.trim()) next.provider = "Enter the hospital, clinic or pharmacy.";
     if (isNaN(n) || n <= 0) next.amount = "Enter the amount on the receipt.";
     else if (n > remaining) next.amount = `Only ${format(remaining)} of your yearly limit is left.`;
@@ -618,12 +648,33 @@ function SubmitClaimModal({
     if (Object.keys(next).length) return;
     onSubmit({
       category,
-      claimDate: new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+      claimDate: formatISODate(date),
       provider: provider.trim(),
       description: description.trim(),
       amount: n,
       receiptName: receipt,
+      receiptDataUrl: receiptData || undefined,
     });
+  };
+
+  // Keep the actual receipt (≤ 1 MB) so Finance can open it while reviewing
+  const MAX_RECEIPT_BYTES = 1024 * 1024;
+  const onReceipt = (file?: File) => {
+    setReceiptData("");
+    if (!file) return setReceipt("");
+    if (file.size > MAX_RECEIPT_BYTES) {
+      setReceipt("");
+      setErrors((e) => ({ ...e, receipt: "Receipt must be 1 MB or smaller (photo or PDF)." }));
+      return;
+    }
+    setErrors((e) => {
+      const { receipt: _r, ...rest } = e;
+      return rest;
+    });
+    setReceipt(file.name);
+    const reader = new FileReader();
+    reader.onload = () => setReceiptData(String(reader.result || ""));
+    reader.readAsDataURL(file);
   };
 
   const err = (k: string) => errors[k] && <p className="mt-1 text-[11px] text-[#E63D4B]">{errors[k]}</p>;
@@ -722,7 +773,7 @@ function SubmitClaimModal({
             type="file"
             accept=".pdf,image/*"
             className="hidden"
-            onChange={(e) => setReceipt(e.target.files?.[0]?.name || "")}
+            onChange={(e) => onReceipt(e.target.files?.[0])}
           />
         </label>
         {err("receipt")}

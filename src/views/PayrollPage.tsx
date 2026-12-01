@@ -52,9 +52,9 @@ import {
   getMonthlyPayrollAnalytics,
   periodEndOf,
 } from "../lib/payrollResolver";
-import { isLocked, upsertPayrollRecord } from "../lib/payrollRun";
+import { isLocked, money, periodKey, periodLabel, recordsForPeriod, upsertPayrollRecord } from "../lib/payrollRun";
 import { currentCycleParts } from "../lib/cycle";
-import { getPayableClaims } from "../lib/finance";
+import { getPayableArrears, getPayableClaims } from "../lib/finance";
 import { logAudit } from "../lib/audit";
 import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
 
@@ -302,6 +302,7 @@ export default function PayrollPage() {
             name: `Medical claim ${c.id}`,
             amount: c.approvedAmount ?? c.amount,
           })),
+          arrears: getPayableArrears(emp.id).reduce((s, x) => s + x.amount, 0),
         });
 
         list.push({
@@ -493,6 +494,25 @@ export default function PayrollPage() {
 
   const periodLocked = isLocked(activePeriodLabel);
 
+  // Stat-card trends: real change versus the previous month's payslips (no placeholder numbers)
+  const prevKey = (() => {
+    const [y, m] = periodKey(activePeriodLabel).split("-").map(Number);
+    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  })();
+  const prevRecords = recordsForPeriod(prevKey);
+  const prevTotals = prevRecords.reduce(
+    (t, p) => ({
+      salary: t.salary + money(p.salary),
+      allowance: t.allowance + money(p.allowance),
+      overtime: t.overtime + money(p.overtime),
+      incen: t.incen + money(p.incen),
+    }),
+    { salary: 0, allowance: 0, overtime: 0, incen: 0 }
+  );
+  const trendPct = (cur: number, prev: number) =>
+    prev > 0 ? `${cur >= prev ? "+" : ""}${(((cur - prev) / prev) * 100).toFixed(1)}%` : "—";
+  const trendLabel = prevRecords.length ? `vs ${periodLabel(prevKey).split(" ")[0]}` : "no prior month";
+
   const handleDownloadPayslip = (emp: any) => {
     setPayslipEmployee(emp);
     setIsPayslipModalOpen(true);
@@ -520,33 +540,33 @@ export default function PayrollPage() {
           {[
             {
               label: "Total Salary",
-              val: totalBaseSalary > 0 ? "$" + totalBaseSalary.toLocaleString() : "$352,000",
-              change: "+5.4%",
-              trendPeriod: "from May",
+              val: "$" + totalBaseSalary.toLocaleString(),
+              change: trendPct(totalBaseSalary, prevTotals.salary),
+              trendPeriod: trendLabel,
               icon: CircleDollarSign,
               iconColor: "#35BFA3",
             },
             {
               label: "Total Allowances",
-              val: totalAllowances > 0 ? "$" + totalAllowances.toLocaleString() : "$15,000",
-              change: "+3.6%",
-              trendPeriod: "",
+              val: "$" + totalAllowances.toLocaleString(),
+              change: trendPct(totalAllowances, prevTotals.allowance),
+              trendPeriod: trendLabel,
               icon: HandCoins,
               iconColor: "#35BFA3",
             },
             {
               label: "Total Overtime",
-              val: totalOvertime > 0 ? "$" + totalOvertime.toLocaleString() : "$4,800",
-              change: "+2.3%",
-              trendPeriod: "",
+              val: "$" + totalOvertime.toLocaleString(),
+              change: trendPct(totalOvertime, prevTotals.overtime),
+              trendPeriod: trendLabel,
               icon: Clock,
               iconColor: "#35BFA3",
             },
             {
               label: "Total Incentives",
-              val: totalIncentives > 0 ? "$" + totalIncentives.toLocaleString() : "$6,500",
-              change: "+4.9%",
-              trendPeriod: "",
+              val: "$" + totalIncentives.toLocaleString(),
+              change: trendPct(totalIncentives, prevTotals.incen),
+              trendPeriod: trendLabel,
               icon: Banknote,
               iconColor: "#35BFA3",
             },

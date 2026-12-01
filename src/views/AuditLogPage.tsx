@@ -1,4 +1,5 @@
 import * as React from "react";
+import { formatDate } from "../lib/dates";
 import { Search, ScrollText, Download, Lock } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
@@ -118,7 +119,7 @@ export default function AuditLogPage() {
                   rows.map((e) => (
                     <tr key={e.id} className="hover:bg-[#F8FCF3] transition-colors align-top">
                       <td className="px-4 py-3 whitespace-nowrap text-[#63716E]">
-                        {new Date(e.at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                        {formatDate(new Date(e.at))}
                         <p className="text-[10px] text-[#A4ACAB]">
                           {new Date(e.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                         </p>

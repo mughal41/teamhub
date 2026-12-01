@@ -7,6 +7,6 @@ coverage/
 .env*
 !.env.example
 .idea
-
+.aistudio/
 # Local Claude Code project rules (not shared)
 CLAUDE.md

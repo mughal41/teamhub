@@ -32,8 +32,16 @@ import {
 } from "../../lib/payrollResolver";
 import { PayslipModal } from "./PayslipModal";
 import { useAuth } from "../../context/AuthContext";
-import { MEDICAL_LINE_PREFIX, getPayableClaims, markClaimsIncluded } from "../../lib/finance";
+import {
+  MEDICAL_LINE_PREFIX,
+  type ArrearsItem,
+  getPayableArrears,
+  getPayableClaims,
+  markArrearsIncluded,
+  markClaimsIncluded,
+} from "../../lib/finance";
 import { TAX_COMPONENT_ID, effectiveRate, monthlyWithholding } from "../../lib/tax";
+import { logAudit } from "../../lib/audit";
 
 export interface CustomAdjustmentItem {
   id: string;
@@ -148,11 +156,38 @@ export function EmployeePayrollModal({
   const [incentiveAmount, setIncentiveAmount] = React.useState<number>(baselineBreakdown.incentiveAmount);
 
   // Custom Reimbursements
+  // Approved back-pay not yet on a payslip (read-only; included once, then paid with the run)
+  // Lines already saved on a finalized payslip (shown as saved, never recomputed)
+  const savedEarnings: any[] = Array.isArray(employee.earningsBreakdown) ? employee.earningsBreakdown : [];
+  const [arrearsItems] = React.useState<ArrearsItem[]>(() =>
+    isFinalizedOrPaid
+      ? savedEarnings
+          .filter((e) => String(e.id).startsWith("arr-"))
+          .map((e) => ({
+            id: e.id,
+            employeeId: employee.id,
+            ref: String(e.name || "").replace(/^Arrearss*/, "") || e.id,
+            months: [],
+            amount: Number(e.amount) || 0,
+            reason: e.reason || "",
+            createdOn: "",
+          }))
+      : getPayableArrears(employee.id)
+  );
+
   // Approved medical claims not yet paid are added automatically, so they are neither
   // forgotten nor entered twice by hand. Finalizing tags them to this period.
   const [customReimbursements, setCustomReimbursements] = React.useState<CustomAdjustmentItem[]>(() =>
     isFinalizedOrPaid
-      ? []
+      ? savedEarnings
+          .filter((e) => e.category === "reimbursement" || String(e.id).startsWith(MEDICAL_LINE_PREFIX))
+          .map((e) => ({
+            id: String(e.id),
+            name: e.name,
+            amount: Number(e.amount) || 0,
+            reason: e.reason || "",
+            category: "reimbursement" as const,
+          }))
       : getPayableClaims(employee.id).map((c) => ({
           id: `${MEDICAL_LINE_PREFIX}${c.id}`,
           name: `Medical claim ${c.id}`,
@@ -242,12 +277,15 @@ export function EmployeePayrollModal({
   // =========================================================================
   const totalStandardAllowances = allowanceItems.reduce((sum, item) => sum + item.amount, 0);
   const totalCustomReimbursements = customReimbursements.reduce((sum, r) => sum + r.amount, 0);
+  const totalArrears = arrearsItems.reduce((sum, a) => sum + a.amount, 0);
 
+  // Arrears are taxable earnings; reimbursements are not (tax uses gross − reimbursements)
   const grossEarnings =
     baseSalary +
     totalStandardAllowances +
     overtimeAmount +
     incentiveAmount +
+    totalArrears +
     totalCustomReimbursements;
 
   // Dynamically compute statutory deductions
@@ -366,6 +404,13 @@ export function EmployeePayrollModal({
         ...(incentiveAmount > 0
           ? [{ id: "incentives", name: "Performance Incentive", amount: incentiveAmount }]
           : []),
+        ...arrearsItems.map((a) => ({
+          id: a.id,
+          name: `Arrears ${a.ref}`,
+          amount: a.amount,
+          reason: a.reason,
+          category: "arrears",
+        })),
         ...customReimbursements,
       ],
       deductionsBreakdown: [
@@ -451,6 +496,36 @@ export function EmployeePayrollModal({
       .filter((r) => r.id.startsWith(MEDICAL_LINE_PREFIX))
       .map((r) => r.id.slice(MEDICAL_LINE_PREFIX.length));
     markClaimsIncluded(claimIds, period);
+    markArrearsIncluded(arrearsItems.map((a) => a.id), period);
+
+    // Audit every manual change versus what the payroll engine calculated
+    const changes: string[] = [];
+    const base = baselineBreakdown;
+    if (baseSalary !== base.baseSalary) changes.push(`Base ${base.baseSalary} → ${baseSalary}`);
+    allowanceItems.forEach((a) => {
+      const orig = base.earningsComponents.find((c) => c.id === a.id);
+      if (orig && orig.amount !== a.amount) changes.push(`${a.name} ${orig.amount} → ${a.amount}`);
+    });
+    if (overtimeAmount !== base.overtimeAmount) changes.push(`Overtime ${base.overtimeAmount} → ${overtimeAmount}`);
+    if (incentiveAmount !== base.incentiveAmount) changes.push(`Incentive ${base.incentiveAmount} → ${incentiveAmount}`);
+    if (loanInstallment !== base.loanInstallment)
+      changes.push(`Loan installment ${base.loanInstallment} → ${loanInstallment}${loanAdjustmentReason ? ` (${loanAdjustmentReason})` : ""}`);
+    if (lateWaived > 0) changes.push(`Late penalty waived ${lateWaived}${lateWaiverReason ? ` (${lateWaiverReason})` : ""}`);
+    if (absenceWaived > 0) changes.push(`Absence deduction waived ${absenceWaived}${absenceWaiverReason ? ` (${absenceWaiverReason})` : ""}`);
+    customReimbursements
+      .filter((r) => !r.id.startsWith(MEDICAL_LINE_PREFIX))
+      .forEach((r) => changes.push(`Added reimbursement "${r.name}" ${r.amount}${r.reason ? ` (${r.reason})` : ""}`));
+    customDeductions.forEach((d) => changes.push(`Added deduction "${d.name}" ${d.amount}${d.reason ? ` (${d.reason})` : ""}`));
+    if (changes.length) {
+      logAudit({
+        module: "Payroll",
+        action: "Manual payslip adjustments",
+        target: `${employee.id} · ${employee.name} · ${period}`,
+        amount: netPayable,
+        note: changes.join(" · "),
+      });
+    }
+
     onFinalize?.(updated);
     setShowConfirmFinalize(false);
     onClose();
@@ -723,6 +798,20 @@ export function EmployeePayrollModal({
                     </span>
                   )}
                 </div>
+
+                {/* Arrears (back-pay) — approved with an increment, taxable */}
+                {arrearsItems.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between py-1 px-2.5 rounded-lg bg-[#F8FCF3] border border-[#E4F2D3] text-[12px]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold text-[#203430] truncate">Arrears {a.ref}</span>
+                      <span className="text-[10px] text-[#63716E] truncate">({a.months.length} month(s) back-pay · taxable)</span>
+                    </div>
+                    <span className="font-bold text-[#0E4D41] shrink-0">+${a.amount.toLocaleString()}</span>
+                  </div>
+                ))}
 
                 {/* Custom Reimbursements */}
                 {customReimbursements.map((r) => (
@@ -1378,7 +1467,8 @@ export function EmployeePayrollModal({
       <PayslipModal
         isOpen={isPayslipOpen}
         onClose={() => setIsPayslipOpen(false)}
-        employee={currentModalRecord}
+        // A finalized payslip is shown exactly as saved; a draft shows the live calculation
+        employee={isFinalizedOrPaid ? employee : currentModalRecord}
         period={period}
       />
     </>

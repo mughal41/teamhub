@@ -59,6 +59,7 @@ export interface ResolvedPayrollBreakdown {
   overtimeAmount: number;
   incentiveAmount: number;
   totalCustomReimbursements: number;
+  arrearsAmount: number;
   grossEarnings: number;
   deductionsComponents: ResolvedComponentItem[];
   totalStatutoryDeductions: number;
@@ -137,6 +138,8 @@ export function calculateEmployeePayrollBreakdown(params: {
   overtime?: number;
   incentives?: number;
   customReimbursements?: { id: string; name: string; amount: number; reason?: string }[];
+  /** One-time taxable back-pay included on this payslip */
+  arrears?: number;
   customDeductions?: { id: string; name: string; amount: number; reason?: string }[];
   loanInstallment?: number;
   lateDeduction?: number;
@@ -244,8 +247,10 @@ export function calculateEmployeePayrollBreakdown(params: {
     0
   );
 
+  // Arrears (back-pay) are taxable earnings, unlike reimbursements
+  const arrearsAmount = Math.max(0, params.arrears || 0);
   const grossEarnings =
-    baseSalary + totalAllowances + overtimeAmount + incentiveAmount + totalCustomReimbursements;
+    baseSalary + totalAllowances + overtimeAmount + incentiveAmount + arrearsAmount + totalCustomReimbursements;
 
   // 3. Deductions components resolution
   const deductionsComponents: ResolvedComponentItem[] = [];
@@ -367,6 +372,7 @@ export function calculateEmployeePayrollBreakdown(params: {
     overtimeAmount,
     incentiveAmount,
     totalCustomReimbursements,
+    arrearsAmount,
     grossEarnings,
     deductionsComponents,
     totalStatutoryDeductions,

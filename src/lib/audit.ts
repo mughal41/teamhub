@@ -6,6 +6,7 @@
 import { getCollection, saveCollection } from "./db";
 import { ROLE_MAP, type RoleId } from "./rbac";
 import { ROLE_IDENTITY } from "./roleScope";
+import { logAuditEvent } from "./auditLog";
 
 export const AUDIT_KEY = "db_audit_log";
 const SESSION_KEY = "teamhub_auth_session";
@@ -61,4 +62,20 @@ export function logAudit(entry: Omit<AuditEntry, "id" | "at" | "actor" | "actorR
     ...entry,
   };
   saveCollection(AUDIT_KEY, [full, ...list].slice(0, MAX_ENTRIES));
+
+  // Mirror into the company-wide Activity History (system admin). That log is visible to
+  // a role without salary access, so amounts and notes are NOT copied.
+  try {
+    logAuditEvent({
+      actor: full.actor,
+      actorRole: full.actorRole,
+      category: full.module === "Access" ? "security" : "payroll",
+      action: `${full.module}: ${full.action}`,
+      target: full.target,
+      details: "Finance activity — amounts are kept in the Finance audit log.",
+      severity: /reject|sent back|switched role/i.test(full.action) ? "warning" : "info",
+    });
+  } catch {
+    /* the finance log above is the record of truth */
+  }
 }

@@ -27,6 +27,7 @@ import { motion, AnimatePresence } from "motion/react"
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
 import { saveCollection } from "../lib/db"
 import { useAuth } from "../context/AuthContext"
+import { isNotificationFor } from "../lib/notify"
 
 /*
 NotificationItem JSON Data Format Requirement:
@@ -192,11 +193,12 @@ export default function NotificationsPage() {
 
   // Filter logic based on role scope + Category tabs + Search Query
   const roleScopedNotifications = React.useMemo(() => {
-    if (!isSystemAdmin) return notifications
-    return notifications.filter(
+    const mine = notifications.filter((item) => isNotificationFor(item, user?.roleId))
+    if (!isSystemAdmin) return mine
+    return mine.filter(
       (item) => item.category === "system" || item.category === "billing"
     )
-  }, [notifications, isSystemAdmin])
+  }, [notifications, isSystemAdmin, user?.roleId])
 
   const filteredNotifications = roleScopedNotifications.filter(item => {
     const matchesCategory = activeCategory === "all" || item.category === activeCategory

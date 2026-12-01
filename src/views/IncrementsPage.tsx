@@ -1,4 +1,5 @@
 import * as React from "react";
+import { formatISODate } from "../lib/dates";
 import {
   TrendingUp,
   Hourglass,
@@ -33,6 +34,7 @@ import {
   findEmployee,
   canDecideFor,
   isoToDisplay,
+  lockedMonthsBetween,
   resolveEffectiveDate,
   hasPendingIncrement,
   requestIncrement,
@@ -307,9 +309,9 @@ export default function IncrementsPage() {
           isOwn={reviewing.employeeId === ownId}
           budgetLeft={budgetLeft}
           onClose={() => setReviewing(null)}
-          onApprove={(comment) => {
+          onApprove={(comment, payArrears) => {
             if (!decide(reviewing.employeeId)) return;
-            const res = approveIncrement(reviewing.id, user?.name || "Finance", comment);
+            const res = approveIncrement(reviewing.id, user?.name || "Finance", comment, { payArrears });
             setReviewing(null);
             if (res) {
               const name = findEmployee(res.employeeId)?.name || res.employeeId;
@@ -413,7 +415,7 @@ function IncrementReviewModal({
   isOwn: boolean;
   budgetLeft: number;
   onClose: () => void;
-  onApprove: (comment: string) => void;
+  onApprove: (comment: string, payArrears: boolean) => void;
   onReject: (comment: string) => void;
 }) {
   const { format } = useCurrency();
@@ -426,12 +428,17 @@ function IncrementReviewModal({
   // If the requested month is already locked, approval starts it in the first open month
   const effective = isPending ? resolveEffectiveDate(request.effectiveDate) : { iso: toISODate(request.effectiveDate), moved: false };
   const effectiveLabel = effective.moved ? isoToDisplay(effective.iso) : request.effectiveDate;
+  const lockedMonths = effective.moved ? lockedMonthsBetween(toISODate(request.effectiveDate), effective.iso) : [];
+  const [payArrears, setPayArrears] = React.useState(false);
   // Charged to the budget year the increment starts in (monthly raise × months left in that year)
   const costYear = effective.iso.slice(0, 4);
   const yearCost = incrementCostInYear({ ...request, effectiveDate: effectiveLabel }, costYear);
   const monthsInYear = impact > 0 ? Math.round(yearCost / impact) : 0;
   const isCurrentBudgetYear = costYear === currentYear();
-  const overBudget = isPending && isCurrentBudgetYear && yearCost > budgetLeft;
+  // Ticking back-pay adds it to this approval's cost against the budget
+  const backPayCost = payArrears ? Math.max(0, impact) * lockedMonths.length : 0;
+  const totalCost = yearCost + backPayCost;
+  const overBudget = isPending && isCurrentBudgetYear && totalCost > budgetLeft;
 
   return (
     <FinanceModal
@@ -454,7 +461,7 @@ function IncrementReviewModal({
             >
               Reject
             </button>
-            <button type="button" className={primaryBtn} onClick={() => onApprove(comment.trim())}>
+            <button type="button" className={primaryBtn} onClick={() => onApprove(comment.trim(), payArrears)}>
               Approve
             </button>
           </>
@@ -476,12 +483,31 @@ function IncrementReviewModal({
       <SalaryCompare current={request.currentSalary} proposed={request.proposedSalary} />
 
       {effective.moved && (
-        <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
-          <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-          <span>
-            Requested from <strong>{request.effectiveDate}</strong>, but that payroll month is already locked. If approved it
-            starts from <strong>{effectiveLabel}</strong>. Back-pay for the locked month is not included.
-          </span>
+        <div className="rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430] space-y-2">
+          <div className="flex items-start gap-2">
+            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+            <span>
+              Requested from <strong>{request.effectiveDate}</strong>, but that payroll month is already locked. If approved it
+              starts from <strong>{effectiveLabel}</strong>.
+            </span>
+          </div>
+          {isPending && canDecide && lockedMonths.length > 0 && impact > 0 && (
+            <label className="flex items-center gap-2 pl-5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={payArrears}
+                onChange={(e) => setPayArrears(e.target.checked)}
+                className="h-4 w-4 accent-[#35BFA3] cursor-pointer"
+              />
+              <span>
+                Also pay back-pay for {lockedMonths.length} locked month(s) —{" "}
+                <strong>{format(impact * lockedMonths.length)}</strong> as taxable arrears on the next payslip
+              </span>
+            </label>
+          )}
+          {!(isPending && canDecide && lockedMonths.length > 0 && impact > 0) && (
+            <p className="pl-5 text-[#63716E]">Back-pay for the locked month is not included.</p>
+          )}
         </div>
       )}
 
@@ -521,8 +547,8 @@ function IncrementReviewModal({
             {!isCurrentBudgetYear
               ? `Adds ${format(impact)}/month from ${effectiveLabel} — charged to the ${costYear} budget (${format(yearCost)}).`
               : overBudget
-              ? `Costs ${format(yearCost)} in ${costYear} (${format(impact)}/month × ${monthsInYear} months) but only ${format(Math.max(0, budgetLeft))} of the ${costYear} increment budget is left.`
-              : `Costs ${format(yearCost)} in ${costYear} (${format(impact)}/month × ${monthsInYear} months). ${format(budgetLeft - yearCost)} of the ${costYear} budget remains after approval.`}
+              ? `Costs ${format(totalCost)} in ${costYear}${backPayCost ? ` (incl. ${format(backPayCost)} back-pay)` : ""} but only ${format(Math.max(0, budgetLeft))} of the ${costYear} increment budget is left.`
+              : `Costs ${format(totalCost)} in ${costYear} (${format(impact)}/month × ${monthsInYear} months${backPayCost ? ` + ${format(backPayCost)} back-pay` : ""}). ${format(budgetLeft - totalCost)} of the ${costYear} budget remains after approval.`}
             {pct > 10 && " Above the 10% guideline — add a comment for the audit trail."}
           </span>
         </div>
@@ -638,7 +664,7 @@ function NewIncrementModal({
       employeeId: emp.id,
       type,
       proposedSalary: proposed,
-      effectiveDate: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+      effectiveDate: formatISODate(effective),
       reason: reason.trim(),
     });
   };

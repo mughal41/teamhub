@@ -15,11 +15,13 @@
  */
 
 import { getCollection, saveCollection } from "./db";
+import { formatDate } from "./dates";
 import type { RoleId } from "./rbac";
 import { logAudit } from "./audit";
-import { markClaimsReimbursed } from "./finance";
+import { markArrearsPaid, markClaimsReimbursed } from "./finance";
 import { installmentFor, periodKey, periodLabel, recordRepayment } from "./loans";
 import { RUNS_KEY, getStoredRuns } from "./cycle";
+import { notify, notifyEmployee } from "./notify";
 
 export { periodKey, periodLabel };
 
@@ -49,7 +51,7 @@ export interface PayrollRun {
 }
 
 const today = () =>
-  new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  formatDate(new Date());
 
 export function money(v: unknown): number {
   if (typeof v === "number") return v;
@@ -123,6 +125,13 @@ export function submitRun(
   const totalNet = recs.reduce((s, p) => s + money(p.total), 0);
   saveRun({ ...run, status: "Submitted", submittedBy: by.name, submittedOn: today(), headcount, totalNet, returnComment: undefined, returnedBy: undefined });
   logAudit({ module: "Payroll", action: "Submitted payroll for approval", target: periodLabel(run.period), amount: totalNet, note: `${headcount} payslips` });
+  notify({
+    title: `${periodLabel(run.period)} payroll needs your approval`,
+    description: `${by.name} submitted ${headcount} payslips for approval.`,
+    link: "/payroll",
+    actionText: "Review payroll",
+    recipientRole: PAYROLL_CHECKER_ROLE,
+  });
   return { ok: true };
 }
 
@@ -134,6 +143,13 @@ export function approveRun(period: string, by: { name: string; roleId: RoleId })
   if (run.submittedBy === by.name) return { ok: false, reason: "The person who submitted payroll cannot approve it." };
   saveRun({ ...run, status: "Approved", approvedBy: by.name, approvedOn: today() });
   logAudit({ module: "Payroll", action: "Approved payroll", target: periodLabel(run.period), amount: run.totalNet });
+  notify({
+    title: `${periodLabel(run.period)} payroll approved`,
+    description: `${by.name} approved the run. Download the bank file and disburse.`,
+    link: "/payroll",
+    actionText: "Disburse",
+    recipientRole: PAYROLL_MAKER_ROLE,
+  });
   return { ok: true };
 }
 
@@ -145,6 +161,13 @@ export function returnRun(period: string, by: { name: string; roleId: RoleId }, 
   if (!comment.trim()) return { ok: false, reason: "Add the reason for sending it back." };
   saveRun({ ...run, status: "Open", returnedBy: by.name, returnComment: comment.trim() });
   logAudit({ module: "Payroll", action: "Sent payroll back to Finance", target: periodLabel(run.period), note: comment.trim() });
+  notify({
+    title: `${periodLabel(run.period)} payroll sent back`,
+    description: `${by.name}: ${comment.trim()}`,
+    link: "/payroll",
+    actionText: "Fix payroll",
+    recipientRole: PAYROLL_MAKER_ROLE,
+  });
   return { ok: true };
 }
 
@@ -160,7 +183,14 @@ export function disburseRun(period: string, by: { name: string; roleId: RoleId }
   const list = getPayrollRecords().map((p) => {
     if (periodKey(p.date) !== key || p.status !== "Processed") return p;
     paid++;
+    notifyEmployee(p.id, {
+      title: `Your ${label} payslip is ready`,
+      description: "Your salary has been paid. Open My Pay to view or download the payslip.",
+      link: "/my-pay",
+      actionText: "View payslip",
+    });
     claims += markClaimsReimbursed(p.id, label);
+    markArrearsPaid(p.id, label);
     const loanLine = (p.deductionsBreakdown || []).find((d: any) => d.id === "loan");
     const loanAmount = loanLine ? money(loanLine.amount) : installmentFor(p.id, key);
     recordRepayment(p.id, key, loanAmount);

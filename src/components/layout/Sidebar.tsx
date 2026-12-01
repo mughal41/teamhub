@@ -9,11 +9,6 @@ import {
   CircleDollarSign,
   CalendarX,
   UserPlus2,
-  TrendingUp,
-  HeartPulse,
-  HandCoins,
-  FileBarChart,
-  ScrollText,
   ShieldCheck,
   FileClock,
   Building2,
@@ -21,6 +16,10 @@ import {
   CreditCard,
   TrendingUp,
   HeartPulse,
+  HandCoins,
+  FileBarChart,
+  ScrollText,
+  Wallet,
   X,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -42,13 +41,12 @@ const navItems: {
   { icon: UserCheck, label: "Attendance", id: "attendance", path: "/attendance" },
   { icon: LineChart, label: "Performance", id: "performance", path: "/performance" },
   { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll" },
+  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay" },
   { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments" },
   { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits" },
   { icon: HandCoins, label: "Loans & Advances", id: "loans", path: "/loans" },
   { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports" },
   { icon: ScrollText, label: "Audit Log", id: "audit", path: "/audit" },
-  { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments" },
-  { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits" },
   { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave" },
   { icon: UserPlus2, label: "Recruitment", id: "recruitment", path: "/recruitment" },
 ];
@@ -63,6 +61,7 @@ const adminNavItems: {
   { icon: Users, label: "Staff Directory", id: "employees", path: "/employees" },
   { icon: Lock, label: "Roles & Teams", id: "roles_settings", path: "/settings/roles" },
   { icon: FileClock, label: "Activity History", id: "audit_logs", path: "/audit-logs" },
+  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay" },
   { icon: Building2, label: "Company Info", id: "org_settings", path: "/settings/organization" },
   { icon: ShieldCheck, label: "Security & Login", id: "security", path: "/settings/security" },
   { icon: CreditCard, label: "Plan & Billing", id: "billing", path: "/settings/billing" },
@@ -149,37 +148,118 @@ export function Sidebar({
             </div>
           )}
 
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-2 custom-scrollbar">
-          {visibleItems.map((item) => {
-            const isActive =
-              location.pathname === item.path ||
-              (item.path !== "/" && location.pathname.startsWith(item.path));
-            return (
+          {/* Scrolls when a role has many modules, keeping the card below visible */}
+          <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{renderNavLinks()}</div>
+        </div>
+
+        <div className="shrink-0 p-4 mb-4">
+          {isSystemAdmin ? (
+            <div className="rounded-[16px] bg-[#E4F2D3] p-5">
+              <h4 className="mb-1.5 text-sm font-bold text-[#0E4D41]">Privacy & Access Rules</h4>
+              <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">
+                Private HR and pay records stay hidden. Review roles, team structure, and recent
+                changes.
+              </p>
               <Link
                 to="/audit-logs"
                 className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0b3c32] text-xs font-bold text-white transition-colors"
               >
                 View Activity History
               </Link>
-            );
-          })}
+            </div>
+          ) : (
+            <div className="rounded-[16px] bg-[#E4F2D3] p-5">
+              <h4 className="mb-2 text-sm font-bold text-[#0E4D41]">Level Up Your HR System</h4>
+              <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">
+                TeamHub Pro gives you full control with advanced modules and extended layouts
+              </p>
+              <Link
+                to="#"
+                className="flex h-9 w-full items-center justify-center rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-xs font-bold text-white transition-colors"
+              >
+                Get TeamHub Pro
+              </Link>
+            </div>
+          )}
         </div>
-      </div>
+      </aside>
 
-      <div className="shrink-0 p-4 mb-4">
-        <div className="rounded-[16px] bg-[#E4F2D3] p-5">
-          <h4 className="mb-2 text-sm font-bold text-[#0E4D41]">Level Up Your HR System</h4>
-          <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">
-            TeamHub Pro gives you full control with advanced modules and extended layouts
-          </p>
-          <Link
-            to="#"
-            className="flex h-9 w-full items-center justify-center rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-xs font-bold text-white transition-colors"
-          >
-            Get TeamHub Pro
-          </Link>
+      {/* Mobile & Tablet Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-150"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col justify-between bg-white border-r border-slate-100 shadow-2xl overflow-y-auto animate-in slide-in-from-left duration-200">
+            <div>
+              <div className="flex h-14 items-center justify-between px-4 border-b border-slate-100">
+                <Link
+                  to="/"
+                  onClick={onCloseMobile}
+                  className="flex items-center gap-2.5"
+                >
+                  <TeamHubIcon size={26} color="#35BFA3" className="shrink-0" />
+                  <span className="text-lg font-bold tracking-tight text-[#0E4D41] font-['DM_Sans',sans-serif]">
+                    TeamHub
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Close navigation menu"
+                  className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 border-none bg-transparent cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {user && (
+                <div className="mx-3 mt-3 mb-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Active role
+                  </p>
+                  <p className="text-xs font-bold text-[#0E4D41] truncate">{user.roleLabel}</p>
+                </div>
+              )}
+
+              {renderNavLinks(onCloseMobile, true)}
+            </div>
+
+            <div className="p-3">
+              {isSystemAdmin ? (
+                <div className="rounded-[14px] bg-[#E4F2D3] p-3.5">
+                  <h4 className="mb-1 text-xs font-bold text-[#0E4D41]">Privacy & Access Rules</h4>
+                  <p className="mb-2.5 text-[11px] leading-snug text-[#4a5754]">
+                    Private HR and pay records stay hidden. Check security and recent activity.
+                  </p>
+                  <Link
+                    to="/audit-logs"
+                    onClick={onCloseMobile}
+                    className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0b3c32] text-xs font-bold text-white transition-colors"
+                  >
+                    View Activity History
+                  </Link>
+                </div>
+              ) : (
+                <div className="rounded-[14px] bg-[#E4F2D3] p-3.5">
+                  <h4 className="mb-1 text-xs font-bold text-[#0E4D41]">Level Up Your HR System</h4>
+                  <p className="mb-2.5 text-[11px] leading-snug text-[#4a5754]">
+                    TeamHub Pro gives you full control with advanced modules.
+                  </p>
+                  <Link
+                    to="#"
+                    onClick={onCloseMobile}
+                    className="flex h-9 w-full items-center justify-center rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-xs font-bold text-white transition-colors"
+                  >
+                    Get TeamHub Pro
+                  </Link>
+                </div>
+              )}
+            </div>
+          </aside>
         </div>
-      </div>
-    </aside>
+      )}
+    </>
   );
 }

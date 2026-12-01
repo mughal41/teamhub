@@ -5,7 +5,9 @@
  */
 
 import { getCollection, saveCollection } from "./db";
+import { formatDate } from "./dates";
 import { logAudit } from "./audit";
+import { notifyEmployee } from "./notify";
 
 export const LOANS_KEY = "db_loans";
 const LOANS_SEED_FLAG = "db_loans_v1";
@@ -151,7 +153,7 @@ export function createLoan(input: Omit<EmployeeLoan, "id" | "repayments" | "issu
   const loan: EmployeeLoan = {
     ...input,
     id: `LN-${next}`,
-    issuedOn: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+    issuedOn: formatDate(new Date()),
     repayments: [],
   };
   saveCollection(LOANS_KEY, [loan, ...list]);
@@ -161,6 +163,12 @@ export function createLoan(input: Omit<EmployeeLoan, "id" | "repayments" | "issu
     target: `${loan.id} · ${input.employeeId}`,
     amount: input.principal,
     note: `${input.installment}/month from ${periodLabel(input.startPeriod)}`,
+  });
+  notifyEmployee(input.employeeId, {
+    title: `${input.type} ${loan.id} issued`,
+    description: `Recovered through payroll from ${periodLabel(input.startPeriod)}. Track it under My Pay → Loans.`,
+    link: "/my-pay",
+    actionText: "View loan",
   });
   return loan;
 }

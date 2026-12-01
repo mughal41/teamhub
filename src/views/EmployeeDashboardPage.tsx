@@ -39,6 +39,7 @@ import { useGlobalModals } from "../context/GlobalModalsContext";
 import { ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { PayslipModal } from "../components/payroll/PayslipModal";
+import { getMyPayslips } from "../lib/payslip";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import {
   ScheduleEventItem,
@@ -398,6 +399,9 @@ export default function EmployeeDashboardPage() {
   }, [leavesRaw, selfId, selfName]);
 
   const myPayslip = React.useMemo(() => {
+    // Latest PAID payslip first (published); otherwise fall back to any record
+    const latestPaid = getMyPayslips(selfId)[0];
+    if (latestPaid) return latestPaid;
     return (
       payrollRaw.find(
         (p) =>

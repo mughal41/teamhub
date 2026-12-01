@@ -14,8 +14,6 @@ export type ModuleKey =
   | "payroll"
   | "compensation"
   | "benefits"
-  | "compensation"
-  | "benefits"
   | "employees"
   | "reports"
   | "roles"
@@ -69,17 +67,17 @@ export const ACCESS_LEVEL_META: Record<
 };
 
 export const MODULE_LABELS: Record<ModuleKey, string> = {
-  profile: "Profile",
-  attendance: "Punch / attendance",
-  leave: "Leave",
-  timesheet: "Timesheet",
-  payroll: "Payroll / salary",
-  compensation: "Increments / compensation",
-  benefits: "Medical / benefits",
-  employees: "Employee records",
-  reports: "Reports",
-  roles: "Roles and settings",
-  delete: "Delete / archive",
+  profile: "Personal Profile",
+  attendance: "Clock-In & Attendance",
+  leave: "Time Off & Leave",
+  timesheet: "Timesheets",
+  payroll: "Payroll & Salary",
+  compensation: "Salary Increments",
+  benefits: "Medical & Benefits",
+  employees: "Staff Directory",
+  reports: "Company Reports",
+  roles: "Roles, Teams & Settings",
+  delete: "Deactivate Accounts",
 };
 
 export const ACCESS_RANK: Record<AccessLevel, number> = {
@@ -145,11 +143,11 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     label: "Team Lead",
     scope: "Assigned team",
     notes: [
-      "Punch requests approve",
-      "Leave approve",
-      "Timesheet approve",
-      "Team reports",
-      "Request increments for team",
+      "Approve team attendance fix requests",
+      "Approve team time-off requests",
+      "Approve team timesheets",
+      "View team reports",
+      "Request salary increments for the team",
     ],
     permissions: {
       profile: "own",
@@ -194,12 +192,11 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     label: "Finance Manager",
     scope: "Whole company",
     notes: [
-      "Payroll process, run",
-      "Deductions, bonuses",
-      "Increments approve and apply",
-      "Medical claims approve and reimburse",
-      "Attendance / leave view for payroll",
-      "No delete",
+      "Run monthly payroll and pay structures",
+      "Manage deductions, allowances, and bonuses",
+      "Approve salary increments and medical claims",
+      "View attendance and leave for payroll prep",
+      "Cannot deactivate staff accounts",
     ],
     permissions: {
       profile: "view",
@@ -618,8 +615,14 @@ export type NavModule =
   | "loans"
   | "reports"
   | "audit"
+  | "my_pay"
   | "leave"
-  | "recruitment";
+  | "recruitment"
+  | "roles_settings"
+  | "audit_logs"
+  | "org_settings"
+  | "security"
+  | "billing";
 
 /** HR manager and team leads may raise increment requests; Finance decides them. */
 export function canProposeIncrement(roleId: RoleId): boolean {
@@ -651,6 +654,9 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
       return canView(roleId, "compensation");
     case "benefits":
       return canView(roleId, "benefits");
+    case "my_pay":
+      // Everyone sees their own payslips, loans and salary history
+      return true;
     case "loans":
       // Company loan register: payroll managers and viewers, not "own payslip" roles
       return can(roleId, "payroll", "view");
@@ -660,10 +666,6 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
     case "audit":
       // Finance reviews its own trail; system admin owns audit logs
       return canManage(roleId, "payroll") || canManage(roleId, "roles");
-    case "increments":
-      return canView(roleId, "compensation");
-    case "benefits":
-      return canView(roleId, "benefits");
     case "leave":
       return canView(roleId, "leave");
     case "recruitment":
@@ -699,11 +701,11 @@ export const ROUTE_ACCESS: {
   { pattern: /^\/increments/, module: "compensation", nav: "increments" },
   { pattern: /^\/benefits/, module: "benefits", nav: "benefits" },
   { pattern: /^\/leave/, module: "leave", nav: "leave" },
-  { pattern: /^\/increments/, module: "compensation", nav: "increments" },
-  { pattern: /^\/benefits/, module: "benefits", nav: "benefits" },
   { pattern: /^\/loans/, module: "payroll", nav: "loans" },
+  { pattern: /^\/my-pay/, module: null, nav: "my_pay" },
   { pattern: /^\/reports/, module: "reports", nav: "reports" },
-  { pattern: /^\/audit/, module: null, nav: "audit" },
+  // Exact /audit only — must not swallow the admin page /audit-logs
+  { pattern: /^\/audit(\/|$)/, module: null, nav: "audit" },
   { pattern: /^\/recruitment/, module: "employees", nav: "recruitment" },
   { pattern: /^\/audit-logs/, module: "roles", minLevel: "full", nav: "audit_logs" },
   { pattern: /^\/my-profile/, module: "profile" },
