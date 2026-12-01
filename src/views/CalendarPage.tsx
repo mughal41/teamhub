@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { getCollection, saveCollection } from "../lib/db";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 export interface Attendee {
   name: string;
@@ -927,7 +928,7 @@ function InlineAttendeePicker({ employees, selectedAttendees, onChange }: Inline
           <button
             type="button"
             onClick={() => onChange([])}
-            className="text-[10px] font-semibold text-rose-600 hover:underline cursor-pointer"
+            className="text-[10px] font-semibold text-[#475569] hover:text-[#0E4D41] hover:underline cursor-pointer"
           >
             Clear all
           </button>
@@ -947,7 +948,7 @@ function InlineAttendeePicker({ employees, selectedAttendees, onChange }: Inline
               <button
                 type="button"
                 onClick={() => onChange(selectedAttendees.filter((a) => a.name !== att.name))}
-                className="hover:text-red-500 text-slate-400 p-0.5 cursor-pointer"
+                className="hover:text-[#0E4D41] text-slate-400 p-0.5 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1112,7 +1113,7 @@ function KeyPointsEditor({ keyPoints, onChange }: KeyPointsEditorProps) {
               <button
                 type="button"
                 onClick={() => removePoint(idx)}
-                className="text-slate-400 hover:text-red-500 p-0.5 cursor-pointer shrink-0"
+                className="text-slate-400 hover:text-[#203430] p-0.5 cursor-pointer shrink-0"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1173,8 +1174,10 @@ export default function CalendarPage() {
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
   const [selectedDay, setSelectedDay] = React.useState<number>(21);
 
-  // Filter column collapsible state (User explicitly praised: "i like the filte collapsing u did there")
-  const [isFilterCollapsed, setIsFilterCollapsed] = React.useState(false);
+  // Filter column collapsible state (collapsed by default on mobile so grid stays primary)
+  const [isFilterCollapsed, setIsFilterCollapsed] = React.useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  );
 
   // Filter States
   const [selectedAgendaTypes, setSelectedAgendaTypes] = React.useState<string[]>([...AGENDA_FILTERS]);
@@ -1452,91 +1455,91 @@ export default function CalendarPage() {
 
   return (
     <AppLayout title="Calendar" breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Calendar" }]}>
-      <div className="space-y-5 text-left">
+      <div className="space-y-4 sm:space-y-5 text-left pb-16 sm:pb-0">
         {/* TOAST NOTIFICATION */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-[300] bg-[#0E4D41] text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 border border-[#35BFA3] text-xs font-semibold">
+          <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 z-[300] bg-[#0E4D41] text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 border border-[#35BFA3] text-xs font-semibold">
             <CheckCircle2 className="h-4 w-4 text-[#35BFA3]" />
             <span>{toastMessage}</span>
           </div>
         )}
 
-        {/* 1. TOP SUMMARY CARDS ROW - EXACT FIGMA MATCH */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* 1. TOP SUMMARY CARDS ROW */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           {/* Card 1: Total All Schedules */}
-          <div className="bg-[#E4F2D3] rounded-[16px] p-4 flex items-center justify-between h-[68px]">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[8px] bg-[#0E4D41] flex items-center justify-center text-white shrink-0">
-                <CalendarIcon className="h-5 w-5" />
+          <div className="bg-[#E4F2D3] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#0E4D41] flex items-center justify-center text-white shrink-0">
+                <CalendarIcon className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <span className="text-[12px] text-[#63716E] leading-[130%] font-normal">
-                Total All
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
+                Total
                 <br />
                 Schedules
               </span>
             </div>
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em]">
+            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] shrink-0">
               {totalMonthEvents.length}
             </span>
           </div>
 
           {/* Card 2: Talent Acquisition */}
-          <div className="bg-white border border-[#E5E6E6] rounded-[16px] p-4 flex items-center justify-between h-[68px]">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                <Handshake className="h-5 w-5" />
+          <div className="bg-white border border-[#E5E6E6] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                <Handshake className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <span className="text-[12px] text-[#63716E] leading-[130%] font-normal">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
                 Talent
                 <br />
                 Acquisition
               </span>
             </div>
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em]">
+            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] shrink-0">
               {talentAcqCount}
             </span>
           </div>
 
           {/* Card 3: Employee Development */}
-          <div className="bg-white border border-[#E5E6E6] rounded-[16px] p-4 flex items-center justify-between h-[68px]">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                <UserCog className="h-5 w-5" />
+          <div className="bg-white border border-[#E5E6E6] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                <UserCog className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <span className="text-[12px] text-[#63716E] leading-[130%] font-normal">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
                 Employee
                 <br />
                 Development
               </span>
             </div>
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em]">
+            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] shrink-0">
               {empDevCount}
             </span>
           </div>
 
           {/* Card 4: Workplace Engagement */}
-          <div className="bg-white border border-[#E5E6E6] rounded-[16px] p-4 flex items-center justify-between h-[68px]">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                <Users className="h-5 w-5" />
+          <div className="bg-white border border-[#E5E6E6] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                <Users className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <span className="text-[12px] text-[#63716E] leading-[130%] font-normal">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
                 Workplace
                 <br />
                 Engagement
               </span>
             </div>
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em]">
+            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] shrink-0">
               {workplaceCount}
             </span>
           </div>
         </div>
 
-        {/* 2. MAIN CALENDAR CONTAINER CARD - EXACT FIGMA THREE-SECTION LAYOUT */}
-        <div className="bg-white rounded-[16px] border border-[#E5E6E6] flex flex-col lg:flex-row overflow-hidden min-h-[800px]">
-          {/* SECTION 1: FILTER SIDEBAR (COLLAPSIBLE AS PRAISED BY USER) */}
+        {/* 2. MAIN CALENDAR CONTAINER CARD */}
+        <div className="bg-white rounded-[16px] border border-[#E5E6E6] flex flex-col lg:flex-row overflow-hidden lg:min-h-[800px]">
+          {/* SECTION 1: FILTER SIDEBAR */}
           {!isFilterCollapsed ? (
-            <div className="w-full lg:w-[175px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6] p-4 flex flex-col gap-4 text-left">
+            <div className="w-full lg:w-[175px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6] p-3.5 sm:p-4 flex flex-col gap-3 sm:gap-4 text-left bg-[#FAFAFA] lg:bg-white">
               {/* Filter Header with Close/Collapse Icon */}
               <div className="flex items-center justify-between pb-1">
                 <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em]">
@@ -1643,16 +1646,16 @@ export default function CalendarPage() {
             </div>
           )}
 
-          {/* SECTION 2: CENTER CALENDAR GRID - EXACT FIGMA MATCH */}
-          <div className="flex-1 min-w-0 p-4 flex flex-col border-b lg:border-b-0 lg:border-r border-[#E5E6E6]">
+          {/* SECTION 2: CENTER CALENDAR GRID */}
+          <div className="flex-1 min-w-0 p-3 sm:p-4 flex flex-col border-b lg:border-b-0 lg:border-r border-[#E5E6E6]">
             {/* Toolbar Header */}
-            <div className="flex items-center justify-between pb-4 gap-2 flex-wrap">
+            <div className="flex items-center justify-between pb-3 sm:pb-4 gap-2 flex-wrap">
               {/* Month & Caret */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setShowMonthMenu(!showMonthMenu)}
-                  className="flex items-center gap-1 text-[18px] font-semibold text-[#1E1E20] tracking-[-0.04em] hover:opacity-80 cursor-pointer"
+                  className="flex items-center gap-1 text-[16px] sm:text-[18px] font-semibold text-[#1E1E20] tracking-[-0.04em] hover:opacity-80 cursor-pointer"
                 >
                   <span>{MONTH_NAMES[calendarMonth]} {calendarYear}</span>
                   <ChevronDown className="h-4 w-4 text-[#777779]" />
@@ -1661,7 +1664,7 @@ export default function CalendarPage() {
                 {showMonthMenu && (
                   <>
                     <div className="fixed inset-0 z-[199]" onClick={() => setShowMonthMenu(false)} />
-                    <div className="absolute left-0 top-8 z-[200] w-60 bg-white rounded-xl shadow-xl border border-[#E5E6E6] p-3 animate-in fade-in">
+                    <div className="absolute left-0 top-8 z-[200] w-60 max-w-[calc(100vw-32px)] bg-white rounded-xl shadow-xl border border-[#E5E6E6] p-3 animate-in fade-in">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E5E6E6]">
                         <button
                           type="button"
@@ -1702,28 +1705,28 @@ export default function CalendarPage() {
                 )}
               </div>
 
-              {/* Exact 3 Buttons from Figma Specs: Filter, Month, + New Agenda */}
-              <div className="flex items-center gap-2.5">
+              {/* Toolbar Buttons */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
                 {/* 1. Filter Button */}
                 <button
                   type="button"
                   onClick={() => setIsFilterCollapsed(!isFilterCollapsed)}
-                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#d8ebc3] rounded-[8px] text-[12px] font-medium text-[#203430] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-8 sm:h-[34px] px-2.5 sm:px-3 bg-[#E4F2D3] hover:bg-[#d8ebc3] rounded-[8px] text-[11px] sm:text-[12px] font-medium text-[#203430] flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <FilterIcon className="h-4 w-4 text-[#203430]" />
+                  <FilterIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#203430]" />
                   <span>Filter</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                  <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#203430]" />
                 </button>
 
                 {/* 2. Month Button */}
                 <button
                   type="button"
                   onClick={() => setShowMonthMenu(!showMonthMenu)}
-                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#d8ebc3] rounded-[8px] text-[12px] font-medium text-[#203430] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-8 sm:h-[34px] px-2.5 sm:px-3 bg-[#E4F2D3] hover:bg-[#d8ebc3] rounded-[8px] text-[11px] sm:text-[12px] font-medium text-[#203430] flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <CalendarIcon className="h-4 w-4 text-[#203430]" />
+                  <CalendarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#203430]" />
                   <span>Month</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                  <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#203430]" />
                 </button>
 
                 {/* 3. + New Agenda Button */}
@@ -1733,7 +1736,7 @@ export default function CalendarPage() {
                     setNewDay(selectedDay);
                     setIsNewAgendaOpen(true);
                   }}
-                  className="h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#2da38b] text-white rounded-[8px] text-[12px] font-medium flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  className="hidden sm:flex h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#2da38b] text-white rounded-[8px] text-[12px] font-medium items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4 text-white" />
                   <span>New Agenda</span>
@@ -1743,22 +1746,31 @@ export default function CalendarPage() {
 
             {/* Days Header */}
             <div className="grid grid-cols-7 border-b border-[#E5E6E6] text-center pb-2">
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <div key={day} className="text-[12px] font-medium text-[#203430]">
-                  {day}
+              {[
+                { short: "S", full: "Sun" },
+                { short: "M", full: "Mon" },
+                { short: "T", full: "Tue" },
+                { short: "W", full: "Wed" },
+                { short: "T", full: "Thu" },
+                { short: "F", full: "Fri" },
+                { short: "S", full: "Sat" },
+              ].map((day, idx) => (
+                <div key={idx} className="text-[11px] sm:text-[12px] font-medium text-[#203430]">
+                  <span className="sm:hidden">{day.short}</span>
+                  <span className="hidden sm:inline">{day.full}</span>
                 </div>
               ))}
             </div>
 
-            {/* Calendar Cells Grid - Exact Figma Specs */}
+            {/* Calendar Cells Grid */}
             <div className="grid grid-cols-7 flex-1 border-collapse">
               {/* Prev Month Days */}
               {prevMonthDays.map((d) => (
                 <div
                   key={`prev-${d}`}
-                  className="min-h-[110px] p-1.5 border-r border-b border-[#E5E6E6] bg-[#F7F7F7] flex flex-col items-end"
+                  className="min-h-[52px] sm:min-h-[110px] p-1 sm:p-1.5 border-r border-b border-[#E5E6E6] bg-[#F7F7F7] flex flex-col items-center sm:items-end"
                 >
-                  <span className="text-[12px] font-medium text-[#A4ACAB]">{d}</span>
+                  <span className="text-[11px] sm:text-[12px] font-medium text-[#A4ACAB]">{d}</span>
                 </div>
               ))}
 
@@ -1772,19 +1784,19 @@ export default function CalendarPage() {
                     key={`day-${day}`}
                     onClick={() => setSelectedDay(day)}
                     className={cn(
-                      "min-h-[110px] p-1.5 border-r border-b border-[#E5E6E6] flex flex-col transition-all cursor-pointer relative",
+                      "min-h-[52px] sm:min-h-[110px] p-1 sm:p-1.5 border-r border-b border-[#E5E6E6] flex flex-col transition-all cursor-pointer relative",
                       isSelected
                         ? "bg-[#F8FCF3] border border-[#35BFA3] rounded-[6px] z-10"
                         : "bg-white hover:bg-slate-50/50"
                     )}
                   >
-                    {/* Date Number Top-Right */}
-                    <div className="flex justify-end mb-1">
+                    {/* Date Number */}
+                    <div className="flex justify-center sm:justify-end mb-0.5 sm:mb-1">
                       <span
                         className={cn(
-                          "text-[12px]",
+                          "text-[11px] sm:text-[12px] w-6 h-6 sm:w-auto sm:h-auto flex items-center justify-center rounded-full",
                           isSelected
-                            ? "text-[#35BFA3] font-bold"
+                            ? "bg-[#35BFA3] sm:bg-transparent text-white sm:text-[#35BFA3] font-bold"
                             : "text-[#203430] font-medium"
                         )}
                       >
@@ -1792,8 +1804,28 @@ export default function CalendarPage() {
                       </span>
                     </div>
 
-                    {/* Exact Card Design from Screenshot 1 */}
-                    <div className="space-y-1 flex-1 overflow-hidden">
+                    {/* Mobile Compact Event Dots */}
+                    {dayEvents.length > 0 && (
+                      <div className="sm:hidden flex items-center justify-center gap-1 flex-wrap mt-0.5">
+                        {dayEvents.slice(0, 3).map((evt) => {
+                          const theme = getEventTheme(evt.category);
+                          return (
+                            <span
+                              key={evt.id}
+                              className={cn("w-1.5 h-1.5 rounded-full shrink-0", theme.dotColor)}
+                            />
+                          );
+                        })}
+                        {dayEvents.length > 3 && (
+                          <span className="text-[8px] font-bold text-[#0E4D41] leading-none">
+                            +{dayEvents.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Desktop Micro-Cards */}
+                    <div className="hidden sm:block space-y-1 flex-1 overflow-hidden">
                       {dayEvents.slice(0, 2).map((evt) => {
                         const theme = getEventTheme(evt.category);
                         return (
@@ -1848,9 +1880,9 @@ export default function CalendarPage() {
               {nextMonthDays.map((d) => (
                 <div
                   key={`next-${d}`}
-                  className="min-h-[110px] p-1.5 border-r border-b border-[#E5E6E6] bg-[#F7F7F7] flex flex-col items-end"
+                  className="min-h-[52px] sm:min-h-[110px] p-1 sm:p-1.5 border-r border-b border-[#E5E6E6] bg-[#F7F7F7] flex flex-col items-center sm:items-end"
                 >
-                  <span className="text-[12px] font-medium text-[#A4ACAB]">{d}</span>
+                  <span className="text-[11px] sm:text-[12px] font-medium text-[#A4ACAB]">{d}</span>
                 </div>
               ))}
             </div>
@@ -2007,24 +2039,28 @@ export default function CalendarPage() {
 
         {/* 3. NEW AGENDA MODAL - ENHANCED DETAILS, INLINE ATTENDEES & BESPOKE PICKERS */}
         {isNewAgendaOpen && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92vh]">
+          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
+            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
+              {/* Mobile drag handle */}
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#E4F2D3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#0E4D41]/25" />
+              </div>
               {/* Header */}
-              <div className="px-6 py-4 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between">
+              <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between shrink-0">
                 <div>
-                  <h3 className="text-base font-bold text-[#0E4D41]">Create New Agenda</h3>
+                  <h3 className="text-[15px] sm:text-base font-bold text-[#0E4D41]">Create New Agenda</h3>
                   <p className="text-[11px] text-[#63716E]">Schedule team meetings, 1-on-1s, or interviews</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsNewAgendaOpen(false)}
-                  className="p-1 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer shrink-0"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateAgenda} className="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+              <form onSubmit={handleCreateAgenda} className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
                 {/* Title */}
                 <div className="space-y-1">
                   <label className="text-[12px] font-semibold text-[#203430]">Agenda Title *</label>
@@ -2077,7 +2113,7 @@ export default function CalendarPage() {
                 {/* Meeting Format / Type Selector */}
                 <div className="space-y-1.5">
                   <label className="text-[12px] font-semibold text-[#203430]">Meeting Format & Platform</label>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
                     {MEETING_FORMAT_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
                       const isSelected = newMeetingType === opt.id;
@@ -2096,14 +2132,14 @@ export default function CalendarPage() {
                             }
                           }}
                           className={cn(
-                            "flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all cursor-pointer",
+                            "flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-xl border text-center transition-all cursor-pointer",
                             isSelected
                               ? "bg-[#E4F2D3] border-[#35BFA3] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#35BFA3]"
                               : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
                           )}
                         >
-                          <Icon className={cn("h-4 w-4 mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
-                          <span className="text-[11px] leading-tight">{opt.label}</span>
+                          <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5 sm:mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
+                          <span className="text-[10.5px] sm:text-[11px] leading-tight">{opt.label}</span>
                         </button>
                       );
                     })}
@@ -2185,17 +2221,17 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E6E6]">
+                <div className="flex justify-end gap-2 pt-2.5 border-t border-[#E5E6E6]">
                   <button
                     type="button"
                     onClick={() => setIsNewAgendaOpen(false)}
-                    className="px-4 py-2 text-xs font-semibold text-[#63716E] hover:bg-slate-100 rounded-xl cursor-pointer"
+                    className="h-9 px-3.5 sm:px-4 text-xs font-semibold text-[#63716E] hover:bg-slate-100 rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-xs font-semibold bg-[#35BFA3] hover:bg-[#2da38b] text-white rounded-xl shadow-2xs cursor-pointer"
+                    className="h-9 px-4 text-xs font-semibold bg-[#35BFA3] hover:bg-[#2da38b] text-white rounded-xl shadow-2xs cursor-pointer"
                   >
                     Schedule Agenda
                   </button>
@@ -2207,23 +2243,26 @@ export default function CalendarPage() {
 
         {/* 4. EDIT AGENDA MODAL */}
         {isEditAgendaOpen && editingEvent && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92vh]">
-              <div className="px-6 py-4 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between">
+          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
+            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#E4F2D3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#0E4D41]/25" />
+              </div>
+              <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between shrink-0">
                 <div>
-                  <h3 className="text-base font-bold text-[#0E4D41]">Edit Calendar Agenda</h3>
+                  <h3 className="text-[15px] sm:text-base font-bold text-[#0E4D41]">Edit Calendar Agenda</h3>
                   <p className="text-[11px] text-[#63716E]">Modify agenda schedule, format, and details</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsEditAgendaOpen(false)}
-                  className="p-1 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer shrink-0"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveEdit} className="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+              <form onSubmit={handleSaveEdit} className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
                 <div className="space-y-1">
                   <label className="text-[12px] font-semibold text-[#203430]">Title *</label>
                   <input
@@ -2251,7 +2290,7 @@ export default function CalendarPage() {
                 {/* Meeting Format / Type Selector */}
                 <div className="space-y-1.5">
                   <label className="text-[12px] font-semibold text-[#203430]">Meeting Format & Platform</label>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
                     {MEETING_FORMAT_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
                       const isSelected = editMeetingType === opt.id;
@@ -2261,14 +2300,14 @@ export default function CalendarPage() {
                           type="button"
                           onClick={() => setEditMeetingType(opt.id)}
                           className={cn(
-                            "flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all cursor-pointer",
+                            "flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-xl border text-center transition-all cursor-pointer",
                             isSelected
                               ? "bg-[#E4F2D3] border-[#35BFA3] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#35BFA3]"
                               : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
                           )}
                         >
-                          <Icon className={cn("h-4 w-4 mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
-                          <span className="text-[11px] leading-tight">{opt.label}</span>
+                          <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5 sm:mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
+                          <span className="text-[10.5px] sm:text-[11px] leading-tight">{opt.label}</span>
                         </button>
                       );
                     })}
@@ -2345,11 +2384,11 @@ export default function CalendarPage() {
                   />
                 </div>
 
-                <div className="flex justify-between items-center pt-2 border-t border-[#E5E6E6]">
+                <div className="flex justify-between items-center pt-2.5 border-t border-[#E5E6E6] gap-2">
                   <button
                     type="button"
                     onClick={() => handleDeleteAgenda(editingEvent.id)}
-                    className="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 cursor-pointer"
+                    className="h-9 px-3 text-xs font-semibold text-[#475569] hover:text-[#203430] hover:bg-slate-100 rounded-xl border border-[#DCE2E0] cursor-pointer"
                   >
                     Delete
                   </button>
@@ -2357,13 +2396,13 @@ export default function CalendarPage() {
                     <button
                       type="button"
                       onClick={() => setIsEditAgendaOpen(false)}
-                      className="px-4 py-2 text-xs font-semibold text-[#63716E] hover:bg-slate-100 rounded-xl cursor-pointer"
+                      className="h-9 px-3.5 sm:px-4 text-xs font-semibold text-[#63716E] hover:bg-slate-100 rounded-xl cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 text-xs font-semibold bg-[#35BFA3] text-white rounded-xl shadow-2xs hover:bg-[#2da38b] cursor-pointer"
+                      className="h-9 px-3.5 sm:px-4 text-xs font-semibold bg-[#35BFA3] text-white rounded-xl shadow-2xs hover:bg-[#2da38b] cursor-pointer"
                     >
                       Save Changes
                     </button>
@@ -2376,17 +2415,20 @@ export default function CalendarPage() {
 
         {/* 5. CLICKUP DETAIL MODAL (WHEN EVENT IS CLICKED) */}
         {detailEvent && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92vh]">
+          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
+            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#E4F2D3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#0E4D41]/25" />
+              </div>
               {/* Header */}
-              <div className="p-5 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
+              <div className="px-3.5 sm:px-5 py-2.5 sm:py-4 bg-[#E4F2D3] border-b border-[#35BFA3]/20 flex items-center justify-between shrink-0 gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className="text-[10px] font-bold text-[#0E4D41] uppercase tracking-wider">
                       {detailEvent.category}
                     </span>
                     {detailEvent.meetingType && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#0E4D41] shadow-2xs">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#0E4D41] shadow-2xs whitespace-nowrap">
                         {detailEvent.meetingType.includes("Zoom") ? (
                           <Video className="h-3 w-3 text-[#35BFA3]" />
                         ) : detailEvent.meetingType.includes("Office") || detailEvent.meetingType.includes("site") ? (
@@ -2398,21 +2440,21 @@ export default function CalendarPage() {
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base font-bold text-[#203430] leading-tight mt-1">
+                  <h3 className="text-[15px] sm:text-base font-bold text-[#203430] leading-tight mt-1">
                     {detailEvent.title}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailEvent(null)}
-                  className="p-1 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer shrink-0"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="p-5 space-y-4 text-xs overflow-y-auto custom-scrollbar flex-1">
+              <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 text-xs overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
                 {/* Time & Date */}
                 <div className="flex items-center gap-2 text-[#63716E]">
                   <Clock className="h-4 w-4 text-[#35BFA3] shrink-0" />
@@ -2491,13 +2533,13 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Footer Actions */}
-                <div className="flex justify-between items-center pt-2 border-t border-[#E5E6E6]">
+                <div className="flex justify-between items-center pt-2.5 border-t border-[#E5E6E6] gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       handleDeleteAgenda(detailEvent.id);
                     }}
-                    className="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 cursor-pointer"
+                    className="h-9 px-3 text-xs font-semibold text-[#475569] hover:text-[#203430] hover:bg-slate-100 rounded-xl border border-[#DCE2E0] cursor-pointer"
                   >
                     Delete
                   </button>
@@ -2508,14 +2550,14 @@ export default function CalendarPage() {
                         handleOpenEdit(detailEvent);
                         setDetailEvent(null);
                       }}
-                      className="px-3.5 py-1.5 text-xs font-semibold bg-[#E4F2D3] text-[#0E4D41] rounded-lg hover:bg-[#d8ebc3] cursor-pointer"
+                      className="h-9 px-3.5 text-xs font-semibold bg-[#E4F2D3] text-[#0E4D41] rounded-xl hover:bg-[#d8ebc3] cursor-pointer"
                     >
                       Edit Details
                     </button>
                     <button
                       type="button"
                       onClick={() => setDetailEvent(null)}
-                      className="px-4 py-1.5 text-xs font-semibold bg-[#0E4D41] text-white rounded-lg cursor-pointer"
+                      className="h-9 px-4 text-xs font-semibold bg-[#0E4D41] text-white rounded-xl cursor-pointer"
                     >
                       Close
                     </button>
@@ -2528,7 +2570,7 @@ export default function CalendarPage() {
 
         {/* 4. FOOTER - EXACT FIGMA MATCH */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between pt-6 border-t border-[#E5E6E6] mb-6">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <p className="text-[12px] text-[#203430] font-bold">
               Copyright © 2025 Peterdraw
             </p>
@@ -2557,6 +2599,39 @@ export default function CalendarPage() {
           </div>
         </div>
       </div>
+
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "cal-new",
+            label: "New Agenda",
+            icon: <Plus className="h-3.5 w-3.5" />,
+            variant: "mint",
+            onClick: () => {
+              setNewDay(selectedDay || 21);
+              setIsNewAgendaOpen(true);
+            },
+          },
+          {
+            id: "cal-filter",
+            label: isFilterCollapsed ? "Filter" : "Hide Filter",
+            icon: <FilterIcon className="h-3.5 w-3.5" />,
+            variant: isFilterCollapsed ? "sage" : "forest",
+            onClick: () => setIsFilterCollapsed((v) => !v),
+          },
+          {
+            id: "cal-focus",
+            label: "June 21",
+            icon: <CalendarIcon className="h-3.5 w-3.5" />,
+            variant: "neutral",
+            onClick: () => {
+              setCalendarYear(2035);
+              setCalendarMonth(5);
+              setSelectedDay(21);
+            },
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

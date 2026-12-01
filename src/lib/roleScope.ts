@@ -1,10 +1,12 @@
 /**
- * Static data-scope helpers — who can see whose records in lists/KPIs.
- * Maps demo login users onto seed employee names in db.ts.
+ * Static & live data-scope helpers — who can see whose records in lists/KPIs.
+ * Reads live team reporting lines from user governance when available.
  */
 
 import type { AccessLevel, ModuleKey, RoleId } from "./rbac";
 import { getAccess } from "./rbac";
+import { Employee, getCollection, initialEmployees } from "./db";
+import { getSubtreeReportEmployees, getUserGovernanceMap } from "./auditLog";
 
 export type DataScope = "own" | "team" | "company" | "none";
 
@@ -12,14 +14,11 @@ export interface RoleScopeConfig {
   /** Must match a name that appears on attendance / leave / payroll / employees seed rows */
   employeeName: string;
   employeeId?: string;
-  /** Juniors / team members visible to Senior & Team lead */
+  /** Default juniors / team members visible to Senior & Team lead */
   teamNames: string[];
   deptHint?: string;
 }
 
-/**
- * Fixed demo mapping onto existing seed people so "own" / "team" filters work without a backend.
- */
 export const ROLE_IDENTITY: Record<RoleId, RoleScopeConfig> = {
   employee: {
     employeeName: "Ethan Ray",
@@ -36,7 +35,7 @@ export const ROLE_IDENTITY: Record<RoleId, RoleScopeConfig> = {
   team_lead: {
     employeeName: "Sara Kim",
     employeeId: "EMP-0356",
-    teamNames: ["Ethan Ray", "Daniel Cheung", "Kelvin Yu", "Jacob Yuen", "Mia Torres"],
+    teamNames: ["Ethan Ray", "Daniel Cheung", "Kelvin Yu", "Jacob Yuen", "Anya Rodriguez"],
     deptHint: "Customer Service",
   },
   hr_manager: {
@@ -65,12 +64,10 @@ export function resolveDataScope(roleId: RoleId, module: ModuleKey): DataScope {
   if (level === "none") return "none";
   if (level === "own") return "own";
 
-  // Senior / Team lead see self + juniors / team even on view|approve
   if (roleId === "senior" || roleId === "team_lead") {
     if (level === "view" || level === "approve") return "team";
   }
 
-  // Company-wide for HR / Finance / Admin when they have view+
   return "company";
 }
 
@@ -80,6 +77,21 @@ export function getVisibleNames(roleId: RoleId, module: ModuleKey): string[] | n
   if (scope === "none") return [];
   if (scope === "own") return [identity.employeeName];
   if (scope === "team") {
+    try {
+      if (identity.employeeId) {
+        const emps = getCollection<Employee[]>("db_employees", initialEmployees);
+        const list = emps.length > 0 ? emps : initialEmployees;
+        const govMap = getUserGovernanceMap(list);
+        const liveReports = getSubtreeReportEmployees(identity.employeeId, list, govMap);
+        if (liveReports.length > 0) {
+          return Array.from(
+            new Set([identity.employeeName, ...liveReports.map((r) => r.name)])
+          );
+        }
+      }
+    } catch {
+      // Fallback to default seed teamNames
+    }
     return Array.from(new Set([identity.employeeName, ...identity.teamNames]));
   }
   return null; // null = no name filter (company-wide)

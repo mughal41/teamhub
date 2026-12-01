@@ -222,15 +222,15 @@ export default function OrganizationProfilePage() {
         { label: "Organization Profile" }
       ]}
     >
-      <div className="mx-auto w-full max-w-7xl pb-28 animate-fade-in duration-300 relative">
+      <div className="mx-auto w-full max-w-7xl pb-24 sm:pb-28 animate-fade-in duration-300 relative">
         
         {/* Floating Toast notification */}
         {successToast && (
-          <div className="fixed top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white rounded-full px-6 py-3.5 flex items-center gap-3.5 shadow-2xl z-50 animate-bounce">
-            <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+          <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-50">
+            <div className="w-6 h-6 rounded-full bg-[#35BFA3] text-white flex items-center justify-center shrink-0">
               <Check className="h-4 w-4" />
             </div>
-            <p className="text-sm font-bold tracking-wide">Organization settings successfully updated!</p>
+            <p className="text-xs sm:text-sm font-bold tracking-wide">Organization settings successfully updated!</p>
           </div>
         )}
 
@@ -255,7 +255,7 @@ export default function OrganizationProfilePage() {
           <div className="lg:col-span-8 space-y-6 lg:space-y-8">
             
             {/* Section 1: Company Details */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 flex flex-col gap-6 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 lg:p-8 flex flex-col gap-5 sm:gap-6 shadow-sm">
               <div className="flex items-center gap-3.5 pb-4 border-b border-slate-50">
                 <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center shrink-0">
                   <Building className="h-5.5 w-5.5 text-brand" />
@@ -372,7 +372,7 @@ export default function OrganizationProfilePage() {
             </div>
 
             {/* Section 2: Brand Identity details */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 flex flex-col gap-6 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 lg:p-8 flex flex-col gap-5 sm:gap-6 shadow-sm">
               <div className="flex items-center gap-3.5 pb-4 border-b border-slate-50">
                 <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
                   <Palette className="h-5.5 w-5.5 text-indigo-600" />
@@ -449,7 +449,7 @@ export default function OrganizationProfilePage() {
             </div>
 
             {/* Section 3: Headquarters Location details */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 flex flex-col gap-6 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 lg:p-8 flex flex-col gap-5 sm:gap-6 shadow-sm">
               <div className="flex items-center gap-3.5 pb-4 border-b border-slate-50">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-850 flex items-center justify-center shrink-0">
                   <MapPin className="h-5.5 w-5.5 text-emerald-600" />
@@ -552,7 +552,7 @@ export default function OrganizationProfilePage() {
           <div className="lg:col-span-4 space-y-6 lg:space-y-8">
             
             {/* Section 4: Social Links (Optional) */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm flex flex-col gap-5">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm flex flex-col gap-4 sm:gap-5">
               <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 pb-3 border-b border-slate-50">
                 <Globe2 className="h-4.5 w-4.5 text-slate-400" />
                 <span>Social Links & Handles</span>
@@ -606,7 +606,7 @@ export default function OrganizationProfilePage() {
             </div>
 
             {/* Quick Stats Bento block */}
-            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-100 rounded-2xl p-6 flex flex-col gap-4">
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-100 rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-teal-650 text-brand" />
                 Integration Status
@@ -634,18 +634,18 @@ export default function OrganizationProfilePage() {
           </div>
 
           {/* Action Sticky Footer Bar */}
-          <div className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/90 backdrop-blur-md border-t border-slate-100 px-8 py-4.5 flex justify-end gap-4 z-40">
+          <div className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/95 backdrop-blur-md border-t border-slate-100 px-4 sm:px-8 py-3 sm:py-4.5 flex justify-end gap-2.5 sm:gap-4 z-40">
             <button 
               type="button" 
               onClick={handleDiscard}
-              className="px-6 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 text-sm font-bold active:scale-95 transition-all cursor-pointer"
+              className="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-bold active:scale-95 transition-all cursor-pointer"
             >
               Discard Changes
             </button>
             <button 
               type="submit"
               disabled={isSaving}
-              className="px-8 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-bold shadow-md shadow-brand/10 hover:shadow-brand/20 transition-all cursor-pointer flex items-center justify-center min-w-[130px]"
+              className="flex-1 sm:flex-none px-4 sm:px-8 py-2 sm:py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-bold shadow-md shadow-brand/10 hover:shadow-brand/20 transition-all cursor-pointer flex items-center justify-center sm:min-w-[130px]"
             >
               {isSaving ? "Saving..." : "Save Changes"}
             </button>
@@ -657,7 +657,7 @@ export default function OrganizationProfilePage() {
 
       {/* Upload Logo Modal Overlay */}
       {showUploadLogoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           {/* Backdrop screen filter click blocker */}
           <div 
             onClick={() => { if (!isUploadingLogo) setShowUploadLogoModal(false); }}
@@ -665,33 +665,36 @@ export default function OrganizationProfilePage() {
           />
 
           {/* Modal Container */}
-          <div className="relative bg-white w-full max-w-[520px] rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col font-sans animate-in fade-in zoom-in-95 duration-200 z-10">
+          <div className="relative bg-white w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col font-sans animate-in fade-in zoom-in-95 duration-200 z-10">
+            <div className="sm:hidden flex justify-center pt-2 pb-1 bg-white shrink-0">
+              <div className="w-9 h-1 rounded-full bg-slate-300" />
+            </div>
             {/* Modal Header */}
-            <div className="px-6 py-4.5 border-b border-slate-100 flex justify-between items-center bg-white">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">Upload Logo</h3>
+            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-100 flex justify-between items-center bg-white shrink-0">
+              <h3 className="text-[15px] sm:text-lg font-bold text-slate-900">Upload Logo</h3>
               <button 
                 type="button"
                 disabled={isUploadingLogo}
                 onClick={() => setShowUploadLogoModal(false)}
                 className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-6">
+            <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
               {/* Preview Section */}
               <div className="flex flex-col items-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 self-start">Current Logo</p>
-                <div className="w-24 h-24 rounded-2xl overflow-hidden border border-slate-200 shadow-md p-1 bg-white mb-2 flex items-center justify-center">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 sm:mb-3 self-start">Current Logo</p>
+                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 shadow-md p-1 bg-white mb-1.5 sm:mb-2 flex items-center justify-center">
                   <img 
                     src={logoPreviewUrl || logoPreview} 
                     alt="Logo Preview" 
-                    className="w-20 h-20 object-contain rounded-lg" 
+                    className="w-14 h-14 sm:w-20 sm:h-20 object-contain rounded-lg" 
                   />
                 </div>
-                <p className="text-xs text-slate-500 font-medium">JPG, PNG or SVG. Max size 2MB.</p>
+                <p className="text-[11px] sm:text-xs text-slate-500 font-medium">JPG, PNG or SVG. Max size 2MB.</p>
               </div>
 
               {/* Drag & Drop Area */}
@@ -710,14 +713,14 @@ export default function OrganizationProfilePage() {
                 onClick={() => {
                   document.getElementById("logo-upload-input")?.click();
                 }}
-                className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center transition-all cursor-pointer group text-center ${
+                className={`border-2 border-dashed rounded-2xl p-4 sm:p-8 flex flex-col items-center justify-center transition-all cursor-pointer group text-center ${
                   dragActiveLogo 
                     ? "border-[#006b5f] bg-[#d4e7d8]/30" 
                     : "border-slate-200 bg-slate-50/50 hover:bg-[#d4e7d8]/20 hover:border-[#006b5f]/50"
                 }`}
               >
-                <div className="w-12 h-12 rounded-full bg-[#d4e7d8]/40 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-[#006b5f]">
-                  <UploadCloud className="h-6 w-6" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#d4e7d8]/40 flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition-transform text-[#006b5f]">
+                  <UploadCloud className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
                 <div>
                   <p className="font-bold text-xs sm:text-sm text-slate-800">
@@ -752,12 +755,12 @@ export default function OrganizationProfilePage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex justify-end gap-3 rounded-b-2xl">
+            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-slate-50/50 border-t border-slate-100 flex justify-end gap-2 sm:gap-3 shrink-0">
               <button 
                 type="button"
                 disabled={isUploadingLogo}
                 onClick={() => setShowUploadLogoModal(false)}
-                className="px-5 py-2.5 rounded-xl font-bold text-slate-500 hover:text-slate-800 text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-xl font-bold text-slate-500 hover:text-slate-800 text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -779,7 +782,7 @@ export default function OrganizationProfilePage() {
                     setTimeout(() => setSuccessToast(false), 3000);
                   }, 1200);
                 }}
-                className="px-6 py-2.5 bg-[#006b5f] text-white rounded-xl font-bold text-xs sm:text-sm hover:bg-[#005047] shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-5 bg-[#006b5f] text-white rounded-xl font-bold text-xs sm:text-sm hover:bg-[#005047] shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
               >
                 {isUploadingLogo ? (
                   <>

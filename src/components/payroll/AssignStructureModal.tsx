@@ -77,32 +77,38 @@ export function AssignStructureModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
-        className="bg-white w-full max-w-[640px] max-h-[90vh] rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] my-auto select-none"
+        className="bg-white w-full max-w-[640px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#EBECEB] flex items-center justify-between shrink-0 bg-white">
-          <div>
-            <h3 className="text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
+          <div className="min-w-0">
+            <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
               Assign Pay Structure
             </h3>
-            <p className="text-xs text-[#63716E] mt-1">
+            <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-1 truncate">
               Apply <strong>{structure.name}</strong> to eligible workforce members
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4 text-left flex-1">
+        <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3 sm:space-y-4 text-left flex-1 min-h-0">
           {/* Scope Selector: Department vs Individual Employees */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
@@ -253,18 +259,18 @@ export function AssignStructureModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] grid grid-cols-2 sm:flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-xl text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl border border-[#EBECEB] sm:border-transparent bg-white sm:bg-transparent text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer"
+            className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
           >
             Apply Structure ({selectedEmpIds.length})
           </button>

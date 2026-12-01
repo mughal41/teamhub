@@ -43,7 +43,7 @@ export function RoleScopeBanner({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs",
+        "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] sm:text-xs leading-snug",
         className
       )}
     >
@@ -51,8 +51,8 @@ export function RoleScopeBanner({
       <span className="font-bold text-[#0E4D41]">{user.roleLabel}</span>
       <span className="text-slate-300">·</span>
       <span className="font-semibold text-slate-600">{scopeLabel(scope)}</span>
-      <span className="text-slate-300">·</span>
-      <span className="text-slate-500 font-medium">{detail}</span>
+      <span className="text-slate-300 hidden sm:inline">·</span>
+      <span className="text-slate-500 font-medium w-full sm:w-auto truncate">{detail}</span>
     </div>
   );
 }

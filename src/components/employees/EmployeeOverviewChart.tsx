@@ -124,7 +124,7 @@ export function EmployeeOverviewChart({
               <button
                 type="button"
                 onClick={onResetQuickFilter}
-                className="hover:text-red-600 cursor-pointer"
+                className="hover:text-[#203430] cursor-pointer"
                 title="Clear filter"
               >
                 <X className="h-2.5 w-2.5" />

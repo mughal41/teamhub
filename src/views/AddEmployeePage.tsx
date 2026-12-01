@@ -51,6 +51,7 @@ export default function AddEmployeePage() {
 
   // Toast State
   const [alertText, setAlertText] = React.useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
   const showToast = (msg: string) => {
     setAlertText(msg);
     setTimeout(() => setAlertText(null), 3000);
@@ -416,16 +417,48 @@ export default function AddEmployeePage() {
       breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Employees", href: "/employees" }, { label: "Add New Employee" }]}
     >
       {/* Main Multi-step Form Container */}
-      <Card className="flex flex-col lg:flex-row border-none shadow-sm rounded-[16px] overflow-hidden min-h-[850px] bg-white">
+      <Card className="flex flex-col lg:flex-row border-none shadow-sm rounded-[16px] overflow-hidden lg:min-h-[850px] bg-white">
         
         {/* Left Progress Steps Sidebar */}
-        <div className="w-full lg:w-[272px] p-8 shrink-0 border-r border-[#E5E6E6]">
-           <h2 className="text-[18px] font-bold text-[#203430]">Register New Employee</h2>
-           <p className="text-[11px] text-[#63716E] mt-2 mb-10 leading-relaxed font-medium">
+        <div className="w-full lg:w-[272px] p-4 sm:p-6 lg:p-8 shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6]">
+           <h2 className="text-[16px] sm:text-[18px] font-bold text-[#203430]">Register New Employee</h2>
+           <p className="text-[11px] text-[#63716E] mt-1.5 lg:mt-2 mb-4 lg:mb-10 leading-relaxed font-medium">
              Enter all required employment details to formally add a new member to your organization.
            </p>
 
-           <div className="space-y-0">
+           {/* Compact Mobile Step Indicator */}
+           <div className="grid grid-cols-3 gap-2 lg:hidden">
+             {steps.map((s) => (
+               <div
+                 key={s.id}
+                 className={cn(
+                   "flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-colors",
+                   step === s.id
+                     ? "bg-[#E4F2D3]/60 border-[#35BFA3] text-[#0E4D41]"
+                     : step > s.id
+                       ? "bg-[#35BFA3]/10 border-[#35BFA3]/40 text-[#0E4D41]"
+                       : "bg-[#F7F7F7] border-[#EBECEB] text-[#63716E]"
+                 )}
+               >
+                 <span
+                   className={cn(
+                     "h-4 w-4 rounded-full flex items-center justify-center text-[9px] font-extrabold shrink-0",
+                     step > s.id
+                       ? "bg-[#35BFA3] text-white"
+                       : step === s.id
+                         ? "bg-[#0E4D41] text-white"
+                         : "bg-[#E5E6E6] text-[#63716E]"
+                   )}
+                 >
+                   {step > s.id ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : s.id}
+                 </span>
+                 <span className="truncate">{s.label.split(" ")[0]}</span>
+               </div>
+             ))}
+           </div>
+
+           {/* Desktop Vertical Steps */}
+           <div className="hidden lg:block space-y-0">
              {steps.map((s, idx) => (
                 <div key={s.id} className="relative flex gap-4">
                   {/* Connector Line */}
@@ -466,15 +499,15 @@ export default function AddEmployeePage() {
         </div>
 
         {/* Right Form Area */}
-        <div className="flex-1 p-8 lg:p-16">
+        <div className="flex-1 p-4 sm:p-8 lg:p-16">
           <form onSubmit={handleSubmit} className="max-w-[683px]">
-            <div className="mb-8">
+            <div className="mb-5 sm:mb-8">
               <span className="text-[11px] font-medium text-[#63716E]">Step {step}/3</span>
-              <h1 className="text-[16px] font-bold text-[#203430] mt-4">{steps[step-1].label}</h1>
+              <h1 className="text-[16px] font-bold text-[#203430] mt-2 sm:mt-4">{steps[step-1].label}</h1>
               <p className="text-[12px] text-[#63716E] mt-1 font-medium">Enter the employee's personal details and primary contact information to initiate their HR record</p>
             </div>
 
-            <div className="h-[1px] bg-[#E5E6E6] w-full mb-8" />
+            <div className="h-[1px] bg-[#E5E6E6] w-full mb-5 sm:mb-8" />
 
             <AnimatePresence mode="wait">
               <motion.div
@@ -492,7 +525,7 @@ export default function AddEmployeePage() {
                       <h3 className="text-[14px] font-bold text-[#203430]">Personal Info</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Full Name <span className="text-red-500">*</span></label>
+                          <label className="text-[11px] font-bold text-[#63716E]">Full Name <span className="text-[#0E4D41]">*</span></label>
                           <input 
                             type="text" 
                             value={empName} 
@@ -509,16 +542,16 @@ export default function AddEmployeePage() {
                             placeholder="Niko Pradana" 
                             className={cn(
                               "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empName ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                              errorsZone.empName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                             )} 
                             required 
                           />
                           {errorsZone.empName && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empName}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empName}</p>
                           )}
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Date of Birth <span className="text-red-500">*</span></label>
+                          <label className="text-[11px] font-bold text-[#63716E]">Date of Birth <span className="text-[#0E4D41]">*</span></label>
                           <div className="relative">
                             <input 
                               type="text" 
@@ -536,20 +569,20 @@ export default function AddEmployeePage() {
                               placeholder="12 August 1995" 
                               className={cn(
                                 "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all pr-10",
-                                errorsZone.empBirthDate ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                                errorsZone.empBirthDate ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                               )} 
                               required 
                             />
                             <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#63716E]" />
                           </div>
                           {errorsZone.empBirthDate && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empBirthDate}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBirthDate}</p>
                           )}
                         </div>
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[11px] font-bold text-[#63716E]">Gender</label>
-                        <div className="flex flex-wrap gap-4">
+                        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-4">
                           {['Male', 'Female', 'Prefer not to say'].map(g => (
                             <label 
                               key={g} 
@@ -577,7 +610,7 @@ export default function AddEmployeePage() {
                       <h3 className="text-[14px] font-bold text-[#203430]">Contact Info</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Email Address <span className="text-red-500">*</span></label>
+                          <label className="text-[11px] font-bold text-[#63716E]">Email Address <span className="text-[#0E4D41]">*</span></label>
                           <input 
                             type="email" 
                             value={empEmail} 
@@ -594,19 +627,19 @@ export default function AddEmployeePage() {
                             placeholder="niko.pradana@company.com" 
                             className={cn(
                               "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empEmail ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                              errorsZone.empEmail ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                             )} 
                             required 
                           />
                           {errorsZone.empEmail && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empEmail}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmail}</p>
                           )}
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Phone Number <span className="text-red-500">*</span></label>
+                          <label className="text-[11px] font-bold text-[#63716E]">Phone Number <span className="text-[#0E4D41]">*</span></label>
                           <div className={cn(
                             "relative flex items-center h-[38px] bg-[#F7F7F7] rounded-[8px] px-3 gap-2 border transition-all",
-                            errorsZone.empPhone ? "border-red-500 bg-red-50/10 focus-within:ring-1 focus-within:ring-red-500" : "border-transparent focus-within:border-brand"
+                            errorsZone.empPhone ? "border-amber-500 bg-amber-50/20 focus-within:ring-1 focus-within:ring-amber-500" : "border-transparent focus-within:border-brand"
                           )}>
                              <div 
                                onClick={() => setShowPhoneDropdown(!showPhoneDropdown)}
@@ -640,7 +673,7 @@ export default function AddEmployeePage() {
                              {showPhoneDropdown && (
                                <>
                                  <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowPhoneDropdown(false)} />
-                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
+                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-w-[calc(100vw-3rem)] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
                                    {COUNTRIES.map(c => (
                                      <button
                                        key={c.code}
@@ -664,12 +697,12 @@ export default function AddEmployeePage() {
                              )}
                           </div>
                           {errorsZone.empPhone && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empPhone}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empPhone}</p>
                           )}
                         </div>
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-[#63716E]">Address <span className="text-red-500">*</span></label>
+                        <label className="text-[11px] font-bold text-[#63716E]">Address <span className="text-[#0E4D41]">*</span></label>
                         <input 
                           type="text" 
                           value={empAddress} 
@@ -686,12 +719,12 @@ export default function AddEmployeePage() {
                           placeholder="e.g. 221B Baker Street, London, NW1 6XE" 
                           className={cn(
                             "w-full h-[38px] px-3 rounded-[8px] text-[12px] text-[#203430] outline-none transition-all border",
-                            errorsZone.empAddress ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand bg-[#F7F7F7]"
+                            errorsZone.empAddress ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand bg-[#F7F7F7]"
                           )} 
                           required 
                         />
                         {errorsZone.empAddress && (
-                          <p className="text-[11px] text-red-300 font-semibold text-red-500">{errorsZone.empAddress}</p>
+                          <p className="text-[11px] font-semibold text-amber-700">{errorsZone.empAddress}</p>
                         )}
                       </div>
                     </div>
@@ -718,18 +751,18 @@ export default function AddEmployeePage() {
                             placeholder="e.g. Sarah Thompson" 
                             className={cn(
                               "w-full h-[38px] px-3 rounded-[8px] text-[12px] text-[#203430] outline-none transition-all border",
-                              errorsZone.empEmergencyName ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand bg-[#F7F7F7]"
+                              errorsZone.empEmergencyName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand bg-[#F7F7F7]"
                             )} 
                           />
                           {errorsZone.empEmergencyName && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empEmergencyName}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmergencyName}</p>
                           )}
                         </div>
                         <div className="space-y-1.5">
                           <label className="text-[11px] font-bold text-[#63716E]">Phone Number <span className="text-slate-400 font-normal">(Optional)</span></label>
                           <div className={cn(
                             "relative flex items-center h-[38px] bg-[#F7F7F7] rounded-[8px] px-3 gap-2 border transition-all",
-                            errorsZone.empEmergencyPhone ? "border-red-500 bg-red-50/10 focus-within:ring-1 focus-within:ring-red-500" : "border-transparent focus-within:border-brand"
+                            errorsZone.empEmergencyPhone ? "border-amber-500 bg-amber-50/20 focus-within:ring-1 focus-within:ring-amber-500" : "border-transparent focus-within:border-brand"
                           )}>
                              <div 
                                onClick={() => setShowEmergencyDropdown(!showEmergencyDropdown)}
@@ -762,7 +795,7 @@ export default function AddEmployeePage() {
                              {showEmergencyDropdown && (
                                <>
                                  <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowEmergencyDropdown(false)} />
-                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
+                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-w-[calc(100vw-3rem)] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
                                    {COUNTRIES.map(c => (
                                      <button
                                        key={c.code}
@@ -786,7 +819,7 @@ export default function AddEmployeePage() {
                              )}
                           </div>
                           {errorsZone.empEmergencyPhone && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empEmergencyPhone}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmergencyPhone}</p>
                           )}
                         </div>
                       </div>
@@ -807,7 +840,7 @@ export default function AddEmployeePage() {
                           </div>
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Join Date <span className="text-red-500">*</span></label>
+                          <label className="text-[11px] font-bold text-[#63716E]">Join Date <span className="text-[#0E4D41]">*</span></label>
                           <div className="relative">
                             <input 
                               type="text" 
@@ -824,13 +857,13 @@ export default function AddEmployeePage() {
                               }} 
                               className={cn(
                                 "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none shadow-sm pr-10 transition-all",
-                                errorsZone.empJoinDate ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                                errorsZone.empJoinDate ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                               )} 
                             />
                             <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#63716E]" />
                           </div>
                           {errorsZone.empJoinDate && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empJoinDate}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empJoinDate}</p>
                           )}
                         </div>
                       </div>
@@ -894,7 +927,7 @@ export default function AddEmployeePage() {
 
                       <div className="space-y-1.5 mt-6">
                         <label className="text-[11px] font-bold text-[#63716E]">Work Model</label>
-                        <div className="flex flex-wrap gap-4">
+                        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-4">
                           {['On-Site', 'Hybrid', 'Remote'].map(m => (
                             <label 
                               key={m} 
@@ -920,7 +953,7 @@ export default function AddEmployeePage() {
                     <div className="space-y-4 pt-8">
                       <h3 className="text-[14px] font-bold text-[#203430]">Payroll Info</h3>
                       <div className="space-y-1.5">
-                         <label className="text-[11px] font-bold text-[#63716E]">Salary <span className="text-red-500">*</span></label>
+                         <label className="text-[11px] font-bold text-[#63716E]">Salary <span className="text-[#0E4D41]">*</span></label>
                          <div className="relative">
                             <input 
                               type="text" 
@@ -938,13 +971,13 @@ export default function AddEmployeePage() {
                               placeholder="$2,800" 
                               className={cn(
                                 "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none pr-16 transition-all",
-                                errorsZone.empSalary ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                                errorsZone.empSalary ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                               )} 
                             />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#63716E]">/month</span>
                          </div>
                          {errorsZone.empSalary && (
-                           <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empSalary}</p>
+                           <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empSalary}</p>
                          )}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -966,11 +999,11 @@ export default function AddEmployeePage() {
                             placeholder="e.g. Barclays UK" 
                             className={cn(
                               "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empBankName ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                              errorsZone.empBankName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                             )} 
                           />
                           {errorsZone.empBankName && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empBankName}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBankName}</p>
                           )}
                         </div>
                         <div className="space-y-1.5">
@@ -991,11 +1024,11 @@ export default function AddEmployeePage() {
                             placeholder="e.g. 12345678" 
                             className={cn(
                               "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empBankAccount ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                              errorsZone.empBankAccount ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                             )} 
                           />
                           {errorsZone.empBankAccount && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empBankAccount}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBankAccount}</p>
                           )}
                         </div>
                       </div>
@@ -1017,11 +1050,11 @@ export default function AddEmployeePage() {
                             placeholder="e.g. AB123456C" 
                             className={cn(
                               "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empTaxId ? "border-red-500 bg-red-50/20" : "border-transparent focus:border-brand"
+                              errorsZone.empTaxId ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
                             )} 
                           />
                           {errorsZone.empTaxId && (
-                            <p className="text-[11px] text-red-500 font-semibold">{errorsZone.empTaxId}</p>
+                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empTaxId}</p>
                           )}
                       </div>
                     </div>
@@ -1122,7 +1155,7 @@ export default function AddEmployeePage() {
                     <div className="space-y-4 pt-8">
                        <h3 className="text-[14px] font-bold text-[#203430]">Documents</h3>
                        {errorsZone.docs && (
-                         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[12px] font-semibold text-red-600">
+                         <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-[12px] font-semibold text-amber-800">
                            {errorsZone.docs}
                          </div>
                        )}
@@ -1136,7 +1169,7 @@ export default function AddEmployeePage() {
                             const hasFile = !!uploadedDocs[doc.id];
                             const hasDocError = doc.id === 'id' && errorsZone.docs;
                             return (
-                              <div key={doc.id} className="flex flex-col lg:flex-row lg:items-center gap-4">
+                              <div key={doc.id} className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
                                 <span className="text-[12px] font-bold text-[#63716E] w-full lg:w-[150px] shrink-0">{doc.l}</span>
                                 
                                 <input 
@@ -1151,26 +1184,26 @@ export default function AddEmployeePage() {
                                     document.getElementById(`file-input-${doc.id}`)?.click();
                                   }}
                                   className={cn(
-                                    "flex-1 min-h-[61px] border border-dashed rounded-[10px] flex items-center justify-between p-4 cursor-pointer transition-all",
+                                    "flex-1 min-h-[61px] border border-dashed rounded-[10px] flex items-center justify-between gap-2 p-3.5 sm:p-4 cursor-pointer transition-all",
                                     hasFile 
                                       ? "border-[#006b5f]/40 bg-[#F8FCF3]" 
                                       : hasDocError
-                                        ? "border-red-500 bg-red-5/40 hover:bg-red-50/20"
+                                        ? "border-amber-500 bg-amber-50/30 hover:bg-amber-50/40"
                                         : "border-[#E5E6E6] bg-[#F7F7F7] hover:bg-[#F8FCF3] hover:border-brand"
                                   )}
                                 >
-                                  <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-white rounded-full text-brand shadow-sm">
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="p-2 bg-white rounded-full text-brand shadow-sm shrink-0">
                                       {hasFile ? (
                                         <Check className="h-4 w-4 text-[#006b5f]" strokeWidth={3} />
                                       ) : (
                                         <Upload className="h-4 w-4 text-brand" />
                                       )}
                                     </div>
-                                    <div className="text-left">
+                                    <div className="text-left min-w-0">
                                       {hasFile ? (
                                         <>
-                                          <p className="text-[12px] font-bold text-[#006b5f]">{uploadedDocs[doc.id].name}</p>
+                                          <p className="text-[12px] font-bold text-[#006b5f] truncate">{uploadedDocs[doc.id].name}</p>
                                           <p className="text-[10px] text-[#63716E] font-semibold">{uploadedDocs[doc.id].size}</p>
                                         </>
                                       ) : (
@@ -1188,9 +1221,9 @@ export default function AddEmployeePage() {
                                     <button
                                       type="button"
                                       onClick={(e) => handleRemoveDoc(doc.id, e)}
-                                      className="text-[11px] font-bold text-red-500 hover:text-red-700 bg-white border border-red-200 hover:border-red-300 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                      className="text-[11px] font-bold text-[#203430] hover:text-[#0E4D41] bg-white border border-[#DCE2E0] hover:border-[#63716E] px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
                                     >
-                                      Delete
+                                      Remove
                                     </button>
                                   )}
                                 </div>
@@ -1239,8 +1272,8 @@ export default function AddEmployeePage() {
               </motion.div>
             </AnimatePresence>
 
-            <div className="mt-16 flex items-center justify-between">
-               <div className="flex gap-4">
+            <div className="mt-10 sm:mt-16 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-4">
+               <div className="flex items-center justify-center sm:justify-start gap-4 flex-wrap">
                   <button 
                     type="button" 
                     onClick={() => {
@@ -1308,31 +1341,47 @@ export default function AddEmployeePage() {
                   >
                     Save as Draft
                   </button>
-                  <button 
-                    type="button" 
-                    onClick={() => {
-                      if (confirm("Are you sure you want to discard your changes? All unsaved data will be lost.")) {
-                        navigate("/employees");
-                      }
-                    }}
-                    className="text-[12px] font-bold text-[#014D41] hover:underline cursor-pointer bg-transparent border-none"
-                  >
-                    Discard
-                  </button>
+                  {confirmDiscard ? (
+                    <div className="flex items-center gap-2 bg-[#F7F7F7] border border-[#DCE2E0] rounded-lg px-2.5 py-1">
+                      <span className="text-[11px] font-semibold text-[#203430]">Discard?</span>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/employees")}
+                        className="text-[11px] font-bold text-[#0E4D41] hover:underline cursor-pointer"
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDiscard(false)}
+                        className="text-[11px] font-medium text-[#63716E] hover:text-[#203430] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      type="button" 
+                      onClick={() => setConfirmDiscard(true)}
+                      className="text-[12px] font-bold text-[#63716E] hover:text-[#203430] hover:underline cursor-pointer bg-transparent border-none"
+                    >
+                      Discard
+                    </button>
+                  )}
                </div>
                <div className="flex gap-3">
                   {step > 1 && (
                     <button 
                       type="button" 
                       onClick={handlePrev}
-                      className="px-6 h-[34px] bg-[#E4F2D3] text-[#203430] text-[12px] font-bold rounded-[8px] hover:opacity-80 shadow-sm"
+                      className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-[#E4F2D3] text-[#203430] text-[12px] font-bold rounded-[8px] hover:opacity-80 shadow-sm cursor-pointer"
                     >
                       Previous
                     </button>
                   )}
                   <button 
                     type="submit"
-                    className="px-6 h-[34px] bg-brand text-white text-[12px] font-bold rounded-[8px] hover:opacity-90 shadow-sm"
+                    className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-brand text-white text-[12px] font-bold rounded-[8px] hover:opacity-90 shadow-sm cursor-pointer"
                   >
                     {step === 3 ? "Submit" : "Next"}
                   </button>
@@ -1349,18 +1398,18 @@ export default function AddEmployeePage() {
             initial={{ opacity: 0, y: 50, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-            className="fixed bottom-6 right-6 z-[999] bg-[#203430] text-white text-[12px] font-bold px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-[#006b5f]/40"
+            className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[999] bg-[#203430] text-white text-[12px] font-bold px-4 sm:px-5 py-3 rounded-xl shadow-lg flex items-center justify-center sm:justify-start gap-3 border border-[#006b5f]/40"
           >
-            <div className="h-2 w-2 rounded-full bg-brand animate-ping" />
+            <div className="h-2 w-2 rounded-full bg-brand animate-ping shrink-0" />
             <span>{alertText}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <footer className="mt-20 py-8 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-6 px-4">
-         <div className="flex flex-col sm:flex-row items-center gap-6 lg:gap-16">
+      <footer className="mt-12 sm:mt-20 py-6 sm:py-8 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 px-4">
+         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 lg:gap-16">
             <p className="text-[12px] font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
-            <div className="flex gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
                {['Privacy Policy', 'Term and conditions', 'Contact'].map(l => (
                  <a key={l} href="#" className="text-[12px] text-[#63716E] hover:text-brand transition-colors">{l}</a>
                ))}

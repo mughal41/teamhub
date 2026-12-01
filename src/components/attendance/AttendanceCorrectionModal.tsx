@@ -34,11 +34,10 @@ export function AttendanceCorrectionModal({
   onUpdateRecord,
 }: AttendanceCorrectionModalProps) {
   const { canApprove, canManage, user } = useAuth();
-  // Map static RBAC → legacy modal roles (team lead = supervisor, HR = admin)
-  const currentUserRole = React.useMemo<"supervisor" | "admin" | "employee">(() => {
+  const currentUserRole = React.useMemo<"supervisor" | "admin" | "viewer">(() => {
     if (canManage("attendance")) return "admin";
     if (canApprove("attendance")) return "supervisor";
-    return "employee";
+    return "viewer";
   }, [canApprove, canManage, user?.roleId]);
 
   // System punch mode (2-punch vs 4-punch system configuration)
@@ -50,7 +49,7 @@ export function AttendanceCorrectionModal({
     return (savedConfig as "2-punch" | "4-punch") || "2-punch";
   }, [record]);
 
-  // Local input states for remarks
+  // Local input states for reviewer remarks
   const [supervisorRemarkInput, setSupervisorRemarkInput] = React.useState("");
   const [adminRemarkInput, setAdminRemarkInput] = React.useState("");
 
@@ -62,7 +61,7 @@ export function AttendanceCorrectionModal({
     setSupervisorError(null);
     setSupervisorRemarkInput("");
     setAdminRemarkInput("");
-  }, [isOpen, record?.id]);
+  }, [isOpen, record]);
 
   if (!isOpen || !record) return null;
 
@@ -229,57 +228,62 @@ export function AttendanceCorrectionModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="attendance-request-title"
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
+      onClick={onClose}
     >
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-[540px] max-h-[90dvh] flex flex-col text-left overflow-hidden my-auto">
-        
-        {/* =========================================================================
-            HEADER (PART 1.2 — CLEAN & COMPACT)
-            ========================================================================= */}
-        <div className="p-4 sm:p-5 pb-3 border-b border-slate-100 shrink-0">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-100 shadow-2xl w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col text-left overflow-hidden"
+      >
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
+
+        {/* Header */}
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id="attendance-request-title"
-                className="font-bold text-base text-[#203430]"
+                className="font-bold text-[15px] sm:text-base text-[#203430] truncate"
               >
-                Attendance Request
+                Attendance Request Review
               </h3>
-              <p className="text-xs text-[#63716E] mt-0.5">
-                Review attendance correction
+              <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-0.5 truncate">
+                Review attendance correction details and submit decision
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer shrink-0 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer shrink-0 transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {/* Compact Employee Identity (Avatar, Name, ID, Date, Single Status Badge) */}
-          <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
               <img
                 src={record.avatar}
                 alt={record.name}
-                className="h-9 w-9 rounded-full object-cover shrink-0 border border-slate-200/60"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover shrink-0 border border-slate-200/60"
                 referrerPolicy="no-referrer"
               />
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <h4 className="font-bold text-xs sm:text-sm text-[#203430] truncate">
                     {record.name}
                   </h4>
-                  <span className="text-[11px] text-[#63716E]">
+                  <span className="text-[10px] text-[#63716E] whitespace-nowrap shrink-0">
                     {record.id}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-[#63716E] mt-0.5">
-                  <Calendar className="h-3 w-3 text-[#35BFA3]" />
-                  <span>{record.date}</span>
+                <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5">
+                  <Calendar className="h-3 w-3 text-[#35BFA3] shrink-0" />
+                  <span className="truncate">{record.date}</span>
                 </div>
               </div>
             </div>
@@ -288,7 +292,7 @@ export function AttendanceCorrectionModal({
             <div className="shrink-0 text-right">
               <span
                 className={cn(
-                  "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold",
+                  "inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap",
                   record.status === "On-Time"
                     ? "bg-[#E4F2D3] text-[#0E4D41]"
                     : record.status === "Late"
@@ -307,123 +311,122 @@ export function AttendanceCorrectionModal({
         {/* =========================================================================
             SCROLLABLE CONTENT AREA
             ========================================================================= */}
-        <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto text-xs min-h-0">
+        <div className="px-3.5 sm:px-5 py-3 sm:py-4 space-y-2.5 sm:space-y-3.5 overflow-y-auto overflow-x-hidden text-xs min-h-0 flex-1">
           
           {/* SECTION 1 — PUNCH CORRECTIONS (Original → Requested) */}
           <div>
-            <h5 className="font-bold text-xs text-[#203430] mb-2">
+            <h5 className="font-bold text-[11px] sm:text-xs text-[#203430] mb-1.5">
               Punch Corrections
             </h5>
-
             <div className={cn(
-              "grid gap-2",
+              "grid gap-1.5 sm:gap-2",
               punchMode === "4-punch" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
             )}>
-              {/* Check-In */}
-              <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
-                <span className="font-semibold text-[#63716E] text-[11px]">
-                  Check-In
-                </span>
-                <div className="text-right">
-                  {isCheckInChanged ? (
-                    <div className="inline-flex items-center gap-1.5 text-xs">
-                      <span className="text-slate-400 font-medium line-through sm:no-underline">
-                        {displayOriginalIn}
-                      </span>
-                      <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
-                      <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
-                        {displayRequestedIn}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-slate-500 font-medium">
-                      {displayOriginalIn} — Unchanged
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Break-Out (4-punch only) */}
-              {punchMode === "4-punch" && (
+                {/* Check-In */}
                 <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
                   <span className="font-semibold text-[#63716E] text-[11px]">
-                    Break-Out
+                    Check-In
                   </span>
                   <div className="text-right">
-                    {isBreakOutChanged ? (
+                    {isCheckInChanged ? (
                       <div className="inline-flex items-center gap-1.5 text-xs">
-                        <span className="text-slate-400 font-medium">
-                          {displayOriginalBreakOut || "Not recorded"}
+                        <span className="text-slate-400 font-medium line-through sm:no-underline">
+                          {displayOriginalIn}
                         </span>
                         <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
                         <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
-                          {displayRequestedBreakOut}
+                          {displayRequestedIn}
                         </span>
                       </div>
                     ) : (
                       <span className="text-slate-500 font-medium">
-                        {displayOriginalBreakOut || "–"} — Unchanged
+                        {displayOriginalIn} — Unchanged
                       </span>
                     )}
                   </div>
                 </div>
-              )}
 
-              {/* Break-In (4-punch only) */}
-              {punchMode === "4-punch" && (
+                {/* Break-Out (4-punch only) */}
+                {punchMode === "4-punch" && (
+                  <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
+                    <span className="font-semibold text-[#63716E] text-[11px]">
+                      Break-Out
+                    </span>
+                    <div className="text-right">
+                      {isBreakOutChanged ? (
+                        <div className="inline-flex items-center gap-1.5 text-xs">
+                          <span className="text-slate-400 font-medium">
+                            {displayOriginalBreakOut || "Not recorded"}
+                          </span>
+                          <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
+                          <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
+                            {displayRequestedBreakOut}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-500 font-medium">
+                          {displayOriginalBreakOut || "–"} — Unchanged
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Break-In (4-punch only) */}
+                {punchMode === "4-punch" && (
+                  <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
+                    <span className="font-semibold text-[#63716E] text-[11px]">
+                      Break-In
+                    </span>
+                    <div className="text-right">
+                      {isBreakInChanged ? (
+                        <div className="inline-flex items-center gap-1.5 text-xs">
+                          <span className="text-slate-400 font-medium">
+                            {displayOriginalBreakIn || "Not recorded"}
+                          </span>
+                          <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
+                          <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
+                            {displayRequestedBreakIn}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-500 font-medium">
+                          {displayOriginalBreakIn || "–"} — Unchanged
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Check-Out */}
                 <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
                   <span className="font-semibold text-[#63716E] text-[11px]">
-                    Break-In
+                    Check-Out
                   </span>
                   <div className="text-right">
-                    {isBreakInChanged ? (
+                    {isCheckOutChanged ? (
                       <div className="inline-flex items-center gap-1.5 text-xs">
                         <span className="text-slate-400 font-medium">
-                          {displayOriginalBreakIn || "Not recorded"}
+                          {displayOriginalOut}
                         </span>
                         <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
                         <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
-                          {displayRequestedBreakIn}
+                          {displayRequestedOut}
                         </span>
                       </div>
                     ) : (
                       <span className="text-slate-500 font-medium">
-                        {displayOriginalBreakIn || "–"} — Unchanged
+                        {displayOriginalOut} — Unchanged
                       </span>
                     )}
                   </div>
                 </div>
-              )}
-
-              {/* Check-Out */}
-              <div className="p-2.5 rounded-xl border border-[#E5E6E6] bg-slate-50/50 flex items-center justify-between gap-3">
-                <span className="font-semibold text-[#63716E] text-[11px]">
-                  Check-Out
-                </span>
-                <div className="text-right">
-                  {isCheckOutChanged ? (
-                    <div className="inline-flex items-center gap-1.5 text-xs">
-                      <span className="text-slate-400 font-medium">
-                        {displayOriginalOut}
-                      </span>
-                      <ArrowRight className="h-3 w-3 text-[#35BFA3]" />
-                      <span className="font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
-                        {displayRequestedOut}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-slate-500 font-medium">
-                      {displayOriginalOut} — Unchanged
-                    </span>
-                  )}
-                </div>
-              </div>
             </div>
           </div>
 
-          {/* SECTION 2 — EMPLOYEE'S REASON & CATEGORY (PART 2) */}
-          <div className="p-3 rounded-xl border border-[#E5E6E6] bg-white">
-            <div className="flex items-center justify-between mb-1.5">
+          {/* SECTION 2 — EMPLOYEE'S REASON & CATEGORY */}
+          <div className="p-3 rounded-xl border border-[#E5E6E6] bg-white space-y-2">
+            <div className="flex items-center justify-between">
               <h5 className="font-bold text-xs text-[#203430]">
                 Employee's Reason
               </h5>
@@ -448,7 +451,7 @@ export function AttendanceCorrectionModal({
                   supervisorStatus === "Approved"
                     ? "bg-[#E4F2D3] text-[#0E4D41]"
                     : supervisorStatus === "Rejected"
-                    ? "bg-rose-100 text-rose-700"
+                    ? "bg-slate-200 text-[#203430]"
                     : "bg-amber-100 text-amber-800"
                 )}
               >
@@ -482,7 +485,7 @@ export function AttendanceCorrectionModal({
             {currentUserRole === "supervisor" && supervisorStatus === "Pending" && (
               <div className="pt-2 border-t border-slate-100 space-y-2">
                 <label className="font-bold text-[#63716E] block text-[11px]">
-                  Supervisor Remarks <span className="text-rose-500">*</span>
+                  Supervisor Remarks <span className="text-amber-700">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -494,11 +497,11 @@ export function AttendanceCorrectionModal({
                   placeholder="Enter remarks (required)..."
                   className={cn(
                     "w-full p-2 text-xs rounded-xl border outline-none resize-none transition-colors",
-                    supervisorError ? "border-rose-300 bg-rose-50/20" : "border-[#E5E6E6] focus:border-[#35BFA3]"
+                    supervisorError ? "border-amber-400 bg-amber-50/20" : "border-[#E5E6E6] focus:border-[#35BFA3]"
                   )}
                 />
                 {supervisorError && (
-                  <p className="text-rose-600 text-[10px] font-medium">
+                  <p className="text-amber-700 text-[10px] font-medium">
                     {supervisorError}
                   </p>
                 )}
@@ -527,28 +530,28 @@ export function AttendanceCorrectionModal({
         {/* =========================================================================
             MODAL FOOTER (CLEAN ACTIONS: Cancel | Reject | Approve)
             ========================================================================= */}
-        <div className="p-4 sm:p-5 pt-3 border-t border-slate-100 flex items-center justify-end gap-2 bg-[#FBFDFB] shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-slate-100 flex items-center justify-end gap-2 bg-[#FBFDFB] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-100 text-xs font-semibold text-[#203430] cursor-pointer transition-colors"
+            className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-100 text-[11.5px] sm:text-xs font-semibold text-[#203430] cursor-pointer transition-colors"
           >
             Cancel
           </button>
 
-          {currentUserRole === "supervisor" && supervisorStatus === "Pending" ? (
+          {currentUserRole === "viewer" ? null : currentUserRole === "supervisor" && supervisorStatus === "Pending" ? (
             <>
               <button
                 type="button"
                 onClick={handleSupervisorReject}
-                className="px-3.5 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer transition-colors"
+                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7] hover:text-[#203430] text-[11.5px] sm:text-xs font-bold cursor-pointer transition-colors"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={handleSupervisorApprove}
-                className="px-4 py-1.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold cursor-pointer shadow-2xs transition-colors"
+                className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
               >
                 Approve
               </button>
@@ -558,14 +561,14 @@ export function AttendanceCorrectionModal({
               <button
                 type="button"
                 onClick={handleAdminReject}
-                className="px-3.5 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer transition-colors"
+                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7] hover:text-[#203430] text-[11.5px] sm:text-xs font-bold cursor-pointer transition-colors"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={handleAdminApprove}
-                className="px-4 py-1.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold cursor-pointer shadow-2xs transition-colors"
+                className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
               >
                 Approve
               </button>

@@ -1,25 +1,50 @@
 import * as React from "react";
 import {
   X,
-  Calendar,
-  Clock,
-  User,
   Search,
   CheckCircle,
+  CheckCircle2,
   AlertCircle,
-  FileText,
   Upload,
   ChevronDown,
-  Building,
-  ShieldCheck,
+  Check,
+  ArrowRight,
+  Users,
+  Sparkles,
+  CheckCircle2 as CheckTiny,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { LeaveActivityItem, Employee, getCollection, saveCollection } from "../../lib/db";
+import {
+  LeaveActivityItem,
+  Employee,
+  getCollection,
+  saveCollection,
+  initialEmployees,
+} from "../../lib/db";
+import { useAuth } from "../../context/AuthContext";
+import { ROLE_IDENTITY } from "../../lib/roleScope";
+import { TeamHubDatePicker } from "../ui/DatePicker";
+
+function parseYMD(ymd: string): { year: number; month: number; day: number } {
+  const parts = ymd.split("-").map(Number);
+  if (parts.length === 3 && !parts.some(isNaN)) {
+    return { year: parts[0], month: parts[1] - 1, day: parts[2] };
+  }
+  return { year: 2035, month: 5, day: 25 };
+}
+
+function formatYMD(year: number, month: number, day: number): string {
+  const m = String(month + 1).padStart(2, "0");
+  const d = String(day).padStart(2, "0");
+  return `${year}-${m}-${d}`;
+}
 
 export interface AddLeaveModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLeaveAdded?: (record: LeaveActivityItem) => void;
+  lockedEmployeeId?: string;
+  selfServiceMode?: boolean;
 }
 
 const LEAVE_TYPES = [
@@ -29,9 +54,52 @@ const LEAVE_TYPES = [
   { id: "Other Leave", name: "Other Leave", maxQuota: 5 },
 ];
 
-export function AddLeaveModal({ isOpen, onClose, onLeaveAdded }: AddLeaveModalProps) {
+const AUTO_CLOSE_MS = 3500;
+
+const COMPANY_PUBLIC_HOLIDAYS: Record<string, string> = {
+  "2035-06-28": "Founders Day",
+  "2035-07-04": "Independence Day",
+  "2035-09-01": "Labor Day",
+  "2035-12-25": "Christmas Day",
+};
+
+function enumerateYMD(startYmd: string, endYmd: string): string[] {
+  const sParts = parseYMD(startYmd);
+  const eParts = parseYMD(endYmd);
+  const start = new Date(sParts.year, sParts.month, sParts.day);
+  const end = new Date(eParts.year, eParts.month, eParts.day);
+  if (end < start) return [];
+
+  const dates: string[] = [];
+  const current = new Date(start);
+  let safety = 0;
+  while (current <= end && safety < 180) {
+    dates.push(formatYMD(current.getFullYear(), current.getMonth(), current.getDate()));
+    current.setDate(current.getDate() + 1);
+    safety++;
+  }
+  return dates;
+}
+
+export function AddLeaveModal({
+  isOpen,
+  onClose,
+  onLeaveAdded,
+  lockedEmployeeId,
+  selfServiceMode,
+}: AddLeaveModalProps) {
+  const { user, canManage } = useAuth();
+  const identity = ROLE_IDENTITY[user?.roleId ?? "employee"];
+  // Only HR Manager (full leave management) can directly allocate leave for others;
+  // all other roles (employee, senior, team_lead, finance_manager) submit self-service requests.
+  const canDirectManageLeave = canManage("leave");
+  const isSelfMode = selfServiceMode ?? !canDirectManageLeave;
+  const effectiveLockedId =
+    lockedEmployeeId || (isSelfMode ? identity.employeeId : undefined);
+
   const employees = React.useMemo(() => {
-    return getCollection<Employee[]>("db_employees", []);
+    const stored = getCollection<Employee[]>("db_employees", []);
+    return stored.length > 0 ? stored : initialEmployees;
   }, [isOpen]);
 
   // Form State
@@ -39,36 +107,160 @@ export function AddLeaveModal({ isOpen, onClose, onLeaveAdded }: AddLeaveModalPr
   const [empSearchQuery, setEmpSearchQuery] = React.useState<string>("");
   const [isEmpDropdownOpen, setIsEmpDropdownOpen] = React.useState<boolean>(false);
   const [leaveType, setLeaveType] = React.useState<string>("Annual Leave");
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] =
+    React.useState<boolean>(false);
   const [startDate, setStartDate] = React.useState<string>("2035-06-25");
   const [endDate, setEndDate] = React.useState<string>("2035-06-27");
-  const [durationMode, setDurationMode] = React.useState<"Full Day" | "Half Day">("Full Day");
+  const [durationMode, setDurationMode] = React.useState<"Full Day" | "Half Day">(
+    "Full Day"
+  );
   const [reason, setReason] = React.useState<string>("");
   const [attachmentName, setAttachmentName] = React.useState<string>("");
-  const [validationError, setValidationError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+
+  // Per-field validation + shake feedback
+  const [fieldErrors, setFieldErrors] = React.useState<{
+    dates?: string;
+    reason?: string;
+  }>({});
+  const [shakingFields, setShakingFields] = React.useState<{
+    dates?: boolean;
+    reason?: boolean;
+  }>({});
+  const shakeTimeoutRef = React.useRef<number | null>(null);
+
+  // In-modal animated confirmation state (self-service mode)
+  const [submittedSummary, setSubmittedSummary] = React.useState<{
+    leaveType: string;
+    period: string;
+    duration: string;
+    paidType: string;
+    supervisorName: string;
+    supervisorRole: string;
+    supervisorAvatar: string;
+  } | null>(null);
+  const [countdownSec, setCountdownSec] = React.useState(4);
+
+  const triggerShake = React.useCallback(
+    (fields: { dates?: boolean; reason?: boolean }) => {
+      if (shakeTimeoutRef.current) {
+        window.clearTimeout(shakeTimeoutRef.current);
+      }
+      setShakingFields({});
+      window.requestAnimationFrame(() => {
+        setShakingFields(fields);
+        shakeTimeoutRef.current = window.setTimeout(() => {
+          setShakingFields({});
+        }, 420);
+      });
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    return () => {
+      if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
+    };
+  }, []);
 
   // Initialize or reset when modal opens
   React.useEffect(() => {
     if (isOpen) {
-      if (employees.length > 0 && !selectedEmpId) {
+      if (effectiveLockedId) {
+        setSelectedEmpId(effectiveLockedId);
+      } else if (employees.length > 0 && !selectedEmpId) {
         setSelectedEmpId(employees[0].id);
       }
       setEmpSearchQuery("");
       setIsEmpDropdownOpen(false);
+      setIsCategoryDropdownOpen(false);
       setLeaveType("Annual Leave");
       setStartDate("2035-06-25");
       setEndDate("2035-06-27");
       setDurationMode("Full Day");
       setReason("");
       setAttachmentName("");
-      setValidationError(null);
+      setFieldErrors({});
+      setShakingFields({});
+      setSubmittedSummary(null);
+      setCountdownSec(4);
       setIsSubmitting(false);
     }
-  }, [isOpen, employees]);
+  }, [isOpen, employees, effectiveLockedId]);
+
+  // Auto-close timer when confirmation view is active
+  React.useEffect(() => {
+    if (!isOpen || !submittedSummary) return;
+    setCountdownSec(Math.ceil(AUTO_CLOSE_MS / 1000));
+
+    const intervalId = window.setInterval(() => {
+      setCountdownSec((prev) => Math.max(1, prev - 1));
+    }, 1000);
+
+    const closeTimer = window.setTimeout(() => {
+      onClose();
+    }, AUTO_CLOSE_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(closeTimer);
+    };
+  }, [isOpen, submittedSummary, onClose]);
+
+  const supervisorInfo = React.useMemo(() => {
+    const teamLeadEmp = employees.find(
+      (e) =>
+        e.name.toLowerCase() === ROLE_IDENTITY.team_lead.employeeName.toLowerCase()
+    );
+    return {
+      name: teamLeadEmp?.name || "Sara Kim",
+      role: "Team Lead",
+      avatar:
+        teamLeadEmp?.avatar ||
+        "https://images.unsplash.com/photo-1554151228-14d9def656e4?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
+    };
+  }, [employees]);
+
+  const selectedEmployee =
+    employees.find((e) => e.id === selectedEmpId) || employees[0];
+
+  const allLeaves = getCollection<LeaveActivityItem[]>("db_leaves", []);
+
+  // Calculate public holidays inside selected window
+  const holidayMatches = React.useMemo(() => {
+    const daysInWindow = enumerateYMD(startDate, endDate);
+    return daysInWindow
+      .filter((ymd) => Boolean(COMPANY_PUBLIC_HOLIDAYS[ymd]))
+      .map((ymd) => ({ date: ymd, name: COMPANY_PUBLIC_HOLIDAYS[ymd] }));
+  }, [startDate, endDate]);
+
+  // Proactive schedule conflicts for selected dates
+  const conflictSummary = React.useMemo(() => {
+    if (!startDate || !endDate || endDate < startDate) {
+      return { ownOverlaps: [] as LeaveActivityItem[], teamOverlaps: [] as LeaveActivityItem[] };
+    }
+    const activeLeaves = allLeaves.filter(
+      (l) =>
+        (l.status === "Pending" || l.status === "Approved") &&
+        Boolean(l.startDate) &&
+        Boolean(l.endDate) &&
+        l.startDate! <= endDate &&
+        startDate <= l.endDate!
+    );
+
+    const ownOverlaps = activeLeaves.filter((l) => l.id === selectedEmployee?.id);
+    const teamOverlaps = activeLeaves
+      .filter((l) => l.id !== selectedEmployee?.id)
+      .sort((a, b) => {
+        const aSameDept = a.dept === selectedEmployee?.dept ? 0 : 1;
+        const bSameDept = b.dept === selectedEmployee?.dept ? 0 : 1;
+        return aSameDept - bSameDept;
+      });
+
+    return { ownOverlaps, teamOverlaps };
+  }, [allLeaves, startDate, endDate, selectedEmployee?.id, selectedEmployee?.dept]);
 
   if (!isOpen) return null;
-
-  const selectedEmployee = employees.find((e) => e.id === selectedEmpId) || employees[0];
 
   const filteredEmployees = employees.filter(
     (e) =>
@@ -77,40 +269,46 @@ export function AddLeaveModal({ isOpen, onClose, onLeaveAdded }: AddLeaveModalPr
       e.dept.toLowerCase().includes(empSearchQuery.toLowerCase())
   );
 
-  // Calculate working days between startDate and endDate
+  // Calculate working days between startDate and endDate (excludes weekends & public holidays)
   const calculateDays = () => {
     if (!startDate || !endDate) return 1;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    const sParts = parseYMD(startDate);
+    const eParts = parseYMD(endDate);
+    const start = new Date(sParts.year, sParts.month, sParts.day);
+    const end = new Date(eParts.year, eParts.month, eParts.day);
     if (end < start) return 0;
-    
-    // Count days excluding weekends (Sat/Sun)
+
     let count = 0;
     const current = new Date(start);
     while (current <= end) {
       const day = current.getDay();
-      if (day !== 0 && day !== 6) {
+      const ymd = formatYMD(current.getFullYear(), current.getMonth(), current.getDate());
+      const isWeekend = day === 0 || day === 6;
+      const isHoliday = Boolean(COMPANY_PUBLIC_HOLIDAYS[ymd]);
+      if (!isWeekend && !isHoliday) {
         count++;
       }
       current.setDate(current.getDate() + 1);
     }
-    if (durationMode === "Half Day") return 0.5;
-    return Math.max(1, count);
+    if (durationMode === "Half Day") return count === 0 ? 0 : 0.5;
+    return count;
   };
 
   const calculatedDays = calculateDays();
 
-  // Determine available balance for selected employee & leave type
-  const allLeaves = getCollection<LeaveActivityItem[]>("db_leaves", []);
-  const employeeApprovedLeaves = allLeaves.filter(
-    (l) => l.id === selectedEmployee?.id && l.status === "Approved" && l.type === leaveType
-  );
-  const usedDays = employeeApprovedLeaves.reduce((acc, l) => {
-    const d = parseInt(l.duration, 10) || 1;
-    return acc + d;
-  }, 0);
+  const getUsedForType = (typeId: string) =>
+    allLeaves
+      .filter(
+        (l) =>
+          l.id === selectedEmployee?.id &&
+          l.status === "Approved" &&
+          l.type === typeId
+      )
+      .reduce((acc, l) => acc + (parseFloat(l.duration) || 1), 0);
 
-  const matchedTypeConfig = LEAVE_TYPES.find((t) => t.id === leaveType) || LEAVE_TYPES[0];
+  const usedDays = getUsedForType(leaveType);
+  const matchedTypeConfig =
+    LEAVE_TYPES.find((t) => t.id === leaveType) || LEAVE_TYPES[0];
   const maxQuota = matchedTypeConfig.maxQuota;
   const availableBalance = Math.max(0, maxQuota - usedDays);
   const projectedRemaining = availableBalance - calculatedDays;
@@ -118,62 +316,141 @@ export function AddLeaveModal({ isOpen, onClose, onLeaveAdded }: AddLeaveModalPr
 
   // Format display period
   const formatPeriodDisplay = () => {
-    const s = new Date(startDate);
-    const e = new Date(endDate);
-    const sStr = s.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-    const eStr = e.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const sParts = parseYMD(startDate);
+    const eParts = parseYMD(endDate);
+    const s = new Date(sParts.year, sParts.month, sParts.day);
+    const e = new Date(eParts.year, eParts.month, eParts.day);
+    const sStr = s.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
     if (startDate === endDate) return sStr;
-    return `${s.getDate()}–${e.getDate()} ${e.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
+    return `${s.getDate()}–${e.getDate()} ${e.toLocaleDateString("en-GB", {
+      month: "long",
+      year: "numeric",
+    })}`;
   };
+
+  const startParts = parseYMD(startDate);
+  const endParts = parseYMD(endDate);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedEmployee) {
-      setValidationError("Please select an employee.");
-      return;
-    }
-    if (new Date(endDate) < new Date(startDate)) {
-      setValidationError("End date cannot be prior to start date.");
-      return;
+
+    const nextErrors: { dates?: string; reason?: string } = {};
+    const nextShake: { dates?: boolean; reason?: boolean } = {};
+
+    if (endDate < startDate) {
+      nextErrors.dates = "End date cannot be earlier than start date.";
+      nextShake.dates = true;
+    } else if (calculatedDays <= 0) {
+      nextErrors.dates =
+        "Selected dates only fall on weekends or company public holidays.";
+      nextShake.dates = true;
     }
     if (!reason.trim()) {
-      setValidationError("Please provide a business or personal reason for manual entry.");
+      nextErrors.reason = "Please describe the reason for your leave request.";
+      nextShake.reason = true;
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      triggerShake(nextShake);
       return;
     }
 
+    if (!selectedEmployee) return;
+
     setIsSubmitting(true);
+    const durationLabel =
+      durationMode === "Half Day"
+        ? "0.5 Day"
+        : `${calculatedDays} ${calculatedDays === 1 ? "Day" : "Days"}`;
+    const periodLabel = formatPeriodDisplay();
+    const paidType = leaveType === "Casual Leave" ? "Unpaid" : "Paid";
 
-    const newRecord: LeaveActivityItem = {
-      id: selectedEmployee.id,
-      name: selectedEmployee.name,
-      role: selectedEmployee.role,
-      dept: selectedEmployee.dept,
-      type: leaveType,
-      submit: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-      period: formatPeriodDisplay(),
-      duration: durationMode === "Half Day" ? "0.5 Day" : `${calculatedDays} ${calculatedDays === 1 ? "Day" : "Days"}`,
-      reason: reason.trim(),
-      status: "Approved", // Direct admin creation is authorized & approved without redundant supervisor loop
-      avatar: selectedEmployee.avatar,
-      remainingQuota: Math.max(0, projectedRemaining),
-      totalQuota: maxQuota,
-      sickLeavesRemaining: leaveType === "Sick Leave" ? Math.max(0, projectedRemaining) : 5,
-      casualLeavesRemaining: leaveType === "Casual Leave" ? Math.max(0, projectedRemaining) : 3,
-      annualLeavesRemaining: leaveType === "Annual Leave" ? Math.max(0, projectedRemaining) : 10,
-      otherLeavesRemaining: leaveType === "Other Leave" ? Math.max(0, projectedRemaining) : 2,
-      startDate: startDate,
-      endDate: endDate,
-      forwardedTo: "HR Administrator (Direct Entry)",
-      forwardedStatus: "Approved",
-      comment: "Direct administrative leave allocation.",
-      adminComment: "Directly entered and authorized by HR Administrator.",
-      adminTimestamp: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-      attachmentName: attachmentName || undefined,
-      isHalfDay: durationMode === "Half Day",
-      paidType: leaveType === "Casual Leave" ? "Unpaid" : "Paid",
-    };
+    const newRecord: LeaveActivityItem = isSelfMode
+      ? {
+          id: selectedEmployee.id,
+          name: selectedEmployee.name,
+          role: selectedEmployee.role,
+          dept: selectedEmployee.dept,
+          type: leaveType,
+          submit: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          period: periodLabel,
+          duration: durationLabel,
+          reason: reason.trim(),
+          status: "Pending",
+          avatar: selectedEmployee.avatar,
+          remainingQuota: availableBalance,
+          totalQuota: maxQuota,
+          sickLeavesRemaining:
+            leaveType === "Sick Leave" ? Math.max(0, availableBalance) : 5,
+          casualLeavesRemaining:
+            leaveType === "Casual Leave" ? Math.max(0, availableBalance) : 2,
+          annualLeavesRemaining:
+            leaveType === "Annual Leave" ? Math.max(0, availableBalance) : 7,
+          otherLeavesRemaining:
+            leaveType === "Other Leave" ? Math.max(0, availableBalance) : 2,
+          startDate: startDate,
+          endDate: endDate,
+          forwardedTo: supervisorInfo.name,
+          forwardedStatus: "Pending",
+          comment: reason.trim(),
+          supervisorName: supervisorInfo.name,
+          supervisorRole: supervisorInfo.role,
+          supervisorStatus: "Pending",
+          attachmentName: attachmentName || undefined,
+          isHalfDay: durationMode === "Half Day",
+          paidType,
+        }
+      : {
+          id: selectedEmployee.id,
+          name: selectedEmployee.name,
+          role: selectedEmployee.role,
+          dept: selectedEmployee.dept,
+          type: leaveType,
+          submit: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          period: periodLabel,
+          duration: durationLabel,
+          reason: reason.trim(),
+          status: "Approved",
+          avatar: selectedEmployee.avatar,
+          remainingQuota: Math.max(0, projectedRemaining),
+          totalQuota: maxQuota,
+          sickLeavesRemaining:
+            leaveType === "Sick Leave" ? Math.max(0, projectedRemaining) : 5,
+          casualLeavesRemaining:
+            leaveType === "Casual Leave" ? Math.max(0, projectedRemaining) : 3,
+          annualLeavesRemaining:
+            leaveType === "Annual Leave" ? Math.max(0, projectedRemaining) : 10,
+          otherLeavesRemaining:
+            leaveType === "Other Leave" ? Math.max(0, projectedRemaining) : 2,
+          startDate: startDate,
+          endDate: endDate,
+          forwardedTo: "HR Administrator (Direct Entry)",
+          forwardedStatus: "Approved",
+          comment: "Direct administrative leave allocation.",
+          adminComment: "Directly entered and authorized by HR Administrator.",
+          adminTimestamp: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          attachmentName: attachmentName || undefined,
+          isHalfDay: durationMode === "Half Day",
+          paidType,
+        };
 
-    // Save to database
     const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
     const updatedList = [newRecord, ...currentList];
     saveCollection("db_leaves", updatedList);
@@ -183,329 +460,746 @@ export function AddLeaveModal({ isOpen, onClose, onLeaveAdded }: AddLeaveModalPr
     }
 
     setIsSubmitting(false);
-    onClose();
+
+    if (isSelfMode) {
+      setSubmittedSummary({
+        leaveType,
+        period: periodLabel,
+        duration: durationLabel,
+        paidType,
+        supervisorName: supervisorInfo.name,
+        supervisorRole: supervisorInfo.role,
+        supervisorAvatar: supervisorInfo.avatar,
+      });
+    } else {
+      onClose();
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3 sm:p-4 backdrop-blur-[2px] animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-[1000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={onClose}
+    >
       <div
-        className="bg-white rounded-2xl w-full max-w-xl border border-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] border border-slate-200/80 shadow-2xl overflow-hidden flex flex-col text-left animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Bottom-Sheet Drag Handle */}
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#EBECEB] flex items-center justify-between bg-white shrink-0">
-          <div>
-            <h2 className="text-[17px] font-bold text-[#203430] tracking-[-0.03em]">
-              Add Leave
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 bg-white shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
+              {submittedSummary
+                ? "Leave Request Sent"
+                : isSelfMode
+                ? "Apply for Leave"
+                : "Add Leave"}
             </h2>
-            <p className="text-[11px] text-[#63716E]">
-              Direct administrative employee leave recording and schedule booking
+            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate mt-0.5">
+              {submittedSummary
+                ? "Your leave request has been queued for approval"
+                : isSelfMode
+                ? "Submit a personal leave request for Team Lead & HR review"
+                : "Direct administrative employee leave recording and schedule booking"}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer border-none bg-transparent shrink-0"
             aria-label="Close modal"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4 text-left flex-1 min-h-0">
-          {validationError && (
-            <div className="p-3 bg-red-50 text-[#E63D4B] rounded-xl border border-red-200 text-[11px] font-semibold flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{validationError}</span>
-            </div>
-          )}
+        {/* REIMAGINED IN-MODAL CONFIRMATION VIEW (Clean Handoff + Receipt, No Clunky Progress Bar) */}
+        {submittedSummary ? (
+          <div
+            key="leave-submitted-state"
+            className="flex flex-col flex-1 min-h-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
+          >
+            <div className="px-3.5 sm:px-5 py-4 sm:py-6 flex-1 flex flex-col justify-center space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden">
+              {/* Centered Hero Check */}
+              <div className="text-center space-y-2">
+                <div className="mx-auto h-13 w-13 rounded-2xl bg-[#E4F2D3] border border-[#35BFA3]/30 flex items-center justify-center animate-in zoom-in-75 duration-300">
+                  <CheckCircle2 className="h-7 w-7 text-[#0E4D41]" />
+                </div>
+                <h3 className="text-[16px] font-bold text-[#203430] tracking-[-0.01em]">
+                  Submitted to {submittedSummary.supervisorName}
+                </h3>
+                <p className="text-[12px] text-[#63716E] max-w-sm mx-auto">
+                  Your leave request has been logged and your supervisor has been notified.
+                </p>
+              </div>
 
-          {/* 1. Employee Selector */}
-          <div className="space-y-1.5 relative">
-            <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-              Employee Selection <span className="text-[#E63D4B]">*</span>
-            </label>
+              {/* Clean Visual Handoff Card (You -> Supervisor) */}
+              <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#EBECEB] space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  {/* Sender */}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={selectedEmployee?.avatar}
+                      alt={selectedEmployee?.name}
+                      className="h-10 w-10 rounded-full object-cover shrink-0 border border-[#EBECEB]"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#63716E]">
+                        From
+                      </p>
+                      <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                        {selectedEmployee?.name}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-[#0E4D41]">
+                        Submitted
+                      </p>
+                    </div>
+                  </div>
 
-            {/* Selected Employee Preview / Dropdown Button */}
-            <div
-              onClick={() => setIsEmpDropdownOpen(!isEmpDropdownOpen)}
-              className="p-3 bg-[#F7F7F7] hover:bg-slate-100/70 rounded-xl border border-[#EBECEB] flex items-center justify-between cursor-pointer transition-colors"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={selectedEmployee?.avatar}
-                  alt={selectedEmployee?.name}
-                  className="h-9 w-9 rounded-full object-cover shrink-0 border border-[#35BFA3]/30"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-bold text-[#203430] truncate">
-                      {selectedEmployee?.name}
+                  {/* Connector */}
+                  <div className="flex items-center gap-1.5 px-2 shrink-0">
+                    <div className="h-px w-6 sm:w-10 border-t border-dashed border-[#35BFA3]" />
+                    <div className="h-6 w-6 rounded-full bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="h-px w-6 sm:w-10 border-t border-dashed border-[#35BFA3]" />
+                  </div>
+
+                  {/* Supervisor Reviewer */}
+                  <div className="flex items-center gap-2.5 min-w-0 justify-end text-right">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#63716E]">
+                        Reviewer
+                      </p>
+                      <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                        {submittedSummary.supervisorName}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-[#63716E] truncate">
+                        {submittedSummary.supervisorRole}
+                      </p>
+                    </div>
+                    <img
+                      src={submittedSummary.supervisorAvatar}
+                      alt={submittedSummary.supervisorName}
+                      className="h-10 w-10 rounded-full object-cover shrink-0 border-2 border-[#35BFA3]"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                </div>
+
+                {/* Receipt Summary */}
+                <div className="pt-3 border-t border-[#EBECEB] grid grid-cols-3 gap-3 text-[11.5px]">
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63716E] block">
+                      Category
                     </span>
-                    <span className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded">
-                      {selectedEmployee?.id}
+                    <span className="font-semibold text-[#0E4D41]">
+                      {submittedSummary.leaveType}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#63716E] truncate">
-                    {selectedEmployee?.role} • {selectedEmployee?.dept}
-                  </p>
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63716E] block">
+                      Period
+                    </span>
+                    <span className="font-semibold text-[#203430] tabular-nums">
+                      {submittedSummary.period}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63716E] block">
+                      Duration
+                    </span>
+                    <span className="font-semibold text-[#203430] tabular-nums">
+                      {submittedSummary.duration} ({submittedSummary.paidType})
+                    </span>
+                  </div>
                 </div>
               </div>
-              <ChevronDown className={cn("h-4 w-4 text-[#63716E] transition-transform", isEmpDropdownOpen && "rotate-180")} />
             </div>
 
-            {/* Searchable Dropdown Popover */}
-            {isEmpDropdownOpen && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2 z-30 max-h-56 overflow-y-auto">
-                <div className="relative mb-2">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#63716E]" />
-                  <input
-                    type="text"
-                    value={empSearchQuery}
-                    onChange={(e) => setEmpSearchQuery(e.target.value)}
-                    placeholder="Search by name, ID, or department..."
-                    className="w-full pl-8 pr-3 py-1.5 text-[11px] bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
-                    autoFocus
-                  />
-                </div>
-                <div className="space-y-1">
-                  {filteredEmployees.map((emp) => (
-                    <button
-                      key={emp.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedEmpId(emp.id);
-                        setIsEmpDropdownOpen(false);
-                        setEmpSearchQuery("");
-                      }}
+            {/* Clean Footer without clunky bar */}
+            <div className="px-5 py-3 border-t border-[#EBECEB] bg-white flex items-center justify-between gap-3 shrink-0">
+              <span className="text-[11.5px] text-[#63716E]">
+                Auto-closing in {countdownSec}s
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#175f51] text-white font-semibold text-[12px] border-none cursor-pointer transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col flex-1 min-h-0"
+          >
+            {/* Scrollable Body (fits cleanly without scrollbar on normal desktop & compact on mobile) */}
+            <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 overflow-y-auto overflow-x-hidden space-y-2.5 sm:space-y-3.5 flex-1 min-h-0">
+              {/* 1. Compact Employee Identity */}
+              <div className="space-y-1 relative">
+                <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                  Employee <span className="text-amber-700">*</span>
+                </label>
+
+                <div
+                  onClick={() => {
+                    if (!effectiveLockedId) setIsEmpDropdownOpen(!isEmpDropdownOpen);
+                  }}
+                  className={cn(
+                    "p-2 sm:p-2.5 bg-[#F7F7F7] rounded-xl border border-[#EBECEB] flex items-center justify-between transition-colors",
+                    effectiveLockedId
+                      ? "cursor-default"
+                      : "hover:bg-slate-100/70 cursor-pointer"
+                  )}
+                >
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <img
+                      src={selectedEmployee?.avatar}
+                      alt={selectedEmployee?.name}
+                      className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover shrink-0 border border-[#35BFA3]/30"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[12.5px] sm:text-[13px] font-bold text-[#203430] truncate">
+                          {selectedEmployee?.name}
+                        </span>
+                        <span className="text-[9.5px] sm:text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
+                          {selectedEmployee?.id}
+                        </span>
+                        {effectiveLockedId && (
+                          <span className="text-[9.5px] font-semibold text-[#63716E] bg-white px-1.5 py-0.5 rounded border border-[#EBECEB] hidden sm:inline-block whitespace-nowrap">
+                            Own Profile
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate">
+                        {selectedEmployee?.role} • {selectedEmployee?.dept}
+                      </p>
+                    </div>
+                  </div>
+                  {!effectiveLockedId && (
+                    <ChevronDown
                       className={cn(
-                        "w-full text-left p-2 rounded-lg text-[11px] flex items-center justify-between hover:bg-[#E4F2D3]/40 transition-colors cursor-pointer",
-                        selectedEmpId === emp.id && "bg-[#E4F2D3] font-bold text-[#0E4D41]"
+                        "h-4 w-4 text-[#63716E] transition-transform",
+                        isEmpDropdownOpen && "rotate-180"
+                      )}
+                    />
+                  )}
+                </div>
+
+                {!effectiveLockedId && isEmpDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2 z-30 max-h-52 overflow-y-auto">
+                    <div className="relative mb-2">
+                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#63716E]" />
+                      <input
+                        type="text"
+                        value={empSearchQuery}
+                        onChange={(e) => setEmpSearchQuery(e.target.value)}
+                        placeholder="Search by name, ID, or department..."
+                        className="w-full pl-8 pr-3 py-1.5 text-[11px] bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
+                        autoFocus
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      {filteredEmployees.map((emp) => (
+                        <button
+                          key={emp.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEmpId(emp.id);
+                            setIsEmpDropdownOpen(false);
+                            setEmpSearchQuery("");
+                          }}
+                          className={cn(
+                            "w-full text-left p-2 rounded-lg text-[11px] flex items-center justify-between hover:bg-[#E4F2D3]/40 transition-colors cursor-pointer",
+                            selectedEmpId === emp.id &&
+                              "bg-[#E4F2D3] font-bold text-[#0E4D41]"
+                          )}
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <img
+                              src={emp.avatar}
+                              alt={emp.name}
+                              className="h-6 w-6 rounded-full object-cover shrink-0"
+                            />
+                            <span className="truncate">{emp.name}</span>
+                            <span className="text-[#63716E] text-[10px]">
+                              ({emp.id})
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-[#63716E] shrink-0">
+                            {emp.dept}
+                          </span>
+                        </button>
+                      ))}
+                      {filteredEmployees.length === 0 && (
+                        <p className="text-center text-[11px] text-[#63716E] py-3">
+                          No matching employees found
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Custom TeamHub Leave Category Dropdown & Working Day Scope */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="space-y-1 relative">
+                  <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                    Leave Category <span className="text-amber-700">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIsCategoryDropdownOpen((v) => !v)}
+                    className={cn(
+                      "w-full text-left px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer outline-none",
+                      isCategoryDropdownOpen
+                        ? "bg-white border-[#35BFA3] ring-2 ring-[#35BFA3]/15"
+                        : "bg-[#F7F7F7] hover:bg-slate-100 border-[#EBECEB]"
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      <span className="text-[12px] sm:text-[12.5px] font-semibold text-[#203430] truncate">
+                        {matchedTypeConfig.name}
+                      </span>
+                      <span className="text-[9.5px] sm:text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded shrink-0 tabular-nums">
+                        {availableBalance}d left
+                      </span>
+                    </div>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-[#0E4D41] shrink-0 transition-transform",
+                        isCategoryDropdownOpen && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  {isCategoryDropdownOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-20"
+                        onClick={() => setIsCategoryDropdownOpen(false)}
+                      />
+                      <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-1.5 z-30 space-y-0.5 animate-in fade-in duration-100">
+                        {LEAVE_TYPES.map((t) => {
+                          const rem = Math.max(0, t.maxQuota - getUsedForType(t.id));
+                          const isSelected = leaveType === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => {
+                                setLeaveType(t.id);
+                                setIsCategoryDropdownOpen(false);
+                              }}
+                              className={cn(
+                                "w-full text-left px-2.5 py-1.5 sm:py-2 rounded-lg text-[11.5px] sm:text-[12px] flex items-center justify-between gap-2 cursor-pointer border-none transition-colors",
+                                isSelected
+                                  ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                                  : "bg-transparent text-[#203430] hover:bg-[#F7F7F7] font-medium"
+                              )}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate">{t.name}</span>
+                                <span
+                                  className={cn(
+                                    "text-[10px] px-1.5 py-0.5 rounded tabular-nums",
+                                    isSelected
+                                      ? "bg-white/80 text-[#0E4D41] font-bold"
+                                      : "bg-[#F7F7F7] text-[#63716E]"
+                                  )}
+                                >
+                                  {rem}/{t.maxQuota}d
+                                </span>
+                              </div>
+                              {isSelected && (
+                                <Check className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                    Working Day Scope <span className="text-amber-700">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDurationMode("Full Day")}
+                      className={cn(
+                        "py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[12px] font-bold border transition-colors cursor-pointer text-center",
+                        durationMode === "Full Day"
+                          ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
+                          : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
                       )}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <img src={emp.avatar} alt={emp.name} className="h-6 w-6 rounded-full object-cover shrink-0" />
-                        <span className="truncate">{emp.name}</span>
-                        <span className="text-[#63716E] text-[10px]">({emp.id})</span>
-                      </div>
-                      <span className="text-[10px] text-[#63716E] shrink-0">{emp.dept}</span>
+                      Full Day
                     </button>
-                  ))}
-                  {filteredEmployees.length === 0 && (
-                    <p className="text-center text-[11px] text-[#63716E] py-3">No matching employees found</p>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setDurationMode("Half Day")}
+                      className={cn(
+                        "py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[12px] font-bold border transition-colors cursor-pointer text-center",
+                        durationMode === "Half Day"
+                          ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
+                          : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
+                      )}
+                    >
+                      Half Day
+                    </button>
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* 2. Leave Type & Duration Mode */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-                Leave Category <span className="text-[#E63D4B]">*</span>
-              </label>
-              <select
-                value={leaveType}
-                onChange={(e) => setLeaveType(e.target.value)}
-                className="w-full text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
+              {/* 3. Dates (Side-by-side 2-col Start Date & End Date using global TeamHubDatePicker) */}
+              <div
+                className={cn(
+                  "space-y-1",
+                  shakingFields.dates && "animate-field-shake"
+                )}
               >
-                {LEAVE_TYPES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} (Max {t.maxQuota} days)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                      Start Date <span className="text-amber-700">*</span>
+                    </label>
+                    <div className="w-full [&>div]:w-full">
+                      <TeamHubDatePicker
+                        mode="date"
+                        align="left"
+                        year={startParts.year}
+                        month={startParts.month}
+                        day={startParts.day}
+                        buttonClassName="w-full justify-between px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] hover:bg-slate-100 border border-[#EBECEB] rounded-xl"
+                        onChange={({ year, month, day }) => {
+                          const nextStart = formatYMD(year, month, day);
+                          setStartDate(nextStart);
+                          if (nextStart > endDate) {
+                            setEndDate(nextStart);
+                          }
+                          if (fieldErrors.dates) {
+                            setFieldErrors((prev) => ({ ...prev, dates: undefined }));
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
 
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-                Working Day Scope <span className="text-[#E63D4B]">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDurationMode("Full Day")}
-                  className={cn(
-                    "py-2 px-3 rounded-xl text-[12px] font-bold border transition-colors cursor-pointer text-center",
-                    durationMode === "Full Day"
-                      ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
-                      : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
-                  )}
-                >
-                  Full Day
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDurationMode("Half Day")}
-                  className={cn(
-                    "py-2 px-3 rounded-xl text-[12px] font-bold border transition-colors cursor-pointer text-center",
-                    durationMode === "Half Day"
-                      ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
-                      : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
-                  )}
-                >
-                  Half Day
-                </button>
+                  <div className="space-y-1 min-w-0">
+                    <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                      End Date <span className="text-amber-700">*</span>
+                    </label>
+                    <div className="w-full [&>div]:w-full">
+                      <TeamHubDatePicker
+                        mode="date"
+                        align="right"
+                        year={endParts.year}
+                        month={endParts.month}
+                        day={endParts.day}
+                        buttonClassName={cn(
+                          "w-full justify-between px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] hover:bg-slate-100 border rounded-xl",
+                          fieldErrors.dates ? "border-amber-400 bg-amber-50/40" : "border-[#EBECEB]"
+                        )}
+                        onChange={({ year, month, day }) => {
+                          const nextEnd = formatYMD(year, month, day);
+                          setEndDate(nextEnd);
+                          if (fieldErrors.dates) {
+                            setFieldErrors((prev) => ({ ...prev, dates: undefined }));
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                {fieldErrors.dates && (
+                  <p className="text-[11px] font-medium text-amber-700 flex items-center gap-1">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.dates}
+                  </p>
+                )}
+
+                {/* Proactive Guidance: Team PTO, Own Overlaps & Public Holidays */}
+                {endDate >= startDate && (
+                  <div className="space-y-1.5 pt-1">
+                    {conflictSummary.ownOverlaps.length > 0 && (
+                      <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-900">
+                        <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <span className="font-bold">Overlapping personal request:</span>{" "}
+                          You already have a {conflictSummary.ownOverlaps[0].status.toLowerCase()}{" "}
+                          {conflictSummary.ownOverlaps[0].type} ({conflictSummary.ownOverlaps[0].period}).
+                        </div>
+                      </div>
+                    )}
+
+                    {holidayMatches.length > 0 && (
+                      <div className="px-3 py-2 rounded-xl bg-[#E4F2D3]/65 border border-[#35BFA3]/30 flex items-start gap-2 text-[11px] text-[#0E4D41]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#0E4D41] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <span className="font-bold">Public holiday excluded:</span>{" "}
+                          {holidayMatches
+                            .map((h) => {
+                              const p = parseYMD(h.date);
+                              const dLabel = new Date(p.year, p.month, p.day).toLocaleDateString(
+                                "en-GB",
+                                { day: "2-digit", month: "short" }
+                              );
+                              return `${h.name} (${dLabel})`;
+                            })
+                            .join(", ")}{" "}
+                          — not deducted from your leave quota.
+                        </div>
+                      </div>
+                    )}
+
+                    {conflictSummary.teamOverlaps.length > 0 ? (
+                      <div className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBECEB] flex items-start gap-2 text-[11px] text-[#203430]">
+                        <Users className="h-3.5 w-3.5 text-[#35BFA3] shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#203430]">
+                              Team PTO Overlap ({conflictSummary.teamOverlaps.length}{" "}
+                              {conflictSummary.teamOverlaps.length === 1 ? "teammate" : "teammates"})
+                            </span>
+                            <span className="text-[10px] text-[#63716E]">Plan handoff</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {conflictSummary.teamOverlaps.slice(0, 3).map((mate, idx) => (
+                              <span
+                                key={`${mate.id}-${idx}`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#EBECEB] text-[10.5px] font-medium text-[#203430]"
+                              >
+                                <span className="font-semibold">{mate.name}</span>
+                                <span className="text-[#63716E]">
+                                  ({mate.dept} · {mate.period})
+                                </span>
+                                <span
+                                  className={cn(
+                                    "text-[9.5px] font-bold px-1 rounded",
+                                    mate.status === "Approved"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : "bg-amber-100 text-amber-800"
+                                  )}
+                                >
+                                  {mate.status}
+                                </span>
+                              </span>
+                            ))}
+                            {conflictSummary.teamOverlaps.length > 3 && (
+                              <span className="text-[10px] text-[#63716E] self-center">
+                                +{conflictSummary.teamOverlaps.length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      conflictSummary.ownOverlaps.length === 0 && (
+                        <div className="px-3 py-1.5 rounded-xl bg-[#F7F7F7]/80 border border-[#EBECEB] flex items-center gap-1.5 text-[11px] text-[#63716E]">
+                          <CheckTiny className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                          <span>Dates clear — no teammate PTO conflicts in this window.</span>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
 
-          {/* 3. Dates (Start Date & End Date) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-                Start Date <span className="text-[#E63D4B]">*</span>
-              </label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-3 h-4 w-4 text-[#35BFA3]" />
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    if (e.target.value > endDate) setEndDate(e.target.value);
-                  }}
-                  className="w-full pl-9 pr-3 py-2 text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-                End Date <span className="text-[#E63D4B]">*</span>
-              </label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-3 h-4 w-4 text-[#35BFA3]" />
-                <input
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 4. Dynamic Leave Balance Breakdown Widget */}
-          <div className="p-3.5 bg-white rounded-xl border border-[#EBECEB] space-y-2">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-[#203430] uppercase tracking-wider">
-                Leave Balance Assessment
-              </span>
-              <span className="text-[#63716E]">
-                Excludes weekends & public holidays
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-[#EBECEB]">
-              <div className="p-1.5 bg-[#F7F7F7] rounded-lg">
-                <span className="text-[10px] text-[#63716E] block">Available</span>
-                <span className="text-[14px] font-bold text-[#203430]">{availableBalance} Days</span>
-              </div>
-              <div className="p-1.5 bg-[#E4F2D3] rounded-lg">
-                <span className="text-[10px] text-[#0E4D41] block">Requested</span>
-                <span className="text-[14px] font-bold text-[#0E4D41]">{calculatedDays} Days</span>
-              </div>
-              <div className={cn("p-1.5 rounded-lg", isInsufficient ? "bg-red-50 text-[#E63D4B]" : "bg-[#F7F7F7] text-[#35BFA3]")}>
-                <span className="text-[10px] text-[#63716E] block">Remaining</span>
-                <span className="text-[14px] font-bold">{projectedRemaining} Days</span>
-              </div>
-            </div>
-
-            {isInsufficient && (
-              <p className="text-[10px] font-bold text-[#E63D4B] flex items-center gap-1 pt-1">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                Requested leave duration exceeds remaining quota for {selectedEmployee?.name}.
-              </p>
-            )}
-          </div>
-
-          {/* 5. Written Justification Reason */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-              Reason / Administrative Notes <span className="text-[#E63D4B]">*</span>
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              rows={2}
-              placeholder="Record the official reason for logging this leave on the employee's behalf..."
-              className="w-full text-[12px] text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl p-2.5 focus:outline-none focus:ring-1 focus:ring-[#35BFA3] resize-none"
-              required
-            />
-          </div>
-
-          {/* 6. Supporting Document Attachment (Optional) */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
-              Supporting Documentation (Optional)
-            </label>
-            <div className="flex items-center gap-2">
-              <label className="flex-1 border border-dashed border-[#EBECEB] hover:border-[#35BFA3] bg-[#F7F7F7] rounded-xl p-2.5 flex items-center justify-between cursor-pointer transition-colors">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Upload className="h-4 w-4 text-[#35BFA3] shrink-0" />
-                  <span className="text-[11px] text-[#63716E] truncate">
-                    {attachmentName ? attachmentName : "Upload medical note or authorization slip (PDF, PNG)..."}
+              {/* 4. Compact Leave Balance Breakdown */}
+              <div className="p-2 sm:p-2.5 bg-white rounded-xl border border-[#EBECEB] space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[9.5px] sm:text-[10.5px]">
+                  <span className="font-bold text-[#203430] uppercase tracking-wider whitespace-nowrap">
+                    Balance Assessment
+                  </span>
+                  <span className="text-[#63716E] truncate">
+                    <span className="sm:hidden">Excl. wknds &amp; holidays</span>
+                    <span className="hidden sm:inline">Excludes weekends &amp; public holidays</span>
                   </span>
                 </div>
-                <span className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded shrink-0">
-                  Browse
-                </span>
-                <input
-                  type="file"
-                  className="hidden"
+
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center pt-1.5 border-t border-[#EBECEB]">
+                  <div className="py-1 px-1 sm:px-1.5 bg-[#F7F7F7] rounded-lg">
+                    <span className="text-[9.5px] sm:text-[10px] text-[#63716E] block">Available</span>
+                    <span className="text-[12px] sm:text-[13px] font-bold text-[#203430] tabular-nums">
+                      {availableBalance} Days
+                    </span>
+                  </div>
+                  <div className="py-1 px-1 sm:px-1.5 bg-[#E4F2D3] rounded-lg">
+                    <span className="text-[9.5px] sm:text-[10px] text-[#0E4D41] block">Requested</span>
+                    <span className="text-[12px] sm:text-[13px] font-bold text-[#0E4D41] tabular-nums">
+                      {calculatedDays} Days
+                    </span>
+                  </div>
+                  <div
+                    className={cn(
+                      "py-1 px-1 sm:px-1.5 rounded-lg",
+                      isInsufficient
+                        ? "bg-amber-50 text-amber-800"
+                        : "bg-[#F7F7F7] text-[#35BFA3]"
+                    )}
+                  >
+                    <span className="text-[9.5px] sm:text-[10px] text-[#63716E] block">Remaining</span>
+                    <span className="text-[12px] sm:text-[13px] font-bold tabular-nums">
+                      {projectedRemaining} Days
+                    </span>
+                  </div>
+                </div>
+
+                {isInsufficient && (
+                  <p className="text-[10px] font-bold text-amber-700 flex items-center gap-1 pt-0.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    Requested leave duration exceeds remaining quota for{" "}
+                    {selectedEmployee?.name}.
+                  </p>
+                )}
+              </div>
+
+              {/* 5. Expanded Written Justification Reason */}
+              <div
+                className={cn(
+                  "space-y-1",
+                  shakingFields.reason && "animate-field-shake"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
+                    {isSelfMode
+                      ? "Reason / Notes for Team Lead"
+                      : "Reason / Administrative Notes"}{" "}
+                    <span className="text-amber-700">*</span>
+                  </label>
+                  <span className="text-[10px] text-[#63716E] tabular-nums">
+                    {reason.trim().length} chars
+                  </span>
+                </div>
+                <textarea
+                  value={reason}
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) setAttachmentName(file.name);
+                    setReason(e.target.value);
+                    if (fieldErrors.reason) {
+                      setFieldErrors((prev) => ({ ...prev, reason: undefined }));
+                    }
                   }}
+                  rows={2}
+                  placeholder={
+                    isSelfMode
+                      ? "Describe the reason and coverage plan for your leave request..."
+                      : "Record the official reason for logging this leave on the employee's behalf..."
+                  }
+                  className={cn(
+                    "w-full min-h-[60px] sm:min-h-[84px] text-[12px] text-[#203430] rounded-xl border p-2.5 sm:p-3 focus:outline-none resize-none transition-all leading-relaxed",
+                    fieldErrors.reason
+                      ? "border-amber-400 bg-amber-50/30 focus:border-amber-500 focus:ring-2 focus:ring-amber-200/50"
+                      : "bg-[#F7F7F7] border-[#EBECEB] focus:bg-white focus:border-[#35BFA3] focus:ring-2 focus:ring-[#35BFA3]/15"
+                  )}
                 />
-              </label>
-              {attachmentName && (
+                {fieldErrors.reason && (
+                  <p className="text-[10.5px] sm:text-[11px] font-medium text-amber-700 flex items-center gap-1">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.reason}
+                  </p>
+                )}
+              </div>
+
+              {/* 6. Compact Supporting Document Attachment (Optional) */}
+              <div className="flex items-center gap-2">
+                <label className="flex-1 border border-dashed border-[#EBECEB] hover:border-[#35BFA3] bg-[#F7F7F7] rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between cursor-pointer transition-colors min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Upload className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                    <span className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate">
+                      {attachmentName
+                        ? attachmentName
+                        : "Attach document (optional: PDF, PNG)..."}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded shrink-0 ml-2">
+                    Browse
+                  </span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) setAttachmentName(file.name);
+                    }}
+                  />
+                </label>
+                {attachmentName && (
+                  <button
+                    type="button"
+                    onClick={() => setAttachmentName("")}
+                    className="p-1.5 text-[#63716E] hover:text-[#203430] rounded-lg hover:bg-slate-200/70 border-none bg-transparent cursor-pointer shrink-0"
+                    title="Remove attachment"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Pinned Compact Modal Footer */}
+            <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-[#EBECEB] bg-white flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
+              {isSelfMode ? (
+                <div className="flex items-center gap-1.5 min-w-0 justify-center sm:justify-start">
+                  <img
+                    src={supervisorInfo.avatar}
+                    alt={supervisorInfo.name}
+                    className="h-5 w-5 sm:h-6 sm:w-6 rounded-full object-cover shrink-0 border border-[#EBECEB]"
+                    referrerPolicy="no-referrer"
+                  />
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate">
+                    Routes to{" "}
+                    <strong className="text-[#203430] font-semibold">
+                      {supervisorInfo.name}
+                    </strong>
+                  </span>
+                </div>
+              ) : (
+                <span className="text-[10.5px] sm:text-[11px] text-[#63716E] text-center sm:text-left">
+                  Direct HR authorization
+                </span>
+              )}
+
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => setAttachmentName("")}
-                  className="p-2 text-[#63716E] hover:text-[#E63D4B] rounded-lg hover:bg-red-50"
-                  title="Remove attachment"
+                  onClick={onClose}
+                  className="h-9 px-3 sm:px-4 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors"
                 >
-                  <X className="h-4 w-4" />
+                  Cancel
                 </button>
-              )}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-9 px-3 sm:px-4 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1.5 border-none whitespace-nowrap"
+                >
+                  <CheckCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>
+                    {isSubmitting
+                      ? "Submitting..."
+                      : isSelfMode
+                      ? "Submit Leave"
+                      : "Add Leave"}
+                  </span>
+                </button>
+              </div>
             </div>
-          </div>
-
-          {/* Administrative Direct Approval Notice */}
-          <div className="p-3 bg-[#E4F2D3]/40 rounded-xl border border-[#35BFA3]/20 flex items-center gap-2 text-[11px] text-[#0E4D41]">
-            <ShieldCheck className="h-4 w-4 text-[#35BFA3] shrink-0" />
-            <span>Direct Admin Entry: This record will be authorized immediately and synced with the active calendar.</span>
-          </div>
-
-          {/* Modal Footer */}
-          <div className="pt-3 border-t border-[#EBECEB] flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[12px] rounded-lg cursor-pointer transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-4 py-2 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[12px] rounded-lg cursor-pointer shadow-sm transition-colors flex items-center gap-1.5"
-            >
-              <CheckCircle className="h-4 w-4" />
-              {isSubmitting ? "Recording..." : "Add Leave"}
-            </button>
-          </div>
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );

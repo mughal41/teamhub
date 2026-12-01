@@ -29,6 +29,12 @@ import {
   Award,
   ShieldCheck,
   Trash2,
+  Archive,
+  Lock,
+  RotateCcw,
+  FileClock,
+  Users,
+  UserPlus2,
 } from "lucide-react";
 import {
   AreaChart,
@@ -49,7 +55,30 @@ import {
   LeaveActivityItem,
 } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
-import { getVisibleNames, matchesVisibleName } from "../lib/roleScope";
+import {
+  canLeadOutrankMember,
+  getOrgRole,
+  getOrgRoles,
+  type OrgRoleDefinition,
+  type OrgRoleId,
+} from "../lib/rbac";
+import { getVisibleNames, matchesVisibleName, ROLE_IDENTITY } from "../lib/roleScope";
+import {
+  getAuditLogs,
+  getDirectReportEmployees,
+  getUserGovernanceMap,
+  logAuditEvent,
+  setEmployeeManager,
+  toggleUserTwoFactor,
+  updateUserGovernanceRole,
+  wouldCreateReportingCycle,
+} from "../lib/auditLog";
+import { AssignTeamModal } from "../components/admin/AssignTeamModal";
+import {
+  ReportsToSelectDropdown,
+  StyledSelectDropdown,
+} from "../components/admin/AdminSelectDropdowns";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -93,7 +122,11 @@ interface PayrollConfig {
   benefits: { label: string; amount: number }[];
 }
 
-export default function EmployeeDetailsPage() {
+export default function EmployeeDetailsPage({
+  selfProfileMode = false,
+}: {
+  selfProfileMode?: boolean;
+}) {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { user, canView, canManage } = useAuth();
@@ -103,22 +136,42 @@ export default function EmployeeDetailsPage() {
     return getCollection<Employee[]>("db_employees", initialEmployees);
   });
 
+  const selfIdentity = user ? ROLE_IDENTITY[user.roleId] : null;
+
   const employee = React.useMemo(() => {
-    const found = employeeStore.find((e) => e.id === id);
-    if (found) return found;
+    const targetId = selfProfileMode ? selfIdentity?.employeeId : id;
+    if (targetId) {
+      const byId = employeeStore.find((e) => e.id === targetId);
+      if (byId) return byId;
+    }
+    if (selfProfileMode && selfIdentity?.employeeName) {
+      const byName = employeeStore.find(
+        (e) => e.name.toLowerCase() === selfIdentity.employeeName.toLowerCase()
+      );
+      if (byName) return byName;
+    }
     return (
-      initialEmployees.find((e) => e.id === (id || "EMP-0289")) ||
+      initialEmployees.find((e) => e.id === (targetId || "EMP-0289")) ||
       initialEmployees.find((e) => e.id === "EMP-0289") ||
       initialEmployees[0]
     );
-  }, [employeeStore, id]);
+  }, [employeeStore, id, selfProfileMode, selfIdentity]);
 
-  // Block opening profiles outside role scope (team / company)
+  const isViewingOwnProfile = Boolean(
+    selfProfileMode ||
+      (selfIdentity &&
+        (employee?.id === selfIdentity.employeeId ||
+          employee?.name?.toLowerCase() === selfIdentity.employeeName.toLowerCase()))
+  );
+
+  // Block opening profiles outside role scope, while allowing users to open their own profile
   const canOpenThisProfile = React.useMemo(() => {
-    if (!user || !canView("employees")) return false;
+    if (!user) return false;
+    if (isViewingOwnProfile && canView("profile")) return true;
+    if (!canView("employees")) return false;
     const visible = getVisibleNames(user.roleId, "employees");
     return matchesVisibleName(employee?.name, visible);
-  }, [user, employee?.name, canView]);
+  }, [user, employee?.name, canView, isViewingOwnProfile]);
 
   // Toast message
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
@@ -677,25 +730,54 @@ export default function EmployeeDetailsPage() {
 
   const canSeeSalary = canView("payroll");
   const canEditEmployee = canManage("employees");
+  const isSystemAdmin = user?.roleId === "system_admin";
+  const canEditPersonal = canEditEmployee || (isViewingOwnProfile && canView("profile"));
+  const canAccessEmployeeDirectory = canView("employees");
+  const backTarget = selfProfileMode || !canAccessEmployeeDirectory ? "/" : "/employees";
+  const [governanceMap, setGovernanceMap] = React.useState(() => getUserGovernanceMap());
+  const [orgRoles, setOrgRoles] = React.useState<OrgRoleDefinition[]>(() => getOrgRoles());
+  const [accountAuditLogs, setAccountAuditLogs] = React.useState(() => getAuditLogs());
+  const [isAssignTeamOpen, setIsAssignTeamOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const syncGov = () => {
+      setGovernanceMap(getUserGovernanceMap());
+      setOrgRoles(getOrgRoles());
+      setAccountAuditLogs(getAuditLogs());
+    };
+    window.addEventListener("db_updated", syncGov);
+    window.addEventListener("storage", syncGov);
+    return () => {
+      window.removeEventListener("db_updated", syncGov);
+      window.removeEventListener("storage", syncGov);
+    };
+  }, []);
 
   if (!canOpenThisProfile) {
-    return <Navigate to="/employees" replace />;
+    return <Navigate to={canAccessEmployeeDirectory ? "/employees" : "/"} replace />;
   }
 
   return (
     <AppLayout
-      title="Employees"
-      breadcrumbs={[
-        { label: "Dashboard", href: "/" },
-        { label: "Employees", href: "/employees" },
-        { label: "Employee Details" },
-      ]}
+      title={selfProfileMode ? "My Profile" : "Employees"}
+      breadcrumbs={
+        selfProfileMode || !canAccessEmployeeDirectory
+          ? [
+              { label: "Dashboard", href: "/" },
+              { label: "My Profile" },
+            ]
+          : [
+              { label: "Dashboard", href: "/" },
+              { label: "Employees", href: "/employees" },
+              { label: "Employee Details" },
+            ]
+      }
     >
-      <div className="space-y-5">
+      <div className="space-y-4 sm:space-y-5 pb-16 sm:pb-0">
         {/* Toast Feedback */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
-            <Check className="h-4 w-4 text-[#35BFA3]" />
+          <div className="fixed bottom-16 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center justify-center sm:justify-start gap-2 animate-in fade-in slide-in-from-bottom-2">
+            <Check className="h-4 w-4 text-[#35BFA3] shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
@@ -704,15 +786,15 @@ export default function EmployeeDetailsPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/employees")}
+            onClick={() => navigate(backTarget)}
             className="h-8 w-8 rounded-lg bg-white border border-[#E5E6E6] flex items-center justify-center text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
-            title="Back to employee list"
+            title={backTarget === "/" ? "Back to dashboard" : "Back to employee list"}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
             <h1 className="text-xl font-bold text-[#203430] leading-tight">
-              Employee Details
+              {selfProfileMode ? "My Employee Profile" : "Employee Details"}
             </h1>
             <div className="flex items-center gap-1.5 text-[11px] text-[#63716E] mt-0.5">
               <span
@@ -721,15 +803,21 @@ export default function EmployeeDetailsPage() {
               >
                 Dashboard
               </span>
+              {canAccessEmployeeDirectory && !selfProfileMode && (
+                <>
+                  <span>/</span>
+                  <span
+                    onClick={() => navigate("/employees")}
+                    className="text-[#35BFA3] hover:underline cursor-pointer"
+                  >
+                    Employees
+                  </span>
+                </>
+              )}
               <span>/</span>
-              <span
-                onClick={() => navigate("/employees")}
-                className="text-[#35BFA3] hover:underline cursor-pointer"
-              >
-                Employees
+              <span className="text-[#203430] font-medium">
+                {selfProfileMode ? "My Profile" : "Employee Details"}
               </span>
-              <span>/</span>
-              <span className="text-[#203430] font-medium">Employee Details</span>
             </div>
           </div>
         </div>
@@ -740,11 +828,11 @@ export default function EmployeeDetailsPage() {
           {/* =========================================================================
               LEFT COLUMN: Profile Card & Personal Info Card (fills vertical height)
               ========================================================================= */}
-          <div className="xl:col-span-3 flex flex-col gap-5 h-full">
+          <div className="xl:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
             {/* Employment Info Card */}
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex flex-col items-center text-center shrink-0">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col items-center text-center shrink-0">
               {/* Avatar in Teal Rounded Container */}
-              <div className="w-[140px] h-[140px] rounded-2xl bg-[#35BFA3] p-1 flex items-center justify-center overflow-hidden mb-3.5 shadow-2xs">
+              <div className="w-24 h-24 sm:w-[140px] sm:h-[140px] rounded-2xl bg-[#35BFA3] p-1 flex items-center justify-center overflow-hidden mb-3 sm:mb-3.5 shadow-2xs">
                 <img
                   src={
                     employee.avatar ||
@@ -849,7 +937,7 @@ export default function EmployeeDetailsPage() {
             </div>
 
             {/* Personal Info Card (FLEX-1: fills bottom with ZERO empty space, perfectly aligning with center and right columns) */}
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col justify-between">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4 relative" data-menu-container>
                   <h3 className="text-base font-bold text-[#203430]">Personal Info</h3>
@@ -865,7 +953,7 @@ export default function EmployeeDetailsPage() {
                   {/* Dropdown menu */}
                   {activeMenu === "personal" && (
                     <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in zoom-in-95">
-                      {canEditEmployee && (
+                      {canEditPersonal && (
                       <button
                         type="button"
                         onClick={() => {
@@ -988,17 +1076,390 @@ export default function EmployeeDetailsPage() {
             </div>
           </div>
 
+          {isSystemAdmin ? (
+            <div className="xl:col-span-9 flex flex-col gap-5 min-w-0">
+              {/* Privacy Rules Notice */}
+              <div className="rounded-2xl border border-[#35BFA3]/30 bg-[#F8FCF3] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
+                    <Lock className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0E4D41]">
+                      Admin Account View — Privacy Rules Active
+                    </h3>
+                    <p className="text-xs text-[#63716E] mt-0.5 leading-relaxed">
+                      You can manage role access, reporting manager, team members, 2-step sign-in,
+                      and active status for this person. Pay, leave balances, attendance, and
+                      performance reviews remain private.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/audit-logs")}
+                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+                >
+                  <FileClock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                  <span>View Activity History</span>
+                </button>
+              </div>
+
+              {/* Role, Team & Account Access */}
+              {(() => {
+                const gov = governanceMap[employee.id];
+                const assignedRole = gov?.assignedRoleId ?? "employee";
+                const roleMeta = getOrgRole(assignedRole);
+                const parentMeta = roleMeta.parentRoleId ? getOrgRole(roleMeta.parentRoleId) : null;
+                const twoFA = gov?.twoFactorEnabled !== false;
+                const isArchived = employee.status === "Archived";
+                const isSelfAccount =
+                  employee.id === (ROLE_IDENTITY.system_admin.employeeId || "EMP-0312");
+                const currentManagerId = gov?.reportsToEmployeeId || "";
+                const directReports = getDirectReportEmployees(
+                  employee.id,
+                  employeeStore,
+                  governanceMap
+                );
+                const eligibleManagers = employeeStore.filter((candidate) => {
+                  if (candidate.id === employee.id || candidate.status === "Archived") return false;
+                  const candRoleId = governanceMap[candidate.id]?.assignedRoleId ?? "employee";
+                  const rankOk = canLeadOutrankMember(candRoleId, assignedRole).allowed;
+                  if (!rankOk) return false;
+                  return !wouldCreateReportingCycle(employee.id, candidate.id, governanceMap);
+                });
+                const matchingLogs = accountAuditLogs
+                  .filter(
+                    (l) =>
+                      l.target.includes(employee.id) ||
+                      l.target.toLowerCase().includes(employee.name.toLowerCase()) ||
+                      l.actor.toLowerCase() === employee.name.toLowerCase()
+                  )
+                  .slice(0, 5);
+
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs space-y-4">
+                      <h3 className="text-base font-bold text-[#203430] flex items-center gap-2">
+                        <ShieldCheck className="h-4.5 w-4.5 text-[#35BFA3]" />
+                        <span>Role, Team & Account Access</span>
+                      </h3>
+
+                      <div className="space-y-3">
+                        <div className="p-3.5 rounded-xl bg-[#F8F9F8] border border-[#EBECEB] space-y-1.5">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#63716E] block">
+                            Access Role
+                          </label>
+                          <StyledSelectDropdown
+                            value={assignedRole}
+                            onChange={(val) => {
+                              const nextRole = val as OrgRoleId;
+                              const res = updateUserGovernanceRole(
+                                employee,
+                                nextRole,
+                                user?.name || "Lina Armand",
+                                user?.roleLabel || "System admin"
+                              );
+                              setGovernanceMap(res.map);
+                              setAccountAuditLogs(getAuditLogs());
+                              const nextMeta = getOrgRole(nextRole);
+                              const extras = [
+                                res.clearedManagerName
+                                  ? `Cleared previous manager (${res.clearedManagerName}) due to higher rank.`
+                                  : "",
+                                res.clearedReportsCount > 0
+                                  ? `Updated ${res.clearedReportsCount} team link(s).`
+                                  : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" ");
+                              setToastMessage(
+                                `Assigned ${nextMeta.label} to ${employee.name}${extras ? `. ${extras}` : ""}`
+                              );
+                            }}
+                            ariaLabel="Access Role"
+                            size="md"
+                            variant="sage"
+                            searchable={orgRoles.length > 8}
+                            searchPlaceholder="Search roles..."
+                            className="w-full"
+                            options={orgRoles.map((r) => {
+                              const parent = r.parentRoleId
+                                ? getOrgRole(r.parentRoleId)
+                                : null;
+                              return {
+                                value: r.id,
+                                label: r.label,
+                                subtitle: r.scope,
+                                badge: parent
+                                  ? `Under ${parent.label}`
+                                  : r.canManageTeam
+                                  ? "Leads Team"
+                                  : undefined,
+                              };
+                            })}
+                          />
+                          {parentMeta && (
+                            <p className="text-[11px] text-[#63716E]">
+                              Sub-role under <strong className="text-[#0E4D41]">{parentMeta.label}</strong> ·{" "}
+                              {roleMeta.inheritanceMode === "all"
+                                ? "Uses all parent permissions"
+                                : "Uses selected parent permissions"}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-[#F8F9F8] border border-[#EBECEB] space-y-1.5">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#63716E] block">
+                            Reports To (Manager)
+                          </label>
+                          <ReportsToSelectDropdown
+                            value={currentManagerId}
+                            candidates={eligibleManagers}
+                            governanceMap={governanceMap}
+                            onChange={(val) => {
+                              const nextMgrId = val || undefined;
+                              const res = setEmployeeManager(
+                                employee,
+                                nextMgrId,
+                                user?.name || "Lina Armand",
+                                user?.roleLabel || "System admin"
+                              );
+                              if (!res.ok) {
+                                setToastMessage(res.error || "Cannot set that manager.");
+                                return;
+                              }
+                              setGovernanceMap(res.map);
+                              setAccountAuditLogs(getAuditLogs());
+                              const mgr = employeeStore.find((item) => item.id === nextMgrId);
+                              setToastMessage(
+                                mgr
+                                  ? `${employee.name} now reports to ${mgr.name}`
+                                  : `Cleared manager for ${employee.name}`
+                              );
+                            }}
+                            ariaLabel="Reports To Manager"
+                            size="md"
+                            showPrefix={false}
+                            emptyLabel={
+                              eligibleManagers.length === 0
+                                ? "Top level — no higher role above this person"
+                                : "No direct manager"
+                            }
+                            className="w-full"
+                          />
+                          <p className="text-[11px] text-[#63716E]">
+                            Only higher-ranking leaders can be chosen as manager.
+                          </p>
+                        </div>
+
+                        {roleMeta.canManageTeam && (
+                          <div className="p-3.5 rounded-xl bg-[#F8FCF3] border border-[#35BFA3]/30 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <p className="text-xs font-bold text-[#0E4D41] flex items-center gap-1.5">
+                                  <Users className="h-3.5 w-3.5 text-[#28C2A9]" />
+                                  <span>Team Members ({directReports.length})</span>
+                                </p>
+                                <p className="text-[11px] text-[#63716E]">
+                                  {directReports.length === 0
+                                    ? "No team members assigned yet. Add people who report to this leader."
+                                    : "Staff members directly reporting to this leader."}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setIsAssignTeamOpen(true)}
+                                className="h-8 px-3 rounded-xl bg-[#0E4D41] hover:bg-[#0b3c32] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                              >
+                                <UserPlus2 className="h-3.5 w-3.5 text-[#35BFA3]" />
+                                <span>{directReports.length === 0 ? "Assign Team" : "Edit Team"}</span>
+                              </button>
+                            </div>
+                            {directReports.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {directReports.map((member) => {
+                                  const mRole = getOrgRole(
+                                    governanceMap[member.id]?.assignedRoleId ?? "employee"
+                                  );
+                                  return (
+                                    <span
+                                      key={member.id}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#EBECEB] text-[11px] font-semibold text-[#203430]"
+                                    >
+                                      <img
+                                        src={member.avatar}
+                                        alt={member.name}
+                                        className="h-4 w-4 rounded-full object-cover"
+                                      />
+                                      <span>{member.name}</span>
+                                      <span className="text-[10px] text-[#63716E]">· {mRole.label}</span>
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="p-3.5 rounded-xl bg-[#F8F9F8] border border-[#EBECEB] flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-bold text-[#203430]">2-Step Sign-In</p>
+                            <p className="text-[11px] text-[#63716E]">
+                              Last active: {gov?.lastLogin || "Today, 09:14 AM"}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextMap = toggleUserTwoFactor(
+                                employee,
+                                !twoFA,
+                                user?.name || "Lina Armand",
+                                user?.roleLabel || "System admin"
+                              );
+                              setGovernanceMap(nextMap);
+                              setAccountAuditLogs(getAuditLogs());
+                              setToastMessage(
+                                `${employee.name}: 2-step sign-in ${!twoFA ? "turned on" : "turned off"}`
+                              );
+                            }}
+                            className={cn(
+                              "px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-colors",
+                              twoFA
+                                ? "bg-[#E4F2D3] border-[#35BFA3]/30 text-[#0E4D41]"
+                                : "bg-white border-slate-200 text-slate-500"
+                            )}
+                          >
+                            {twoFA ? "Protected" : "Off"}
+                          </button>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-[#F8F9F8] border border-[#EBECEB] flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-bold text-[#203430]">Account Status</p>
+                            <p className="text-[11px] text-[#63716E]">
+                              Current status:{" "}
+                              <strong className="text-[#0E4D41]">
+                                {isArchived ? "Deactivated" : employee.status}
+                              </strong>
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isSelfAccount}
+                            onClick={() => {
+                              if (isSelfAccount) return;
+                              const all = getCollection<Employee[]>(
+                                "db_employees",
+                                initialEmployees
+                              );
+                              const nextStatus = isArchived ? "Active" : "Archived";
+                              const nextAll = all.map((item) =>
+                                item.id === employee.id ? { ...item, status: nextStatus } : item
+                              );
+                              saveCollection("db_employees", nextAll);
+                              logAuditEvent({
+                                actor: user?.name || "Lina Armand",
+                                actorRole: user?.roleLabel || "System admin",
+                                category: "archive",
+                                action: isArchived
+                                  ? "Restored Account"
+                                  : "Deactivated Account",
+                                target: `${employee.id} · ${employee.name}`,
+                                details: `${isArchived ? "Restored" : "Deactivated"} account from staff profile.`,
+                                severity: isArchived ? "info" : "warning",
+                              });
+                              setAccountAuditLogs(getAuditLogs());
+                              setToastMessage(
+                                `${employee.name} ${isArchived ? "restored to Active" : "deactivated"}`
+                              );
+                            }}
+                            className={cn(
+                              "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors",
+                              isSelfAccount
+                                ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                                : isArchived
+                                ? "bg-[#28C2A9] text-white cursor-pointer"
+                                : "bg-white border border-slate-200 hover:bg-slate-100 text-[#203430] cursor-pointer"
+                            )}
+                          >
+                            {isArchived ? (
+                              <>
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span>Restore Account</span>
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="h-3.5 w-3.5" />
+                                <span>{isSelfAccount ? "Current Admin" : "Deactivate Account"}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-[#203430] flex items-center gap-2">
+                          <FileClock className="h-4.5 w-4.5 text-[#35BFA3]" />
+                          <span>Recent Account Activity</span>
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => navigate("/audit-logs")}
+                          className="text-xs font-bold text-[#0E4D41] hover:underline cursor-pointer"
+                        >
+                          All Activity →
+                        </button>
+                      </div>
+
+                      {matchingLogs.length === 0 ? (
+                        <div className="py-10 text-center text-xs text-[#63716E] bg-[#F8F9F8] rounded-xl border border-slate-100">
+                          No recent activity recorded for {employee.name}.
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {matchingLogs.map((log) => (
+                            <div
+                              key={log.id}
+                              className="p-3 rounded-xl bg-[#F8F9F8] border border-slate-100 space-y-1"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#E4F2D3] text-[#0E4D41]">
+                                  {log.category === "roles"
+                                    ? "Roles & Teams"
+                                    : log.category === "archive"
+                                    ? "Account Status"
+                                    : log.category}
+                                </span>
+                                <span className="text-[10px] text-[#63716E]">{log.timestamp}</span>
+                              </div>
+                              <p className="text-xs font-bold text-[#203430]">{log.action}</p>
+                              <p className="text-[11px] text-[#63716E]">{log.details}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+          <>
           {/* =========================================================================
               CENTER COLUMN: Leaves, Performance, Hours Logged, Documents, Notes
               ========================================================================= */}
           <div className="xl:col-span-6 flex flex-col gap-5 min-w-0 h-full justify-between">
             {/* Top Leaves Metrics (4 Cards) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
               {leavesStats.map((item) => (
                 <div
                   key={item.title}
                   className={cn(
-                    "rounded-2xl p-4 flex flex-col items-center text-center border border-[#EBECEB] shadow-2xs transition-all",
+                    "rounded-2xl p-3 sm:p-4 flex flex-col items-center text-center border border-[#EBECEB] shadow-2xs transition-all",
                     item.bgColor
                   )}
                 >
@@ -1048,7 +1509,7 @@ export default function EmployeeDetailsPage() {
             </div>
 
             {/* Performance Overview (Stepped Area Chart matching Screenshot 2) */}
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs">
               <div className="flex items-center justify-between mb-4 relative" data-picker-container>
                 <h3 className="text-base font-bold text-[#203430]">
                   Performance Overview
@@ -1102,17 +1563,19 @@ export default function EmployeeDetailsPage() {
 
                     {activeMenu === "perf-menu" && (
                       <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModalType("log-performance");
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Award className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Log Evaluation Score</span>
-                        </button>
+                        {canEditEmployee && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalType("log-performance");
+                              setActiveMenu(null);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
+                          >
+                            <Award className="h-3.5 w-3.5 text-slate-400" />
+                            <span>Log Evaluation Score</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1201,7 +1664,7 @@ export default function EmployeeDetailsPage() {
             {/* Row 3: Hours Logged & Documents (Equal height, tight bounds, ZERO dead space) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
               {/* Hours Logged Card matching Screenshot 2 & 3 */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex flex-col justify-between h-full">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col justify-between h-full">
                 <div>
                   <div className="flex items-center justify-between mb-2 relative" data-picker-container>
                     <h3 className="text-base font-bold text-[#203430]">
@@ -1256,17 +1719,19 @@ export default function EmployeeDetailsPage() {
 
                         {activeMenu === "hours-menu" && (
                           <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setModalType("log-hours");
-                                setActiveMenu(null);
-                              }}
-                              className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Clock className="h-3.5 w-3.5 text-slate-400" />
-                              <span>Log Work Hours</span>
-                            </button>
+                            {canEditEmployee && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalType("log-hours");
+                                  setActiveMenu(null);
+                                }}
+                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
+                              >
+                                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                                <span>Log Work Hours</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1302,11 +1767,15 @@ export default function EmployeeDetailsPage() {
                     <div
                       key={idx}
                       onClick={() => {
+                        if (!canEditEmployee) return;
                         setNewHoursForm((prev) => ({ ...prev, day: d.day }));
                         setModalType("log-hours");
                       }}
-                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 cursor-pointer group"
-                      title={`Click to adjust hours for ${d.day}`}
+                      className={cn(
+                        "flex-1 flex flex-col items-center justify-end h-full gap-1.5 group",
+                        canEditEmployee ? "cursor-pointer" : "cursor-default"
+                      )}
+                      title={canEditEmployee ? `Click to adjust hours for ${d.day}` : `${d.day}: ${d.time}`}
                     >
                       <span
                         className={cn(
@@ -1338,7 +1807,7 @@ export default function EmployeeDetailsPage() {
               </div>
 
               {/* Documents Card matching Screenshot 2 */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex flex-col justify-between h-full">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col justify-between h-full">
                 <div>
                   <div className="flex items-center justify-between mb-3.5 relative" data-menu-container>
                     <h3 className="text-base font-bold text-[#203430]">Documents</h3>
@@ -1429,7 +1898,7 @@ export default function EmployeeDetailsPage() {
             </div>
 
             {/* Internal Notes Card matching Screenshot 2 */}
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs">
               <div className="flex items-center justify-between mb-3.5 relative" data-menu-container>
                 <h3 className="text-base font-bold text-[#203430]">
                   Internal Notes
@@ -1447,17 +1916,19 @@ export default function EmployeeDetailsPage() {
                 {/* Popover menu */}
                 {activeMenu === "notes" && (
                   <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModalType("add-note");
-                        setActiveMenu(null);
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5 text-slate-400" />
-                      <span>Add New Note</span>
-                    </button>
+                    {canEditEmployee && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModalType("add-note");
+                          setActiveMenu(null);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5 text-slate-400" />
+                        <span>Add New Note</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -1496,9 +1967,9 @@ export default function EmployeeDetailsPage() {
           {/* =========================================================================
               RIGHT COLUMN: Attendance Calendar & Payroll Summary (fills vertical height)
               ========================================================================= */}
-          <div className="xl:col-span-3 flex flex-col gap-5 h-full">
+          <div className="xl:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
             {/* Calendar Card matching Screenshot 1 */}
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs shrink-0">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs shrink-0">
               {/* Month Picker Header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-1 font-bold text-[#203430] text-sm">
@@ -1542,17 +2013,19 @@ export default function EmployeeDetailsPage() {
 
                     {activeMenu === "cal-menu" && (
                       <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModalType("log-attendance");
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Plus className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Mark Attendance Day</span>
-                        </button>
+                        {canEditEmployee && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalType("log-attendance");
+                              setActiveMenu(null);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5 text-slate-400" />
+                            <span>Mark Attendance Day</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1586,7 +2059,7 @@ export default function EmployeeDetailsPage() {
                     key={idx}
                     type="button"
                     onClick={() => {
-                      if (!cell.isMuted) {
+                      if (!cell.isMuted && canEditEmployee) {
                         setNewAttendanceForm((prev) => ({ ...prev, day: cell.day }));
                         setModalType("log-attendance");
                       }
@@ -1612,7 +2085,7 @@ export default function EmployeeDetailsPage() {
               </div>
 
               {/* Legend with vertical indicator bars matching Screenshot 1 */}
-              <div className="flex items-center justify-between mt-5 pt-3.5 border-t border-[#EBECEB] text-left">
+              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5 mt-4 sm:mt-5 pt-3.5 border-t border-[#EBECEB] text-left">
                 <div className="flex items-center gap-1.5">
                   <div className="w-1.5 h-6 rounded-full bg-[#E4F2D3]" />
                   <div>
@@ -1649,7 +2122,7 @@ export default function EmployeeDetailsPage() {
 
             {/* Payroll Summary — only if role can view payroll/salary */}
             {canSeeSalary ? (
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col justify-between">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-3.5 relative" data-menu-container>
                   <h3 className="text-base font-bold text-[#203430]">
@@ -1757,7 +2230,7 @@ export default function EmployeeDetailsPage() {
               </div>
             </div>
             ) : (
-            <div className="bg-white rounded-2xl p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col items-center justify-center text-center gap-2">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex-1 flex flex-col items-center justify-center text-center gap-2">
               <ShieldCheck className="h-8 w-8 text-slate-300" />
               <p className="text-sm font-bold text-slate-700">Salary hidden</p>
               <p className="text-xs text-slate-500 max-w-[220px]">
@@ -1766,11 +2239,13 @@ export default function EmployeeDetailsPage() {
             </div>
             )}
           </div>
+          </>
+          )}
         </div>
 
         {/* Footer Row matching Screenshot 4 */}
         <div className="pt-6 border-t border-[#EBECEB] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#63716E]">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <span className="font-bold text-[#203430]">
               Copyright © 2025 Peterdraw
             </span>
@@ -1832,10 +2307,13 @@ export default function EmployeeDetailsPage() {
             INTERACTIVE MODALS FOR "..." ACTIONS
             ========================================================================= */}
         {modalType && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-md p-5 text-left">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
+            <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-100 shadow-2xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-hidden flex flex-col text-left">
+              <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0">
+                <div className="w-9 h-1 rounded-full bg-slate-300" />
+              </div>
               {/* Modal Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <div className="flex items-center justify-between px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-100 shrink-0">
                 <h3 className="font-bold text-sm text-[#203430]">
                   {modalType === "edit-personal" && "Edit Personal Information"}
                   {modalType === "add-doc" && "Upload Document"}
@@ -1848,15 +2326,16 @@ export default function EmployeeDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setModalType(null)}
-                  className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
+              <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
               {/* Edit Personal Info Form */}
               {modalType === "edit-personal" && (
-                <form onSubmit={handleSavePersonal} className="space-y-3.5 text-xs">
+                <form onSubmit={handleSavePersonal} className="space-y-3 text-xs">
                   <div>
                     <label className="font-bold text-[#63716E] block mb-1">
                       Phone Number
@@ -2223,23 +2702,109 @@ export default function EmployeeDetailsPage() {
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
                     >
                       Save Salary Adjustment
                     </button>
                   </div>
                 </form>
               )}
+              </div>
             </div>
           </div>
         )}
       </div>
+
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "back",
+            label: backTarget === "/" ? "Home" : "Back",
+            icon: <ArrowLeft className="h-3.5 w-3.5" />,
+            onClick: () => navigate(backTarget),
+            variant: "neutral",
+          },
+          ...(canEditPersonal
+            ? [
+                {
+                  id: "edit-info",
+                  label: "Edit Info",
+                  icon: <Edit className="h-3.5 w-3.5" />,
+                  onClick: () => setModalType("edit-personal"),
+                  variant: "sage" as const,
+                },
+              ]
+            : [
+                {
+                  id: "copy-info",
+                  label: "Copy Info",
+                  icon: <Copy className="h-3.5 w-3.5" />,
+                  onClick: () => {
+                    navigator.clipboard.writeText(
+                      `Email: ${editPersonalForm.email}\nPhone: ${editPersonalForm.phone}\nAddress: ${editPersonalForm.address}`
+                    );
+                    setToastMessage("Contact details copied!");
+                  },
+                  variant: "sage" as const,
+                },
+              ]),
+          ...(isSystemAdmin
+            ? [
+                {
+                  id: "admin-roles",
+                  label: "Roles & Teams",
+                  icon: <Lock className="h-3.5 w-3.5" />,
+                  onClick: () => navigate("/settings/roles"),
+                  variant: "mint" as const,
+                },
+              ]
+            : canEditEmployee
+            ? [
+                {
+                  id: "log-hours",
+                  label: "Log Hours",
+                  icon: <Clock className="h-3.5 w-3.5" />,
+                  onClick: () => setModalType("log-hours"),
+                  variant: "mint" as const,
+                },
+              ]
+            : [
+                {
+                  id: "upload-doc",
+                  label: "Upload Doc",
+                  icon: <Upload className="h-3.5 w-3.5" />,
+                  onClick: () => setModalType("add-doc"),
+                  variant: "mint" as const,
+                },
+              ]),
+        ]}
+      />
+
+      <AssignTeamModal
+        isOpen={isAssignTeamOpen}
+        leader={employee}
+        employees={employeeStore}
+        governanceMap={governanceMap}
+        actorName={user?.name || "Lina Armand"}
+        actorRole={user?.roleLabel || "System admin"}
+        onClose={() => setIsAssignTeamOpen(false)}
+        onSaved={(nextMap, selectedCount) => {
+          setGovernanceMap(nextMap);
+          setAccountAuditLogs(getAuditLogs());
+          setIsAssignTeamOpen(false);
+          setToastMessage(
+            `Updated team for ${employee.name} (${selectedCount} member${
+              selectedCount === 1 ? "" : "s"
+            })`
+          );
+        }}
+      />
     </AppLayout>
   );
 }

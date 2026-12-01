@@ -132,41 +132,48 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
   };
 
   return (
-    <div className="fixed inset-0 bg-[#161c1a]/70 backdrop-blur-[4px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200 print:p-0 print:bg-white">
+    <div
+      className="fixed inset-0 bg-[#161c1a]/70 backdrop-blur-[4px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200 print:p-0 print:bg-white"
+      onClick={onClose}
+    >
       <div
-        className="bg-white w-full max-w-[820px] max-h-[92vh] rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] my-auto select-none print:shadow-none print:border-none print:max-h-none print:rounded-none"
+        className="bg-white w-full max-w-[820px] max-h-[92dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none print:shadow-none print:border-none print:max-h-none print:rounded-none"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0 print:hidden">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
         {/* Modal Top Control Bar (Hidden during print) */}
-        <div className="px-5 py-3 border-b border-[#EBECEB] flex items-center justify-between shrink-0 bg-white print:hidden">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-[#E4F2D3] flex items-center justify-center text-[#0E4D41]">
-              <FileText className="h-4 w-4" />
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white print:hidden">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-7 w-7 rounded-lg bg-[#E4F2D3] flex items-center justify-center text-[#0E4D41] shrink-0">
+              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
-            <div>
-              <h3 className="text-[15px] font-bold text-[#203430] leading-none">
+            <div className="min-w-0">
+              <h3 className="text-[14.5px] sm:text-[15px] font-bold text-[#203430] leading-none truncate">
                 Salary Payslip
               </h3>
-              <p className="text-[10px] text-[#63716E] mt-0.5">
+              <p className="text-[10px] text-[#63716E] mt-0.5 truncate">
                 Ref: {payslipRefId}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={handlePrint}
-              className="h-8 px-3 rounded-[8px] bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-2.5 sm:px-3 rounded-[8px] bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               title="Print official copy"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print / PDF</span>
+              <span className="hidden sm:inline">Print / PDF</span>
+              <span className="sm:hidden">PDF</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shrink-0"
               title="Close"
             >
               <X className="h-4 w-4" />
@@ -175,7 +182,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
         </div>
 
         {/* Scrollable Payslip Document Body */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-left flex-1 bg-white print:p-0">
+        <div className="p-3.5 sm:p-8 overflow-y-auto overflow-x-hidden space-y-4 sm:space-y-6 text-left flex-1 min-h-0 bg-white print:p-0">
           {/* Official Document Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b-2 border-[#203430] gap-4">
             <div className="space-y-1">
@@ -349,11 +356,11 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
 
             {/* RIGHT: Itemized Deductions */}
             <div className="rounded-xl border border-[#EBECEB] overflow-hidden">
-              <div className="bg-red-50/70 px-4 py-2.5 border-b border-[#EBECEB] flex items-center justify-between">
-                <span className="text-[12px] font-bold text-red-700 uppercase tracking-wider">
+              <div className="bg-[#F7F7F7] px-4 py-2.5 border-b border-[#EBECEB] flex items-center justify-between">
+                <span className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">
                   Deductions & Withholdings
                 </span>
-                <span className="text-[11px] font-bold text-red-700">Amount ($)</span>
+                <span className="text-[11px] font-bold text-[#63716E]">Amount ($)</span>
               </div>
               <div className="divide-y divide-[#F7F7F7] text-xs">
                 {/* Configured Statutory Deductions */}
@@ -367,7 +374,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                           : comp.description || "Statutory contribution"}
                       </p>
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${comp.amount.toLocaleString()}
                     </span>
                   </div>
@@ -380,7 +387,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                       <span className="font-medium text-[#203430]">Employee Loan Repayment</span>
                       <p className="text-[10px] text-[#63716E]">Scheduled loan recovery</p>
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${breakdown.loanInstallment.toLocaleString()}
                     </span>
                   </div>
@@ -396,7 +403,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                         {breakdown.lateWaived > 0 && ` ($${breakdown.lateWaived} waived)`}
                       </p>
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${breakdown.effectiveLateDeduction.toLocaleString()}
                     </span>
                   </div>
@@ -412,7 +419,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                         {breakdown.absenceWaived > 0 && ` ($${breakdown.absenceWaived} waived)`}
                       </p>
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${breakdown.effectiveAbsenceDeduction.toLocaleString()}
                     </span>
                   </div>
@@ -425,7 +432,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                       <span className="font-medium text-[#203430]">Authorized Recoveries</span>
                       <p className="text-[10px] text-[#63716E]">Custom corporate withholding</p>
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${breakdown.totalCustomDeductions.toLocaleString()}
                     </span>
                   </div>
@@ -434,7 +441,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
                 {/* Total Deductions */}
                 <div className="px-4 py-2.5 bg-[#FAFAFA] flex items-center justify-between border-t border-[#EBECEB]">
                   <span className="font-bold text-[#203430]">Total Deductions</span>
-                  <span className="font-bold text-red-600 text-[13px]">
+                  <span className="font-bold text-[#203430] text-[13px]">
                     -${breakdown.totalDeductions.toLocaleString()}
                   </span>
                 </div>
@@ -493,15 +500,15 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
         </div>
 
         {/* Footer Actions (Hidden during print) */}
-        <div className="px-5 py-3 border-t border-[#EBECEB] bg-[#F7F7F7] flex items-center justify-between gap-3 shrink-0 print:hidden">
-          <p className="text-[11px] text-[#63716E]">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-[#EBECEB] bg-[#F7F7F7] flex flex-wrap items-center justify-between gap-2 shrink-0 print:hidden">
+          <p className="hidden sm:block text-[11px] text-[#63716E]">
             TeamHub HRMS · Confidential financial payslip document
           </p>
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={handlePrint}
-              className="h-8 px-4 rounded-[8px] text-[12px] font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 px-3.5 sm:px-4 rounded-xl text-[11.5px] sm:text-[12px] font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print / PDF</span>
@@ -509,7 +516,7 @@ export function PayslipModal({ isOpen, onClose, employee, period }: PayslipModal
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 rounded-[8px] text-[12px] font-medium text-white bg-[#203430] hover:bg-[#162522] transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-xl text-[11.5px] sm:text-[12px] font-medium text-white bg-[#203430] hover:bg-[#162522] transition-colors cursor-pointer"
             >
               Close
             </button>

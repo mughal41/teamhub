@@ -1,6 +1,11 @@
 import * as React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import DashboardPage from "./views/DashboardPage";
+import EmployeeDashboardPage from "./views/EmployeeDashboardPage";
+import TeamLeadDashboardPage from "./views/TeamLeadDashboardPage";
+import SeniorDashboardPage from "./views/SeniorDashboardPage";
+import SystemAdminDashboardPage from "./views/SystemAdminDashboardPage";
+import AuditLogsPage from "./views/AuditLogsPage";
 import RecruitmentPage from "./views/RecruitmentPage";
 import EmployeeListPage from "./views/EmployeeListPage";
 import EmployeeDetailsPage from "./views/EmployeeDetailsPage";
@@ -28,14 +33,32 @@ import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
 import LoansPage from "./views/LoansPage";
 import FinanceReportsPage from "./views/FinanceReportsPage";
 import AuditLogPage from "./views/AuditLogPage";
+import FinanceDashboardPage from "./views/FinanceDashboardPage";
+import IncrementsPage from "./views/IncrementsPage";
+import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
 import { initDB } from "./lib/db";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { GlobalModalsProvider } from "./context/GlobalModalsContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProtectedRoute, GuestOnly } from "./components/auth/ProtectedRoute";
 
-/** Home screen depends on the signed-in role */
-function HomePage() {
+function RoleDashboardHome() {
   const { user } = useAuth();
-  if (user?.roleId === "finance_manager") return <FinanceDashboardPage />;
+  if (user?.roleId === "employee") {
+    return <EmployeeDashboardPage />;
+  }
+  if (user?.roleId === "team_lead") {
+    return <TeamLeadDashboardPage />;
+  }
+  if (user?.roleId === "senior") {
+    return <SeniorDashboardPage />;
+  }
+  if (user?.roleId === "finance_manager") {
+    return <FinanceDashboardPage />;
+  }
+  if (user?.roleId === "system_admin") {
+    return <SystemAdminDashboardPage />;
+  }
   return <DashboardPage />;
 }
 
@@ -46,8 +69,9 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+      <GlobalModalsProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <Routes>
           <Route
             path="/login"
             element={
@@ -69,7 +93,56 @@ export default function App() {
             path="/"
             element={
               <ProtectedRoute>
-                <HomePage />
+                <RoleDashboardHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/employee"
+            element={
+              <ProtectedRoute>
+                <EmployeeDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/team-lead"
+            element={
+              <ProtectedRoute>
+                <TeamLeadDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/senior"
+            element={
+              <ProtectedRoute>
+                <SeniorDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/admin"
+            element={
+              <ProtectedRoute>
+                <SystemAdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/audit-logs"
+            element={
+              <ProtectedRoute>
+                <AuditLogsPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Legacy Employee Home / Dashboard route commented out — EmployeeDashboardPage is now the finalized default home for the employee role
+          <Route
+            path="/legacy-dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
               </ProtectedRoute>
             }
           />
@@ -186,6 +259,22 @@ export default function App() {
             }
           />
           <Route
+            path="/increments"
+            element={
+              <ProtectedRoute>
+                <IncrementsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/benefits"
+            element={
+              <ProtectedRoute>
+                <MedicalBenefitsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/leave"
             element={
               <ProtectedRoute>
@@ -206,6 +295,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <RecruitmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-profile"
+            element={
+              <ProtectedRoute>
+                <EmployeeDetailsPage selfProfileMode />
               </ProtectedRoute>
             }
           />
@@ -275,8 +372,9 @@ export default function App() {
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+          </Routes>
+        </BrowserRouter>
+      </GlobalModalsProvider>
     </AuthProvider>
   );
 }

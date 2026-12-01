@@ -78,34 +78,40 @@ export function EmployeeOverrideModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
-        className="bg-white w-full max-w-[620px] max-h-[90vh] rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] my-auto select-none"
+        className="bg-white w-full max-w-[620px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#EBECEB] flex items-center justify-between shrink-0 bg-white">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="min-w-0">
-            <h3 className="text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none">
+            <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
               Customize Compensation
             </h3>
-            <p className="text-xs text-[#63716E] mt-1 truncate">
+            <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-1 truncate">
               Individual override for <strong>{employee.name}</strong> ({employee.id})
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Employee Strip */}
-        <div className="px-5 py-2.5 bg-[#F7F7F7] border-b border-[#EBECEB] flex items-center justify-between text-xs text-[#63716E]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#203430]">Assigned Structure:</span>
+        <div className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#F7F7F7] border-b border-[#EBECEB] flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-[#63716E] shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-semibold text-[#203430]">Structure:</span>
             <span className="bg-white px-2 py-0.5 rounded border border-[#EBECEB] text-[#0E4D41] font-bold">
               {structure.name}
             </span>
@@ -114,17 +120,17 @@ export function EmployeeOverrideModal({
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4 text-left flex-1">
+        <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3 sm:space-y-4 text-left flex-1 min-h-0">
           {validationError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
               <span>{validationError}</span>
             </div>
           )}
 
           {/* Individual Base Salary */}
           <div className="bg-white border border-[#EBECEB] rounded-xl p-3.5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-bold text-[#203430] block">
                   Contractual Base Salary ($)
@@ -172,7 +178,7 @@ export function EmployeeOverrideModal({
                           : "bg-white border-[#EBECEB]"
                       )}
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="font-semibold text-[#203430]">{comp.name}</span>
@@ -225,11 +231,11 @@ export function EmployeeOverrideModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] grid grid-cols-2 sm:flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-xl text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl border border-[#EBECEB] sm:border-transparent bg-white sm:bg-transparent text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
           >
             Cancel
           </button>

@@ -999,10 +999,10 @@ export default function PerformancePage() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div
-            initial={{ opacity: 0, y: -20, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-8 left-1/2 -translate-x-1/2 bg-[#203430] border border-[#0E4D41] text-white rounded-full px-6 py-3 flex items-center gap-3 shadow-2xl z-[1001]"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] border border-[#0E4D41] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-[1001]"
           >
             <div className="w-5 h-5 rounded-full bg-[#35BFA3] flex items-center justify-center shrink-0">
               <Check className="h-3 w-3 text-[#203430] stroke-[3]" />
@@ -1056,7 +1056,7 @@ export default function PerformancePage() {
             {/* Top Charts Row */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
               {/* Team Performance Card (approx 32% of desktop dashboard width, 5 of 12 cols in main section) */}
-              <Card className="md:col-span-5 min-h-[314px] p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+              <Card className="md:col-span-5 min-h-[280px] sm:min-h-[314px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-[16px] font-bold text-[#203430]">
@@ -1147,7 +1147,7 @@ export default function PerformancePage() {
               </Card>
 
               {/* Performance by Category Card (approx 42% of desktop dashboard width, 7 of 12 cols in main section) */}
-              <Card className="md:col-span-7 min-h-[314px] p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+              <Card className="md:col-span-7 min-h-[280px] sm:min-h-[314px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-5">
                     <h3 className="text-[16px] font-bold text-[#203430]">
@@ -1288,9 +1288,9 @@ export default function PerformancePage() {
             </div>
 
             {/* Employee Performance Table Card */}
-            <Card className="border-none rounded-[16px] bg-white shadow-sm overflow-hidden p-0 flex flex-col min-h-[568px]">
+            <Card className="border-none rounded-[16px] bg-white shadow-sm overflow-hidden p-0 flex flex-col sm:min-h-[568px]">
               {/* Header bar */}
-              <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F5F5F5]">
+              <div className="p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 border-b border-[#F5F5F5]">
                 <div>
                   <h2 className="text-[16px] font-bold text-[#203430]">
                     Employee Performance
@@ -1364,8 +1364,104 @@ export default function PerformancePage() {
                 </div>
               </div>
 
-              {/* Table Data */}
-              <div className="flex-1 overflow-x-auto">
+              {/* Mobile Scorecard Cards (< sm) */}
+              <div className="sm:hidden divide-y divide-[#E5E6E6]">
+                {paginatedEmployees.length === 0 ? (
+                  <div className="px-4 py-12 text-center space-y-2">
+                    <div className="h-10 w-10 bg-slate-50 border border-slate-100 rounded-full flex items-center justify-center shadow-sm text-slate-400 mx-auto">
+                      <TrendingUp className="h-4 w-4" />
+                    </div>
+                    <p className="text-[13px] font-bold text-[#203430]">
+                      No Scorecards Found
+                    </p>
+                    <p className="text-[11px] text-[#63716E] leading-relaxed">
+                      {searchQuery
+                        ? `No employees match "${searchQuery}". Clear your search query to see all scorecards.`
+                        : "There are currently no performance reviews recorded."}
+                    </p>
+                  </div>
+                ) : (
+                  paginatedEmployees.map((e) => {
+                    const state = checkOverdueReviews(e);
+                    return (
+                      <div
+                        key={`mob-${e.id}`}
+                        onClick={() => {
+                          setSelectedEmployee(e);
+                          setModalStep(1);
+                          setShowModal(true);
+                        }}
+                        className="p-4 space-y-2.5 active:bg-[#F7F7F7] transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={e.avatar}
+                              className="h-8.5 w-8.5 rounded-full object-cover shadow-xs border border-slate-100 shrink-0"
+                              alt={e.name}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[13px] font-bold text-[#203430] truncate">
+                                  {e.name}
+                                </span>
+                                {state.hasAny && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 uppercase shrink-0">
+                                    Due
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#63716E] truncate">
+                                {e.role} · {e.id}
+                              </p>
+                            </div>
+                          </div>
+
+                          {e.score !== undefined && e.score !== null ? (
+                            <span className="inline-block px-2.5 py-1 rounded-md text-[12px] font-bold bg-[#E4F2D3] text-[#0E4D41] shrink-0">
+                              {e.score}%
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-[#A4ACAB] font-medium shrink-0">
+                              Not Evaluated
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#F7F7F7] px-2.5 py-2 text-center text-[10px]">
+                          <div>
+                            <p className="text-[#63716E]">Team</p>
+                            <p className="font-bold text-[#203430]">
+                              {e.teamwork ?? "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[#63716E]">Quality</p>
+                            <p className="font-bold text-[#203430]">
+                              {e.quality ?? "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[#63716E]">Problem</p>
+                            <p className="font-bold text-[#203430]">
+                              {e.problem ?? "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[#63716E]">Time</p>
+                            <p className="font-bold text-[#203430]">
+                              {e.time ?? "—"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop Table Data */}
+              <div className="hidden sm:block flex-1 overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[700px]">
                   <thead className="bg-[#F7F7F7]">
                     <tr>
@@ -1617,9 +1713,9 @@ export default function PerformancePage() {
           </div>
 
           {/* Right Sidebar Area (approx 26% of desktop dashboard width, 255px-310px) */}
-          <div className="w-full xl:w-[26%] min-w-[255px] shrink-0 space-y-5">
+          <div className="w-full xl:w-[26%] min-w-0 xl:min-w-[255px] shrink-0 space-y-4 sm:space-y-5">
             {/* Average Performance Gauge Card */}
-            <Card className="min-h-[220px] p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+            <Card className="min-h-[220px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
               <div>
                 <div className="w-full flex items-center justify-between mb-2">
                   <h3 className="text-[16px] font-bold text-[#203430]">
@@ -1682,7 +1778,7 @@ export default function PerformancePage() {
             </Card>
 
             {/* Top Performers Card */}
-            <Card className="min-h-[380px] p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col">
+            <Card className="sm:min-h-[380px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col">
               <div className="w-full flex items-center justify-between mb-3">
                 <h3 className="text-[16px] font-bold text-[#203430]">
                   Top Performers
@@ -1758,7 +1854,7 @@ export default function PerformancePage() {
             </Card>
 
             {/* Time Management Alerts Card */}
-            <Card className="min-h-[250px] p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+            <Card className="sm:min-h-[250px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
               <div>
                 <div className="w-full flex items-center justify-between mb-3">
                   <h3 className="text-[16px] font-bold text-[#203430]">
@@ -1807,7 +1903,7 @@ export default function PerformancePage() {
                             className="h-8.5 w-8.5 rounded-full object-cover shadow-xs border border-slate-100"
                             alt={a.name}
                           />
-                          <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 bg-[#E63D4B] rounded-full border-2 border-white" />
+                          <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 bg-amber-500 rounded-full border-2 border-white" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-baseline gap-1.5 truncate">
@@ -1838,7 +1934,7 @@ export default function PerformancePage() {
       {/* Performance Initiation & Actions Modal */}
       <AnimatePresence>
         {showModal && selectedEmployee && (
-          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1848,137 +1944,146 @@ export default function PerformancePage() {
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className="bg-white w-full max-w-[580px] rounded-2xl shadow-2xl flex flex-col relative z-50 overflow-hidden border border-slate-100 max-h-[90vh]"
+              className="bg-white w-full max-w-[580px] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col relative z-50 overflow-hidden border border-slate-100 max-h-[92dvh] sm:max-h-[90vh]"
             >
+              <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0">
+                <div className="w-9 h-1 rounded-full bg-slate-300" />
+              </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-full hover:bg-slate-50 cursor-pointer"
+                className="absolute right-3 top-3 sm:right-4 sm:top-4 text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-full hover:bg-slate-50 cursor-pointer z-10"
                 title="Close"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
 
               {modalStep === 1 && (
-                <div id="step-1" className="flex flex-col h-full">
-                  <div className="p-6 pb-4">
-                    <h1 className="text-xl font-bold text-[#203430] tracking-tight">
+                <div id="step-1" className="flex flex-col flex-1 min-h-0">
+                  <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 shrink-0 pr-10">
+                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Performance Actions
                     </h1>
-                    <p className="text-xs text-[#63716E] mt-1">
+                    <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Choose an action for {selectedEmployee.name} ({selectedEmployee.id})
                     </p>
                   </div>
 
-                  {/* Profile Mini-Card */}
-                  <div className="mx-6 mb-5 p-3.5 bg-[#F7F7F7] rounded-xl border border-slate-100 flex items-center gap-3.5">
-                    <div className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-[#E4F2D3] shrink-0">
-                      <img
-                        alt={`${selectedEmployee.name} Profile`}
-                        className="w-full h-full object-cover"
-                        src={selectedEmployee.avatar}
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-[13px] text-[#203430] truncate">
-                        {selectedEmployee.name}
-                      </h3>
-                      <p className="text-[11px] text-[#63716E] truncate">
-                        {selectedEmployee.role} • {selectedEmployee.subRole}
-                      </p>
-                    </div>
-                    <div className="shrink-0">
-                      <span className="bg-[#E4F2D3] text-[#0E4D41] font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border border-[#0E4D41]/10">
-                        ACTIVE
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Overdue Review Status warnings */}
-                  {(() => {
-                    const status = checkOverdueReviews(selectedEmployee);
-                    if (status.hasAny) {
-                      return (
-                        <div className="mx-6 mb-4 p-3 rounded-xl bg-orange-50/80 border border-orange-200 text-[#7a4100] flex gap-2.5 items-start">
-                          <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
-                          <div className="flex-1">
-                            <h4 className="text-[11px] font-extrabold tracking-tight uppercase">
-                              Review Timing Due:
-                            </h4>
-                            <p className="text-[11px] font-medium leading-relaxed mt-0.5">
-                              {status.monthly && `Monthly Report is ${status.mDays - 30} days past standard cycle. `}
-                              {status.quarterly && `Quarterly Appraisal is ${status.qDays - 90} days past due. `}
-                              {status.annual && `Annual Review is ${status.aDays - 365} days past due.`}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()}
-
-                  {/* Newly Onboarded Employee Note */}
-                  {(selectedEmployee.score === undefined || selectedEmployee.score === null) && (
-                    <div className="mx-6 mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex gap-2.5 items-start">
-                      <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                      <div className="flex-1">
-                        <h4 className="text-[11px] font-extrabold tracking-tight uppercase text-slate-700">
-                          Newly Onboarded Employee
-                        </h4>
-                        <p className="text-[11px] font-medium leading-relaxed mt-0.5">
-                          This employee was recently added to the roster. You may initiate their initial baseline review now.
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+                    {/* Profile Mini-Card */}
+                    <div className="mx-3.5 sm:mx-6 mb-3 sm:mb-5 p-2.5 sm:p-3.5 bg-[#F7F7F7] rounded-xl border border-slate-100 flex items-center gap-2.5 sm:gap-3">
+                      <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden border-2 border-[#E4F2D3] shrink-0">
+                        <img
+                          alt={`${selectedEmployee.name} Profile`}
+                          className="w-full h-full object-cover"
+                          src={selectedEmployee.avatar}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-[12.5px] sm:text-[13px] text-[#203430] truncate">
+                          {selectedEmployee.name}
+                        </h3>
+                        <p className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate">
+                          {selectedEmployee.role} • {selectedEmployee.subRole}
                         </p>
                       </div>
+                      <div className="shrink-0">
+                        <span className="bg-[#E4F2D3] text-[#0E4D41] font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-[#0E4D41]/10 whitespace-nowrap">
+                          ACTIVE
+                        </span>
+                      </div>
                     </div>
-                  )}
 
-                  {/* Action Cards */}
-                  <div className="px-6 pb-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <button
-                      type="button"
-                      className="group flex flex-col p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
-                      onClick={() => setModalStep(2)}
-                    >
-                      <div className="w-9 h-9 mb-3 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors">
-                        <ClipboardSignature className="h-4.5 w-4.5" />
-                      </div>
-                      <h4 className="text-[13px] font-bold text-[#203430] mb-1">
-                        Start New Review
-                      </h4>
-                      <p className="text-[11px] text-[#63716E] leading-normal font-medium">
-                        Initiate a new evaluation cycle across Lead, Manager, and HR stages.
-                      </p>
-                    </button>
+                    {/* Overdue Review Status warnings */}
+                    {(() => {
+                      const status = checkOverdueReviews(selectedEmployee);
+                      if (status.hasAny) {
+                        return (
+                          <div className="mx-3.5 sm:mx-6 mb-3 sm:mb-4 p-2.5 sm:p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-[#7a4100] flex gap-2 items-start">
+                            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                            <div className="flex-1">
+                              <h4 className="text-[11px] font-extrabold tracking-tight uppercase">
+                                Review Timing Due:
+                              </h4>
+                              <p className="text-[11px] font-medium leading-relaxed mt-0.5">
+                                {status.monthly && `Monthly Report is ${status.mDays - 30} days past standard cycle. `}
+                                {status.quarterly && `Quarterly Appraisal is ${status.qDays - 90} days past due. `}
+                                {status.annual && `Annual Review is ${status.aDays - 365} days past due.`}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
 
-                    <button
-                      type="button"
-                      className="group flex flex-col p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
-                      onClick={() => {
-                        setCurrentView("previous-reports");
-                        setShowModal(false);
-                      }}
-                    >
-                      <div className="w-9 h-9 mb-3 rounded-xl bg-slate-100 text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors">
-                        <History className="h-4.5 w-4.5" />
+                    {/* Newly Onboarded Employee Note */}
+                    {(selectedEmployee.score === undefined || selectedEmployee.score === null) && (
+                      <div className="mx-3.5 sm:mx-6 mb-3 sm:mb-4 p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex gap-2 items-start">
+                        <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="text-[11px] font-extrabold tracking-tight uppercase text-slate-700">
+                            Newly Onboarded Employee
+                          </h4>
+                          <p className="text-[11px] font-medium leading-relaxed mt-0.5">
+                            This employee was recently added to the roster. You may initiate their initial baseline review now.
+                          </p>
+                        </div>
                       </div>
-                      <h4 className="text-[13px] font-bold text-[#203430] mb-1">
-                        View Previous Reports
-                      </h4>
-                      <p className="text-[11px] text-[#63716E] leading-normal font-medium">
-                        Access historical performance data, competency scores, and past feedback.
-                      </p>
-                    </button>
+                    )}
+
+                    {/* Action Cards */}
+                    <div className="px-3.5 sm:px-6 pb-3.5 sm:pb-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                      <button
+                        type="button"
+                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
+                        onClick={() => setModalStep(2)}
+                      >
+                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors shrink-0">
+                          <ClipboardSignature className="h-4.5 w-4.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-[13px] font-bold text-[#203430] mb-0.5 sm:mb-1">
+                            Start New Review
+                          </h4>
+                          <p className="text-[11px] text-[#63716E] leading-normal font-medium">
+                            Initiate a new evaluation cycle across Lead, Manager, and HR stages.
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
+                        onClick={() => {
+                          setCurrentView("previous-reports");
+                          setShowModal(false);
+                        }}
+                      >
+                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-slate-100 text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors shrink-0">
+                          <History className="h-4.5 w-4.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-[13px] font-bold text-[#203430] mb-0.5 sm:mb-1">
+                            View Previous Reports
+                          </h4>
+                          <p className="text-[11px] text-[#63716E] leading-normal font-medium">
+                            Access historical performance data, competency scores, and past feedback.
+                          </p>
+                        </div>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="px-6 py-3.5 bg-[#F7F7F7] flex justify-end gap-3 mt-auto border-t border-slate-100">
+                  <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 bg-[#F7F7F7] flex justify-end gap-2 mt-auto border-t border-slate-100 shrink-0">
                     <button
                       type="button"
                       onClick={() => setShowModal(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-[#203430] hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
+                      className="h-9 px-4 rounded-xl border border-slate-200 text-[#203430] hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -1987,17 +2092,17 @@ export default function PerformancePage() {
               )}
 
               {modalStep === 2 && (
-                <div id="step-2" className="flex flex-col h-full">
-                  <div className="p-6 pb-4 border-b border-slate-100">
-                    <h1 className="text-xl font-bold text-[#203430] tracking-tight">
+                <div id="step-2" className="flex flex-col flex-1 min-h-0">
+                  <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 border-b border-slate-100 shrink-0 pr-10">
+                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Select Review Period
                     </h1>
-                    <p className="text-xs text-[#63716E] mt-1">
+                    <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Define the evaluation timeline structure for {selectedEmployee.name}.
                     </p>
                   </div>
 
-                  <div className="p-6 space-y-3 overflow-y-auto max-h-[50vh]">
+                  <div className="p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
                     {[
                       {
                         id: "monthly",
@@ -2021,7 +2126,7 @@ export default function PerformancePage() {
                       <label
                         key={period.id}
                         className={cn(
-                          "relative flex items-center p-3.5 border rounded-xl cursor-pointer hover:bg-[#F7F7F7] transition-all group",
+                          "relative flex items-center p-3 sm:p-3.5 border rounded-xl cursor-pointer hover:bg-[#F7F7F7] transition-all group",
                           selectedPeriod === period.id
                             ? "border-[#35BFA3] bg-[#E4F2D3]/20"
                             : "border-[#E5E6E6]"
@@ -2035,18 +2140,18 @@ export default function PerformancePage() {
                           onChange={() => setSelectedPeriod(period.id as any)}
                           className="sr-only"
                         />
-                        <div className="w-9 h-9 rounded-xl bg-slate-50 text-[#0E4D41] flex items-center justify-center mr-3.5 group-hover:bg-white transition-colors shrink-0">
-                          <period.icon className="h-4.5 w-4.5 text-[#0E4D41]" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 text-[#0E4D41] flex items-center justify-center mr-3 sm:mr-3.5 group-hover:bg-white transition-colors shrink-0">
+                          <period.icon className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-[#0E4D41]" />
                         </div>
-                        <div className="flex-1 pr-6">
-                          <span className="font-bold text-[13px] text-[#203430]">
+                        <div className="flex-1 pr-6 min-w-0">
+                          <span className="font-bold text-[12.5px] sm:text-[13px] text-[#203430]">
                             {period.title}
                           </span>
                           <p className="text-[11px] text-[#63716E] mt-0.5 font-medium">
                             {period.desc}
                           </p>
                         </div>
-                        <div className="absolute right-4 w-4.5 h-4.5 border-2 rounded-full flex items-center justify-center border-[#A4ACAB]">
+                        <div className="absolute right-3.5 sm:right-4 w-4.5 h-4.5 border-2 rounded-full flex items-center justify-center border-[#A4ACAB]">
                           {selectedPeriod === period.id && (
                             <div className="w-2.5 h-2.5 bg-[#35BFA3] rounded-full" />
                           )}
@@ -2055,11 +2160,11 @@ export default function PerformancePage() {
                     ))}
                   </div>
 
-                  <div className="px-6 py-3.5 bg-[#F7F7F7] flex justify-between items-center mt-auto border-t border-slate-100">
+                  <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 bg-[#F7F7F7] flex justify-between items-center mt-auto border-t border-slate-100 shrink-0">
                     <button
                       type="button"
                       onClick={() => setModalStep(1)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer h-9 px-2"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       <span>Back</span>
@@ -2067,7 +2172,7 @@ export default function PerformancePage() {
                     <button
                       type="button"
                       onClick={startReviewForEmployee}
-                      className="bg-[#35BFA3] hover:bg-[#2CA88E] text-white font-bold text-xs h-10 px-5 rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-2"
+                      className="bg-[#35BFA3] hover:bg-[#2CA88E] text-white font-bold text-xs h-9 px-4 sm:px-5 rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-2"
                     >
                       <span>Confirm & Start Review</span>
                     </button>
@@ -2076,35 +2181,35 @@ export default function PerformancePage() {
               )}
 
               {modalStep === 3 && (
-                <div id="step-3" className="flex flex-col h-full">
-                  <div className="p-6 pb-4 border-b border-slate-100">
-                    <h1 className="text-xl font-bold text-[#203430] tracking-tight">
+                <div id="step-3" className="flex flex-col flex-1 min-h-0">
+                  <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 border-b border-slate-100 shrink-0 pr-10">
+                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Performance History
                     </h1>
-                    <p className="text-xs text-[#63716E] mt-1">
+                    <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Historical report cards and approval trail logs for {selectedEmployee.name}.
                     </p>
                   </div>
 
-                  <div className="p-6 space-y-3 overflow-y-auto max-h-[50vh]">
+                  <div className="p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
                     {getHistoryList(selectedEmployee.id).map((historyItem: any, index: number) => (
                       <div
                         key={index}
-                        className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3.5 hover:bg-slate-100/50 transition-colors"
+                        className="p-3 sm:p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3 hover:bg-slate-100/50 transition-colors"
                       >
-                        <div className="w-9 h-9 rounded-full bg-[#E4F2D3] flex items-center justify-center text-[#0E4D41] shrink-0 font-bold text-xs">
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E4F2D3] flex items-center justify-center text-[#0E4D41] shrink-0 font-bold text-xs">
                           {historyItem.score}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[13px] font-bold text-[#203430]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12.5px] sm:text-[13px] font-bold text-[#203430] truncate">
                               {historyItem.period}
                             </span>
-                            <span className="text-[10px] font-extrabold text-[#0E4D41] uppercase tracking-wide">
+                            <span className="text-[10px] font-extrabold text-[#0E4D41] uppercase tracking-wide whitespace-nowrap">
                               {historyItem.status}
                             </span>
                           </div>
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-[#63716E]">
+                          <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-[#63716E]">
                             <span className="flex items-center gap-1">
                               <Calendar className="h-3 w-3 shrink-0" />
                               {historyItem.date}
@@ -2117,11 +2222,11 @@ export default function PerformancePage() {
                     ))}
                   </div>
 
-                  <div className="px-6 py-3.5 bg-[#F7F7F7] flex justify-between items-center mt-auto border-t border-slate-100">
+                  <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 bg-[#F7F7F7] flex justify-between items-center mt-auto border-t border-slate-100 shrink-0">
                     <button
                       type="button"
                       onClick={() => setModalStep(1)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer h-9 px-2"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       <span>Back</span>
@@ -2129,7 +2234,7 @@ export default function PerformancePage() {
                     <button
                       type="button"
                       onClick={() => setShowModal(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-[#203430] hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
+                      className="h-9 px-4 rounded-xl border border-slate-200 text-[#203430] hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
                     >
                       Close Window
                     </button>
@@ -2142,12 +2247,12 @@ export default function PerformancePage() {
       </AnimatePresence>
 
       {/* Footer */}
-      <footer className="mt-16 py-6 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
+      <footer className="mt-10 sm:mt-16 py-6 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-12">
           <p className="text-[12px] font-bold text-[#203430]">
             Copyright © 2025 Peterdraw
           </p>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
             {["Privacy Policy", "Term and conditions", "Contact"].map((l) => (
               <a
                 key={l}

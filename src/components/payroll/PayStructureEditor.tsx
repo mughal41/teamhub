@@ -464,7 +464,7 @@ export function PayStructureEditor({
 
   return (
     <div className="space-y-5 text-left">
-      <Card className="p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs space-y-6">
+      <Card className="p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs space-y-5 sm:space-y-6">
         {/* =========================================================================
             HEADER: Title, Mode Indicator, Cancel & Review Action
             ========================================================================= */}
@@ -518,15 +518,15 @@ export function PayStructureEditor({
 
         {/* Validation Error Banner */}
         {validationError && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-2 text-xs text-red-700 animate-in fade-in">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2 text-xs text-amber-800 animate-in fade-in">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <span>{validationError}</span>
             </div>
             <button
               type="button"
               onClick={() => setValidationError(null)}
-              className="text-red-500 hover:text-red-800 text-[11px] font-bold"
+              className="text-amber-700 hover:text-amber-900 text-[11px] font-bold cursor-pointer"
             >
               Dismiss
             </button>
@@ -560,7 +560,7 @@ export function PayStructureEditor({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-[#63716E] uppercase">
-                Structure Name <span className="text-red-500">*</span>
+                Structure Name <span className="text-[#0E4D41]">*</span>
               </label>
               <input
                 type="text"
@@ -573,7 +573,7 @@ export function PayStructureEditor({
 
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-[#63716E] uppercase">
-                Effective Date <span className="text-red-500">*</span>
+                Effective Date <span className="text-[#0E4D41]">*</span>
               </label>
               <div className="flex items-center gap-2">
                 <TeamHubDatePicker
@@ -669,7 +669,7 @@ export function PayStructureEditor({
                     className="fixed inset-0 z-40"
                     onClick={() => setIsEarningsCatalogOpen(false)}
                   />
-                  <div className="absolute right-0 top-8 z-50 w-72 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2.5 space-y-2 animate-in fade-in duration-150">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-8 z-50 w-[min(18rem,calc(100vw-3rem))] bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2.5 space-y-2 animate-in fade-in duration-150">
                     <div className="relative">
                       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#63716E]" />
                       <input
@@ -773,7 +773,7 @@ export function PayStructureEditor({
                         <button
                           type="button"
                           onClick={() => handleRemoveEarning(comp.id)}
-                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] rounded-lg transition-colors cursor-pointer"
                           title="Remove component"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -968,7 +968,7 @@ export function PayStructureEditor({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-red-400" />
+                <span className="w-2 h-2 rounded-full bg-[#63716E]" />
                 <h4 className="text-xs font-bold text-[#203430] uppercase tracking-wider">
                   3. Deductions & Policies
                 </h4>
@@ -986,7 +986,7 @@ export function PayStructureEditor({
                   setIsDeductionsCatalogOpen(!isDeductionsCatalogOpen);
                   setIsEarningsCatalogOpen(false);
                 }}
-                className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-red-50 text-red-700 hover:bg-red-100 flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-[#F7F7F7] border border-[#DCE2E0] text-[#203430] hover:bg-[#EBECEB] flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <Plus className="h-3 w-3" />
                 <span>+ Add Deduction Component</span>
@@ -999,7 +999,7 @@ export function PayStructureEditor({
                     className="fixed inset-0 z-40"
                     onClick={() => setIsDeductionsCatalogOpen(false)}
                   />
-                  <div className="absolute right-0 top-8 z-50 w-72 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2.5 space-y-2 animate-in fade-in duration-150">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-8 z-50 w-[min(18rem,calc(100vw-3rem))] bg-white rounded-xl shadow-xl border border-[#EBECEB] p-2.5 space-y-2 animate-in fade-in duration-150">
                     <div className="relative">
                       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#63716E]" />
                       <input
@@ -1025,14 +1025,14 @@ export function PayStructureEditor({
                             className="w-full text-left p-2 hover:bg-[#F7F7F7] rounded-lg transition-colors flex items-center justify-between group"
                           >
                             <div className="min-w-0 pr-2">
-                              <span className="font-semibold text-[#203430] text-[11px] block truncate group-hover:text-red-700">
+                              <span className="font-semibold text-[#203430] text-[11px] block truncate group-hover:text-[#0E4D41]">
                                 {item.name}
                               </span>
                               <span className="text-[10px] text-[#63716E] line-clamp-1">
                                 {item.description}
                               </span>
                             </div>
-                            <Plus className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                            <Plus className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                           </button>
                         ))
                       )}
@@ -1053,13 +1053,13 @@ export function PayStructureEditor({
                 <div key={comp.id} className="bg-white">
                   <div className="p-3 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-red-400 shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[#63716E] shrink-0" />
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-[#203430]">{comp.name}</span>
                           {isStatutory ? (
-                            <span className="bg-red-50 text-red-700 text-[10px] font-bold px-2 py-0.5 rounded border border-red-200 flex items-center gap-1">
-                              <ShieldCheck className="h-3 w-3" />
+                            <span className="bg-[#F7F7F7] text-[#203430] text-[10px] font-bold px-2 py-0.5 rounded border border-[#DCE2E0] flex items-center gap-1">
+                              <ShieldCheck className="h-3 w-3 text-[#0E4D41]" />
                               <span>Managed by Payroll Policy</span>
                             </span>
                           ) : (
@@ -1067,7 +1067,7 @@ export function PayStructureEditor({
                               Company Recurring Deduction
                             </span>
                           )}
-                          <span className="text-red-600 font-semibold text-[11px]">
+                          <span className="text-[#63716E] font-semibold text-[11px]">
                             {comp.type === "percentage"
                               ? `${comp.percentage}% Rate`
                               : `$${comp.defaultAmount ?? 0}`}
@@ -1096,7 +1096,7 @@ export function PayStructureEditor({
                         <button
                           type="button"
                           onClick={() => handleRemoveDeduction(comp.id)}
-                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] rounded-lg transition-colors cursor-pointer"
                           title="Remove deduction"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1129,7 +1129,7 @@ export function PayStructureEditor({
                               className={cn(
                                 "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
                                 comp.type === "percentage"
-                                  ? "bg-red-600 text-white"
+                                  ? "bg-[#0E4D41] text-white"
                                   : "text-[#63716E] hover:text-[#203430]"
                               )}
                             >
@@ -1141,7 +1141,7 @@ export function PayStructureEditor({
                               className={cn(
                                 "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
                                 comp.type === "fixed"
-                                  ? "bg-red-600 text-white"
+                                  ? "bg-[#0E4D41] text-white"
                                   : "text-[#63716E] hover:text-[#203430]"
                               )}
                             >
@@ -1170,7 +1170,7 @@ export function PayStructureEditor({
                                       parseFloat(e.target.value) || 0
                                     )
                                   }
-                                  className="w-16 text-xs font-bold text-red-600 outline-none"
+                                  className="w-16 text-xs font-bold text-[#203430] outline-none"
                                 />
                                 <span className="text-[11px] font-bold text-[#63716E]">%</span>
                               </div>
@@ -1204,7 +1204,7 @@ export function PayStructureEditor({
                                     parseFloat(e.target.value) || 0
                                   )
                                 }
-                                className="w-28 text-xs font-bold text-red-600 outline-none"
+                                className="w-28 text-xs font-bold text-[#203430] outline-none"
                               />
                             </div>
                           )}
@@ -1365,28 +1365,34 @@ export function PayStructureEditor({
           REVIEW STRUCTURE / REVIEW CHANGES MODAL
           ========================================================================= */}
       {isReviewModalOpen && (
-        <div className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setIsReviewModalOpen(false)}
+        >
           <div
-            className="bg-white w-full max-w-[620px] rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] my-auto select-none"
+            className="bg-white w-full max-w-[620px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-[#EBECEB] flex items-center justify-between bg-white">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#35BFA3]" />
-                <h3 className="text-[16px] font-bold text-[#203430]">
+            <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+              <div className="h-1 w-9 rounded-full bg-slate-200" />
+            </div>
+            <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430] truncate">
                   {isCreate ? "Review Pay Structure" : "Review Structure Changes"}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsReviewModalOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7]"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs text-left max-h-[75vh] overflow-y-auto">
+            <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 text-xs text-left flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
               {/* General Summary */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider block">
@@ -1454,7 +1460,7 @@ export function PayStructureEditor({
                           </span>
                         )}
                       </div>
-                      <span className="font-semibold text-red-600">
+                      <span className="font-semibold text-[#63716E]">
                         {d.type === "percentage"
                           ? `${d.percentage}% Statutory Rate`
                           : `$${d.defaultAmount ?? 0}`}
@@ -1484,11 +1490,11 @@ export function PayStructureEditor({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-[#EBECEB] bg-[#F7F7F7] flex items-center justify-end gap-2">
+            <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-[#EBECEB] bg-[#F7F7F7] grid grid-cols-2 sm:flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsReviewModalOpen(false)}
-                className="px-4 py-1.5 text-xs font-semibold text-[#63716E] hover:text-[#203430]"
+                className="h-9 px-4 text-xs font-semibold text-[#63716E] hover:text-[#203430] bg-white sm:bg-transparent border border-[#EBECEB] sm:border-transparent rounded-xl cursor-pointer"
               >
                 Back to Edit
               </button>
@@ -1498,7 +1504,7 @@ export function PayStructureEditor({
                   onSave(finalStructurePayload);
                   setIsReviewModalOpen(false);
                 }}
-                className="px-4 py-1.5 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl shadow-2xs flex items-center gap-1.5"
+                className="h-9 px-4 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>{isCreate ? "Create Structure" : "Save Changes"}</span>
@@ -1512,28 +1518,34 @@ export function PayStructureEditor({
           DISCARD CHANGES CONFIRMATION MODAL
           ========================================================================= */}
       {isDiscardModalOpen && (
-        <div className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setIsDiscardModalOpen(false)}
+        >
           <div
-            className="bg-white w-full max-w-[420px] rounded-[16px] shadow-2xl p-5 border border-[#EBECEB] space-y-4 my-auto select-none"
+            className="bg-white w-full max-w-[420px] rounded-t-2xl sm:rounded-[16px] shadow-2xl p-4 sm:p-5 border border-[#EBECEB] space-y-3.5 select-none"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="sm:hidden flex justify-center pb-0.5">
+              <div className="h-1 w-9 rounded-full bg-slate-200" />
+            </div>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+                <AlertTriangle className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h4 className="text-[15px] font-bold text-[#203430]">Discard Changes?</h4>
-                <p className="text-xs text-[#63716E] mt-0.5">
+                <h4 className="text-[14.5px] sm:text-[15px] font-bold text-[#203430]">Discard Changes?</h4>
+                <p className="text-[11.5px] sm:text-xs text-[#63716E] mt-0.5">
                   Your unsaved changes in this structure editor will be lost.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EBECEB]">
+            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 pt-2.5 border-t border-[#EBECEB]">
               <button
                 type="button"
                 onClick={() => setIsDiscardModalOpen(false)}
-                className="px-3.5 py-1.5 text-xs font-semibold text-[#203430] hover:bg-[#F7F7F7] rounded-lg"
+                className="h-9 px-3.5 text-xs font-semibold text-[#203430] border border-[#EBECEB] hover:bg-[#F7F7F7] rounded-xl cursor-pointer"
               >
                 Keep Editing
               </button>
@@ -1543,7 +1555,7 @@ export function PayStructureEditor({
                   setIsDiscardModalOpen(false);
                   onCancel();
                 }}
-                className="px-3.5 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-2xs"
+                className="h-9 px-3.5 text-xs font-bold text-white bg-[#203430] hover:bg-[#0E4D41] rounded-xl shadow-2xs cursor-pointer"
               >
                 Discard
               </button>

@@ -316,19 +316,26 @@ export function MarkAttendanceModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="mark-attendance-title"
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
+      onClick={onClose}
     >
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-[480px] flex flex-col text-left overflow-hidden my-auto">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200/80 shadow-2xl w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col text-left overflow-hidden"
+      >
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+          <div className="h-1 w-9 rounded-full bg-slate-200" />
+        </div>
         {/* Header */}
-        <div className="p-4 sm:p-5 pb-3 border-b border-slate-100 flex items-center justify-between">
-          <div>
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
             <h3
               id="mark-attendance-title"
-              className="font-bold text-base text-[#203430]"
+              className="font-bold text-[15px] sm:text-base text-[#203430] truncate"
             >
               Mark Attendance
             </h3>
-            <p className="text-xs text-[#63716E] mt-0.5">
+            <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-0.5 truncate">
               Directly record employee attendance punches
             </p>
           </div>
@@ -336,17 +343,18 @@ export function MarkAttendanceModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors"
+            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="px-3.5 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1 min-h-0">
           {/* Error Banner */}
           {errorMessage && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
@@ -355,7 +363,7 @@ export function MarkAttendanceModal({
           {/* 1. EMPLOYEE SEARCHABLE COMBOBOX */}
           <div className="relative" data-emp-picker>
             <label className="font-bold text-[#63716E] block mb-1">
-              Employee <span className="text-rose-500">*</span>
+              Employee <span className="text-amber-700">*</span>
             </label>
 
             {selectedEmployee ? (
@@ -381,7 +389,7 @@ export function MarkAttendanceModal({
                     setSelectedEmployee(null);
                     setSearchQuery("");
                   }}
-                  className="text-xs text-slate-400 hover:text-rose-600 font-semibold px-2 py-1 cursor-pointer"
+                  className="text-xs text-slate-400 hover:text-[#0E4D41] font-semibold px-2 py-1 cursor-pointer"
                 >
                   Change
                 </button>
@@ -446,7 +454,7 @@ export function MarkAttendanceModal({
           {/* 2. ATTENDANCE DATE PICKER (PORTAL RENDERING WITH COLLISION DETECTION) */}
           <div className="relative">
             <label className="font-bold text-[#63716E] block mb-1">
-              Attendance Date <span className="text-rose-500">*</span>
+              Attendance Date <span className="text-amber-700">*</span>
             </label>
             <button
               ref={dateTriggerRef}
@@ -559,20 +567,21 @@ export function MarkAttendanceModal({
               </div>
             )}
           </div>
+          </div>
 
           {/* Modal Footer (Cancel | Mark Attendance) */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-slate-100 bg-white grid grid-cols-2 sm:flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium text-xs text-[#203430] cursor-pointer"
+              className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium text-xs text-[#203430] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold text-xs cursor-pointer shadow-2xs transition-colors"
+              className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold text-xs cursor-pointer shadow-2xs transition-colors"
             >
               {isSubmitting ? "Recording..." : "Mark Attendance"}
             </button>

@@ -54,10 +54,10 @@ export function EmployeeTopStats({
           LEFT SECTION: FOUR KPI CARDS (2-column x 2-row grid)
           Matching Figma Screenshot 1: Total Employees, New Employees, Turnover Rate, Resigned Employees
           ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
         {/* ROW 1 - CARD 1: Total Employees
-            Light Green #E4F2D3 background, rounded-[16px], padding 16px, height 109px */}
-        <div className="bg-[#E4F2D3] rounded-[16px] p-4 h-[109px] flex flex-col justify-between border border-[#d6ebbf] shadow-2xs">
+            Light Green #E4F2D3 background, rounded-[16px] */}
+        <div className="bg-[#E4F2D3] rounded-[16px] p-3 sm:p-4 min-h-[96px] h-auto sm:h-[109px] flex flex-col justify-between border border-[#d6ebbf] shadow-2xs">
           {/* Header */}
           <div className="flex items-center gap-2">
             {/* Users icon - Teal #35BFA3 */}
@@ -97,8 +97,8 @@ export function EmployeeTopStats({
           </div>
 
           {/* Number & Trend */}
-          <div className="flex items-baseline justify-between">
-            <span className="text-[28px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-[120%]">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[21px] sm:text-[28px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-[120%]">
               {totalEmployees}
             </span>
             <div className="flex flex-col items-end">
@@ -113,8 +113,8 @@ export function EmployeeTopStats({
         </div>
 
         {/* ROW 1 - CARD 2: New Employees (This Month)
-            White background, rounded-[16px], padding 16px, height 109px */}
-        <div className="bg-white rounded-[16px] p-4 h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
+            White background, rounded-[16px] */}
+        <div className="bg-white rounded-[16px] p-3 sm:p-4 min-h-[96px] h-auto sm:h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
           {/* Header */}
           <div className="flex items-center gap-2">
             {/* User Plus icon - Teal #35BFA3 */}
@@ -147,8 +147,8 @@ export function EmployeeTopStats({
           </div>
 
           {/* Number & Trend */}
-          <div className="flex items-baseline justify-between">
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[21px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
               {newEmployeesCount}
             </span>
             <div className="flex flex-col items-end">
@@ -163,8 +163,8 @@ export function EmployeeTopStats({
         </div>
 
         {/* ROW 2 - CARD 3: Turnover Rate
-            White background, rounded-[16px], padding 16px, height 109px */}
-        <div className="bg-white rounded-[16px] p-4 h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
+            White background, rounded-[16px] */}
+        <div className="bg-white rounded-[16px] p-3 sm:p-4 min-h-[96px] h-auto sm:h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
           {/* Header */}
           <div className="flex items-center gap-2">
             {/* Turnover / User Switch icon - Teal #35BFA3 */}
@@ -205,12 +205,12 @@ export function EmployeeTopStats({
           </div>
 
           {/* Number & Trend */}
-          <div className="flex items-baseline justify-between">
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[21px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
               {turnoverRate}%
             </span>
             <div className="flex flex-col items-end">
-              <span className="bg-[#FAEFF0] text-[#203430] text-[11px] font-medium px-1.5 py-0.5 rounded-[10px] leading-tight">
+              <span className="bg-[#F7F7F7] text-[#475569] text-[11px] font-medium px-1.5 py-0.5 rounded-[10px] leading-tight">
                 -2.4%
               </span>
               <span className="text-[10px] text-[#63716E] leading-[130%] mt-0.5">
@@ -221,8 +221,8 @@ export function EmployeeTopStats({
         </div>
 
         {/* ROW 2 - CARD 4: Resigned Employees (This Month)
-            White background, rounded-[16px], padding 16px, height 109px */}
-        <div className="bg-white rounded-[16px] p-4 h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
+            White background, rounded-[16px] */}
+        <div className="bg-white rounded-[16px] p-3 sm:p-4 min-h-[96px] h-auto sm:h-[109px] flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
           {/* Header */}
           <div className="flex items-center gap-2">
             {/* User Minus icon - Teal #35BFA3 */}
@@ -255,8 +255,8 @@ export function EmployeeTopStats({
           </div>
 
           {/* Number & Trend */}
-          <div className="flex items-baseline justify-between">
-            <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[21px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
               {resignedCount}
             </span>
             <div className="flex flex-col items-end">
