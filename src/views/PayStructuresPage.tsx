@@ -31,6 +31,7 @@ import { cn } from "../lib/utils";
 import { AssignStructureModal } from "../components/payroll/AssignStructureModal";
 import { EmployeeOverrideModal } from "../components/payroll/EmployeeOverrideModal";
 import { PayStructureEditor } from "../components/payroll/PayStructureEditor";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 export default function PayStructuresPage() {
   const navigate = useNavigate();
@@ -160,12 +161,12 @@ export default function PayStructuresPage() {
         { label: "Pay Structures" },
       ]}
     >
-      <div className="space-y-5 text-left relative">
+      <div className="space-y-4 sm:space-y-5 pb-16 sm:pb-0 text-left relative">
         {/* Real-time Interactive Toast Indicator */}
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-[#203430] text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
-            <CheckCircle className="h-4 w-4 text-[#35BFA3]" />
-            <span className="text-[13px] font-semibold">{toast}</span>
+          <div className="fixed bottom-16 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center justify-center sm:justify-start gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
+            <CheckCircle className="h-4 w-4 text-[#35BFA3] shrink-0" />
+            <span className="text-[12px] sm:text-[13px] font-semibold">{toast}</span>
           </div>
         )}
         {/* Top Back / Action Bar */}
@@ -226,7 +227,7 @@ export default function PayStructuresPage() {
               </div>
 
               {/* Directory List */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 max-h-[240px] lg:max-h-none overflow-y-auto pr-0.5">
                 {filteredStructures.length === 0 ? (
                   <div className="py-8 text-center text-xs text-[#63716E]">
                     No pay structures found.
@@ -346,7 +347,7 @@ export default function PayStructuresPage() {
                   </div>
                 )}
 
-                <Card className="p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs space-y-5">
+                <Card className="p-3.5 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs space-y-4 sm:space-y-5">
                   {/* Structure Header & Metadata */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EBECEB] pb-4">
                     <div>
@@ -462,7 +463,7 @@ export default function PayStructuresPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-red-400" />
+                      <span className="w-2 h-2 rounded-full bg-[#63716E]" />
                       <h4 className="text-xs font-bold text-[#203430] uppercase tracking-wider">
                         Configured Recurring Deductions
                       </h4>
@@ -479,10 +480,10 @@ export default function PayStructuresPage() {
                         className="p-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                       >
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold text-[#203430]">{comp.name}</span>
                             {comp.type === "percentage" && (
-                              <span className="bg-red-50 text-red-700 text-[10px] font-bold px-1.5 py-0.2 rounded border border-red-200">
+                              <span className="bg-[#F7F7F7] text-[#203430] text-[10px] font-bold px-1.5 py-0.2 rounded border border-[#DCE2E0]">
                                 {comp.percentage}% Statutory
                               </span>
                             )}
@@ -490,8 +491,8 @@ export default function PayStructuresPage() {
                           <p className="text-[11px] text-[#63716E] mt-0.5">{comp.description}</p>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <span className="font-semibold text-red-500">
+                        <div className="text-left sm:text-right shrink-0">
+                          <span className="font-semibold text-[#63716E]">
                             {comp.percentage ? `${comp.percentage}% Rate` : "Scheduled"}
                           </span>
                         </div>
@@ -595,6 +596,39 @@ export default function PayStructuresPage() {
           onSaveOverride={handleSaveOverride}
         />
       </div>
+
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "payroll",
+            label: "Payroll",
+            icon: <ArrowLeft className="h-3.5 w-3.5" />,
+            onClick: () => navigate("/payroll"),
+            variant: "neutral",
+          },
+          ...(selectedStructure
+            ? [
+                {
+                  id: "assign",
+                  label: "Assign",
+                  icon: <Users className="h-3.5 w-3.5" />,
+                  onClick: () => setIsAssignModalOpen(true),
+                  variant: "sage" as const,
+                },
+              ]
+            : []),
+          {
+            id: "new-structure",
+            label: "New Structure",
+            icon: <Plus className="h-3.5 w-3.5" />,
+            onClick: () => {
+              setEditorMode("create");
+              setJustCreatedStructure(null);
+            },
+            variant: "mint",
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

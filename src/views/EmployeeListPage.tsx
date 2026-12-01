@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Users,
   X,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -22,12 +23,14 @@ import { EmployeeTopStats } from "../components/employees/EmployeeTopStats";
 import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 export default function EmployeeListPage() {
   const [view, setView] = React.useState<"table" | "grid">("table");
   const navigate = useNavigate();
   const { canManage, user } = useAuth();
   const canCreateEmployee = canManage("employees");
+  const isSystemAdmin = user?.roleId === "system_admin";
 
   const [employeeStoreRaw, setEmployeeStoreState] = React.useState<Employee[]>(() => {
     return getCollection<Employee[]>("db_employees", []);
@@ -234,8 +237,11 @@ export default function EmployeeListPage() {
 
   return (
     <AppLayout
-      title="Employees"
-      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Employees" }]}
+      title={isSystemAdmin ? "Staff Directory" : "Employees"}
+      breadcrumbs={[
+        { label: isSystemAdmin ? "Admin Home" : "Dashboard", href: "/" },
+        { label: isSystemAdmin ? "Staff Directory" : "Employees" },
+      ]}
     >
       <div className="space-y-5">
         <RoleScopeBanner module="employees" />
@@ -262,7 +268,7 @@ export default function EmployeeListPage() {
                   <button
                     type="button"
                     onClick={() => setStatusFilter("All")}
-                    className="hover:text-red-500 cursor-pointer ml-0.5"
+                    className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
                     title="Remove filter"
                   >
                     <X className="h-3 w-3" />
@@ -275,7 +281,7 @@ export default function EmployeeListPage() {
                   <button
                     type="button"
                     onClick={() => setDeptFilter("All")}
-                    className="hover:text-red-500 cursor-pointer ml-0.5"
+                    className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
                     title="Remove filter"
                   >
                     <X className="h-3 w-3" />
@@ -288,7 +294,7 @@ export default function EmployeeListPage() {
                   <button
                     type="button"
                     onClick={() => setModelFilter("All")}
-                    className="hover:text-red-500 cursor-pointer ml-0.5"
+                    className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
                     title="Remove filter"
                   >
                     <X className="h-3 w-3" />
@@ -301,7 +307,7 @@ export default function EmployeeListPage() {
                   <button
                     type="button"
                     onClick={() => setRoleFilter("All")}
-                    className="hover:text-red-500 cursor-pointer ml-0.5"
+                    className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
                     title="Remove filter"
                   >
                     <X className="h-3 w-3" />
@@ -326,7 +332,7 @@ export default function EmployeeListPage() {
           {/* Left Title */}
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-bold text-[#1F312E] tracking-tight">
-              Employee List
+              {isSystemAdmin ? "Staff Directory" : "Employee List"}
             </h1>
             <span className="bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold px-2.5 py-0.5 rounded-full">
               {filteredEmployees.length}
@@ -334,16 +340,16 @@ export default function EmployeeListPage() {
           </div>
 
           {/* Right Toolbar Controls */}
-          <div className="flex items-center flex-wrap gap-2.5 sm:gap-3">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             {/* Search Input */}
-            <div className="relative min-w-[200px] sm:min-w-[220px]">
+            <div className="relative w-full sm:w-auto sm:min-w-[220px]">
               <Search className="h-4 w-4 text-[#8E9B98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search employee..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-10 w-full pl-9 pr-3 rounded-xl bg-[#F6F7F6] text-xs text-[#203430] placeholder-[#8E9B98] border border-transparent focus:border-[#28C2A9] focus:bg-white outline-none transition-all"
+                className="h-9 sm:h-10 w-full pl-9 pr-3 rounded-xl bg-[#F6F7F6] text-xs text-[#203430] placeholder-[#8E9B98] border border-transparent focus:border-[#28C2A9] focus:bg-white outline-none transition-all"
               />
             </div>
 
@@ -353,7 +359,7 @@ export default function EmployeeListPage() {
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
                 className={cn(
-                  "h-10 px-3.5 sm:px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
+                  "h-9 sm:h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
                   isFilterOpen || activeFiltersCount > 0
                     ? "bg-[#E4F2D3] text-[#0E4D41] shadow-xs"
                     : "bg-[#E4F2D3] hover:bg-[#d9edc3] text-[#0E4D41]"
@@ -375,7 +381,7 @@ export default function EmployeeListPage() {
               </button>
 
               {isFilterOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-xl border border-[#E5E6E6] p-4 z-50 animate-fade-in text-left">
+                <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-72 max-w-[calc(100vw-24px)] bg-white rounded-2xl shadow-xl border border-[#E5E6E6] p-4 z-50 animate-fade-in text-left">
                   <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#E5E6E6]">
                     <span className="text-xs font-bold text-[#0E4D41]">Filter Criteria</span>
                     {activeFiltersCount > 0 && (
@@ -395,7 +401,7 @@ export default function EmployeeListPage() {
                       Status
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
-                      {["All", "Active", "On Leave", "Absent"].map((st) => (
+                      {["All", "Active", "On Leave", "Absent", "Archived"].map((st) => (
                         <button
                           key={st}
                           type="button"
@@ -407,7 +413,7 @@ export default function EmployeeListPage() {
                               : "bg-[#F7F7F7] border-transparent text-[#203430] hover:bg-[#E4F2D3]"
                           )}
                         >
-                          {st === "All" ? "All Statuses" : st}
+                          {st === "All" ? "All Statuses" : st === "Archived" ? "Deactivated" : st}
                         </button>
                       ))}
                     </div>
@@ -474,7 +480,7 @@ export default function EmployeeListPage() {
                 <button
                   type="button"
                   onClick={() => setIsSortOpen(!isSortOpen)}
-                  className="h-10 px-3.5 bg-[#E4F2D3] hover:bg-[#d9edc3] text-[#0E4D41] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-9 sm:h-10 px-3 sm:px-3.5 bg-[#E4F2D3] hover:bg-[#d9edc3] text-[#0E4D41] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>{sortBy}</span>
                   <ChevronDown
@@ -486,7 +492,7 @@ export default function EmployeeListPage() {
                 </button>
 
                 {isSortOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-32 bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-1.5 z-50 animate-fade-in text-left">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-32 bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-1.5 z-50 animate-fade-in text-left">
                     {["Name", "ID", "Date"].map((item) => (
                       <button
                         key={item}
@@ -516,30 +522,40 @@ export default function EmployeeListPage() {
               </div>
             </div>
 
-            {/* New Employee Primary Button */}
-            <button
-              type="button"
-              onClick={() => navigate("/employees/new")}
-              className={cn(
-                "h-10 px-4 rounded-xl text-xs font-bold text-white shadow-xs flex items-center transition-colors whitespace-nowrap",
-                canCreateEmployee
-                  ? "bg-[#28C2A9] hover:bg-[#20aa94] active:bg-[#1b9380] cursor-pointer"
-                  : "bg-slate-300 cursor-not-allowed opacity-60 pointer-events-none"
-              )}
-              disabled={!canCreateEmployee}
-              title={canCreateEmployee ? "Add employee" : "HR manager only — full employee access required"}
-            >
-              New Employee
-            </button>
+            {/* New Employee Primary Button / System Admin Roles Link */}
+            {isSystemAdmin ? (
+              <button
+                type="button"
+                onClick={() => navigate("/settings/roles")}
+                className="hidden sm:flex h-10 px-4 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0b3c32] shadow-xs items-center transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Roles & Teams
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/employees/new")}
+                className={cn(
+                  "hidden sm:flex h-10 px-4 rounded-xl text-xs font-bold text-white shadow-xs items-center transition-colors whitespace-nowrap",
+                  canCreateEmployee
+                    ? "bg-[#28C2A9] hover:bg-[#20aa94] active:bg-[#1b9380] cursor-pointer"
+                    : "bg-slate-300 cursor-not-allowed opacity-60 pointer-events-none"
+                )}
+                disabled={!canCreateEmployee}
+                title={canCreateEmployee ? "Add employee" : "HR manager only — full employee access required"}
+              >
+                New Employee
+              </button>
+            )}
 
             {/* View Switch Toggle: Table vs Grid */}
-            <div className="flex items-center bg-[#F6F7F6] border border-[#E5E6E6] rounded-xl p-0.5 ml-1">
+            <div className="flex items-center bg-[#F6F7F6] border border-[#E5E6E6] rounded-xl p-0.5 ml-auto sm:ml-1">
               <button
                 type="button"
                 onClick={() => setView("table")}
                 title="Table view"
                 className={cn(
-                  "p-2 rounded-lg transition-all cursor-pointer",
+                  "p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer",
                   view === "table"
                     ? "bg-white text-[#28C2A9] shadow-xs font-bold"
                     : "text-[#A4ACAB] hover:text-[#63716E]"
@@ -552,7 +568,7 @@ export default function EmployeeListPage() {
                 onClick={() => setView("grid")}
                 title="Tile view"
                 className={cn(
-                  "p-2 rounded-lg transition-all cursor-pointer",
+                  "p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer",
                   view === "grid"
                     ? "bg-white text-[#28C2A9] shadow-xs font-bold"
                     : "text-[#A4ACAB] hover:text-[#63716E]"
@@ -570,7 +586,98 @@ export default function EmployeeListPage() {
              SCREENSHOT 1 & 2: TABULAR EMPLOYEE LIST
              ========================================================================= */
           <div className="bg-white rounded-2xl border border-[#EBECEB] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            {/* Mobile Compact Roster Cards (< sm) */}
+            <div className="sm:hidden divide-y divide-[#F0F1F0]">
+              {filteredEmployees.length === 0 ? (
+                <div className="py-12 px-4 text-center space-y-2">
+                  <div className="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 mx-auto">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs font-bold text-[#1F312E]">No Employees Found</p>
+                  <p className="text-[11px] text-[#6B7875]">
+                    No staff members match the selected search or filter criteria.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="mt-2 px-3 py-1.5 rounded-lg bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset Filters</span>
+                  </button>
+                </div>
+              ) : (
+                paginatedEmployees.map((emp) => {
+                  const isSelected = selectedIds.includes(emp.id);
+                  return (
+                    <div
+                      key={`mob-${emp.id}`}
+                      onClick={() => navigate(`/employees/${emp.id}`)}
+                      className={cn(
+                        "p-3.5 space-y-2.5 transition-colors cursor-pointer",
+                        isSelected ? "bg-[#F2F9ED]" : "bg-white active:bg-[#FAFCF9]"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            onClick={(e) => handleToggleSelect(emp.id, e)}
+                            className={cn(
+                              "h-4 w-4 rounded-md flex items-center justify-center shrink-0 transition-colors",
+                              isSelected
+                                ? "bg-[#28C2A9] text-white"
+                                : "border border-[#D1D5DB] bg-white"
+                            )}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </div>
+                          <img
+                            src={emp.avatar}
+                            alt={emp.name}
+                            className="h-8 w-8 rounded-full object-cover shrink-0"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-[#1F312E] truncate">
+                              {emp.name}
+                            </p>
+                            <p className="text-[11px] text-[#6B7875] truncate">
+                              {emp.id} · {emp.role}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            "inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-white shrink-0",
+                            emp.status === "Active"
+                              ? "bg-[#28C2A9]"
+                              : emp.status === "On Leave"
+                              ? "bg-[#6B7875]"
+                              : "bg-[#0E4D41]"
+                          )}
+                        >
+                          {emp.status === "Archived" ? "Deactivated" : emp.status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E] bg-[#F8F9F8] rounded-xl px-3 py-2">
+                        <span className="font-medium text-[#203430] truncate">{emp.dept}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2 py-0.5 rounded-md border border-[#7ED6C3] bg-[#F7FDFB] text-[10px] font-medium text-[#1F312E]">
+                            {emp.type}
+                          </span>
+                          <span className="text-[10px] font-medium text-[#203430]">
+                            {emp.model}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F8F9F8] text-[11px] font-semibold text-[#6B7875] border-b border-[#EBECEB] select-none">
@@ -804,7 +911,7 @@ export default function EmployeeListPage() {
                                   : "bg-[#0E4D41]"
                               )}
                             >
-                              {emp.status}
+                              {emp.status === "Archived" ? "Deactivated" : emp.status}
                             </span>
                           </td>
                         </tr>
@@ -840,15 +947,15 @@ export default function EmployeeListPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 animate-in fade-in duration-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 animate-in fade-in duration-200">
               {paginatedEmployees.map((emp) => (
                 <div
                   key={emp.id}
                   onClick={() => navigate(`/employees/${emp.id}`)}
-                  className="bg-white rounded-[24px] border border-[#EBECEB] p-6 flex flex-col items-center text-center shadow-2xs hover:shadow-md transition-shadow relative cursor-pointer"
+                  className="bg-white rounded-[20px] sm:rounded-[24px] border border-[#EBECEB] p-4 sm:p-6 flex flex-col items-center text-center shadow-2xs hover:shadow-md transition-shadow relative cursor-pointer"
                 >
                   {/* Circular Avatar with Teal Background */}
-                  <div className="w-[88px] h-[88px] rounded-full bg-[#28C2A9] p-1 flex items-center justify-center overflow-hidden mb-3">
+                  <div className="w-16 h-16 sm:w-[88px] sm:h-[88px] rounded-full bg-[#28C2A9] p-1 flex items-center justify-center overflow-hidden mb-2.5 sm:mb-3">
                     <img
                       src={emp.avatar}
                       alt={emp.name}
@@ -858,17 +965,17 @@ export default function EmployeeListPage() {
                   </div>
 
                   {/* Employee ID */}
-                  <div className="text-xs font-medium text-[#6B7875] mb-1">
+                  <div className="text-[11px] sm:text-xs font-medium text-[#6B7875] mb-0.5 sm:mb-1">
                     {emp.id}
                   </div>
 
                   {/* Employee Full Name */}
-                  <h3 className="text-lg font-bold text-[#1F312E] mb-4">
+                  <h3 className="text-base sm:text-lg font-bold text-[#1F312E] mb-3 sm:mb-4">
                     {emp.name}
                   </h3>
 
                   {/* Info Box: Job Title & Department in two rows */}
-                  <div className="w-full bg-[#F6F7F6] rounded-xl p-3.5 mb-4 text-xs">
+                  <div className="w-full bg-[#F6F7F6] rounded-xl p-3 sm:p-3.5 mb-3 sm:mb-4 text-xs">
                     <div className="flex items-center justify-between py-1">
                       <span className="text-[#6B7875]">Job Title</span>
                       <span className="font-semibold text-[#1F312E] text-right truncate ml-2">
@@ -907,7 +1014,7 @@ export default function EmployeeListPage() {
                           : "bg-[#0E4D41]"
                       )}
                     >
-                      {emp.status}
+                      {emp.status === "Archived" ? "Deactivated" : emp.status}
                     </span>
                   </div>
                 </div>
@@ -1041,6 +1148,36 @@ export default function EmployeeListPage() {
           </div>
         )}
       </div>
+
+      <MobileQuickActionBar
+        actions={[
+          ...(canCreateEmployee
+            ? [
+                {
+                  id: "new-emp",
+                  label: "New Staff",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "mint" as const,
+                  onClick: () => navigate("/employees/new"),
+                },
+              ]
+            : []),
+          {
+            id: "toggle-filter",
+            label: activeFiltersCount > 0 ? `Filters (${activeFiltersCount})` : "Filter",
+            icon: <Filter className="h-3.5 w-3.5" />,
+            variant: "sage",
+            onClick: () => setIsFilterOpen((v) => !v),
+          },
+          {
+            id: "toggle-view",
+            label: view === "table" ? "Tile View" : "List View",
+            icon: view === "table" ? <Grid2X2 className="h-3.5 w-3.5" /> : <List className="h-3.5 w-3.5" />,
+            variant: "neutral",
+            onClick: () => setView((v) => (v === "table" ? "grid" : "table")),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

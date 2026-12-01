@@ -20,6 +20,16 @@ import {
   RefreshCw,
   X,
   Check,
+  LogIn,
+  LogOut,
+  RotateCcw,
+  ShieldCheck,
+  Wallet,
+  CalendarPlus,
+  Cake,
+  Globe,
+  Sparkles,
+  CalendarDays,
 } from "lucide-react";
 import {
   AreaChart,
@@ -32,8 +42,23 @@ import { cn } from "../lib/utils";
 import { useNavigate } from "react-router-dom";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { useAuth } from "../context/AuthContext";
-import { filterByRoleScope } from "../lib/roleScope";
+import { useGlobalModals } from "../context/GlobalModalsContext";
+import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import {
+  AttendanceRecord,
+  LeaveActivityItem,
+  initialAttendance,
+  initialLeaves,
+} from "../lib/db";
+import { LeaveReviewModal } from "../components/leave/LeaveReviewModal";
+import { AttendanceCorrectionModal } from "../components/attendance/AttendanceCorrectionModal";
+import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
+import {
+  ScheduleEventItem,
+  getCompanyUpcomingMilestones,
+  sortUpcomingScheduleEvents,
+} from "../lib/scheduleMilestones";
 
 // Days of week for Heatmap
 const heatmapDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -110,8 +135,64 @@ const getTeamPerfData = (timeframe: string) => {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, canAccessNav, canView, canManage, canApprove } = useAuth();
+  const { openApplyLeave, openFixPunch, openAddTask } = useGlobalModals();
+  const roleId = user?.roleId ?? "hr_manager";
+  const selfIdentity = ROLE_IDENTITY[roleId];
+  const selfId = selfIdentity.employeeId || "EMP-0234";
+  const selfName = selfIdentity.employeeName;
 
-  const [toastText, setToastText] = React.useState<string | null>(null);
+  const [toastState, setToastState] = React.useState<{
+    message: string;
+    onUndo?: () => void;
+  } | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
+  const showToast = React.useCallback((message: string, onUndo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToastState({ message, onUndo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastState(null);
+      toastTimerRef.current = null;
+    }, onUndo ? 6000 : 3500);
+  }, []);
+  React.useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Self-service live clock-in state & modals (for roles with attendance/leave access)
+  const punchStorageKey = `db_live_punch_${selfId}`;
+  const [livePunch, setLivePunch] = React.useState<{
+    isClockedIn: boolean;
+    clockInTime: string | null;
+    clockOutTime: string | null;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem(punchStorageKey);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return { isClockedIn: false, clockInTime: null, clockOutTime: null };
+  });
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem(punchStorageKey);
+      if (raw) {
+        setLivePunch(JSON.parse(raw));
+      } else {
+        setLivePunch({ isClockedIn: false, clockInTime: null, clockOutTime: null });
+      }
+    } catch {
+      setLivePunch({ isClockedIn: false, clockInTime: null, clockOutTime: null });
+    }
+  }, [punchStorageKey]);
+
+  const [selectedLeaveReview, setSelectedLeaveReview] = React.useState<LeaveActivityItem | null>(null);
+  const [isLeaveReviewOpen, setIsLeaveReviewOpen] = React.useState(false);
+  const [selectedTeamFixRecord, setSelectedTeamFixRecord] = React.useState<AttendanceRecord | null>(null);
+  const [isTeamFixOpen, setIsTeamFixOpen] = React.useState(false);
 
   // Active Popovers for '...' buttons
   const [activeMenu, setActiveMenu] = React.useState<string | null>(null);
@@ -126,12 +207,12 @@ export default function DashboardPage() {
   const [empAttendanceTimeframe, setEmpAttendanceTimeframe] = React.useState("This Month");
   const [showEmpAttendanceMenu, setShowEmpAttendanceMenu] = React.useState(false);
 
-  // Calendar & Schedule Month & Day Selection
-  const [calendarYear, setCalendarYear] = React.useState(2026);
-  const [calendarMonth, setCalendarMonth] = React.useState(9); // 0 = Jan, 9 = Oct
+  // Calendar & Schedule Month & Day Selection (synced to June 2035 portal timeline)
+  const [calendarYear, setCalendarYear] = React.useState(2035);
+  const [calendarMonth, setCalendarMonth] = React.useState(5); // 0 = Jan, 5 = June
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState(8);
-  const [showDayPickerMenu, setShowDayPickerMenu] = React.useState(false);
+  const [selectedDay, setSelectedDay] = React.useState(20);
+  const [scheduleTab, setScheduleTab] = React.useState<"schedule" | "upcoming">("schedule");
 
   const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -208,8 +289,8 @@ export default function DashboardPage() {
   // Load real data from DB
   const loadDashboardData = React.useCallback(() => {
     const emps = getCollection<any[]>("db_employees", []);
-    const atts = getCollection<any[]>("db_attendance", []);
-    const leaves = getCollection<any[]>("db_leaves", []);
+    const atts = getCollection<any[]>("db_attendance", initialAttendance);
+    const leaves = getCollection<any[]>("db_leaves", initialLeaves);
     const schedulesFromDb = getCollection<any[]>("db_schedules", []);
     const tasksFromDb = getCollection<any[]>("db_tasks", []);
     const activitiesFromDb = getCollection<any[]>("db_activities", []);
@@ -238,7 +319,7 @@ export default function DashboardPage() {
 
   // Derived Real Statistics
   const employeesCount = employeesList.length;
-  
+
   const onTimeOrLateCount = attendance.filter(
     (a) => a.status === "On-Time" || a.status === "Late"
   ).length;
@@ -248,6 +329,239 @@ export default function DashboardPage() {
 
   const pendingLeavesCount = leavesList.filter((l) => l.status === "Pending").length;
   const applicantsCount = applicantsList.length;
+
+  // Self-service & review queues
+  const isOwnRecord = React.useCallback(
+    (rec: { id?: string; name?: string }) =>
+      rec.id === selfId ||
+      (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
+    [selfId, selfName]
+  );
+
+  const myOwnAttendance = React.useMemo(
+    () => attendanceRaw.filter((a) => isOwnRecord(a)),
+    [attendanceRaw, isOwnRecord]
+  );
+
+  const myPendingLeaves = React.useMemo(
+    () => leavesRaw.filter((l) => l.status === "Pending" && isOwnRecord(l)),
+    [leavesRaw, isOwnRecord]
+  );
+
+  const myPendingFixes = React.useMemo(
+    () => attendanceRaw.filter((a) => a.forwardedStatus === "Pending" && isOwnRecord(a)),
+    [attendanceRaw, isOwnRecord]
+  );
+
+  const teamPendingLeaves = React.useMemo(
+    () =>
+      canApprove("leave")
+        ? leavesList.filter((l) => l.status === "Pending" && !isOwnRecord(l))
+        : [],
+    [canApprove, leavesList, isOwnRecord]
+  );
+
+  const teamPendingFixes = React.useMemo(
+    () =>
+      canApprove("attendance")
+        ? attendance.filter((a) => a.forwardedStatus === "Pending" && !isOwnRecord(a))
+        : [],
+    [canApprove, attendance, isOwnRecord]
+  );
+
+  const totalPendingApprovalsCount = teamPendingLeaves.length + teamPendingFixes.length;
+
+  const handleTogglePunch = React.useCallback(() => {
+    const nowTime = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const todayStr = "20 Jun 2035";
+    const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+
+    if (!livePunch.isClockedIn) {
+      const nextPunch = {
+        isClockedIn: true,
+        clockInTime: nowTime,
+        clockOutTime: null,
+      };
+      setLivePunch(nextPunch);
+      localStorage.setItem(punchStorageKey, JSON.stringify(nextPunch));
+
+      const existingIdx = fullAtt.findIndex(
+        (r) => isOwnRecord(r) && r.date === todayStr
+      );
+      let updatedAtt: AttendanceRecord[];
+      if (existingIdx >= 0) {
+        updatedAtt = fullAtt.map((r, idx) =>
+          idx === existingIdx ? { ...r, in: nowTime, status: "On-Time" } : r
+        );
+      } else {
+        const selfEmp = employeesRaw.find((e) => isOwnRecord(e));
+        const newRec: AttendanceRecord = {
+          id: selfId,
+          name: selfName,
+          role: selfEmp?.role || user?.roleLabel || "Team Member",
+          subRole: selfEmp?.dept || selfIdentity.deptHint || "Operations",
+          dept: selfEmp?.dept || selfIdentity.deptHint || "Operations",
+          date: todayStr,
+          model: selfEmp?.model || "Hybrid",
+          in: nowTime,
+          out: "—",
+          duration: "Active shift",
+          overtime: "—",
+          status: "On-Time",
+          avatar:
+            selfEmp?.avatar ||
+            user?.avatar ||
+            "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
+          correctionRequestsThisMonth: 0,
+          comment: "",
+          forwardedTo: "",
+          forwardedStatus: "None",
+          hrApprovalStatus: "None",
+        };
+        updatedAtt = [newRec, ...fullAtt];
+      }
+      saveCollection("db_attendance", updatedAtt);
+      setAttendance(updatedAtt);
+      showToast(`Clocked in at ${nowTime}`);
+    } else {
+      const nextPunch = {
+        isClockedIn: false,
+        clockInTime: livePunch.clockInTime,
+        clockOutTime: nowTime,
+      };
+      setLivePunch(nextPunch);
+      localStorage.setItem(punchStorageKey, JSON.stringify(nextPunch));
+
+      const updatedAtt = fullAtt.map((r) =>
+        isOwnRecord(r) && r.date === todayStr
+          ? { ...r, out: nowTime, duration: "8h 05m" }
+          : r
+      );
+      saveCollection("db_attendance", updatedAtt);
+      setAttendance(updatedAtt);
+      showToast(`Clocked out at ${nowTime}`);
+    }
+  }, [
+    livePunch,
+    punchStorageKey,
+    isOwnRecord,
+    employeesRaw,
+    selfId,
+    selfName,
+    user?.roleLabel,
+    user?.avatar,
+    selfIdentity.deptHint,
+    showToast,
+  ]);
+
+  const handleWithdrawOwnLeave = React.useCallback(
+    (target: LeaveActivityItem) => {
+      const matches = (item: LeaveActivityItem) =>
+        item.id === target.id &&
+        item.submit === target.submit &&
+        item.period === target.period &&
+        item.type === target.type;
+      const fullList = getCollection<LeaveActivityItem[]>("db_leaves", initialLeaves);
+      const nextList = fullList.map((item) =>
+        matches(item)
+          ? {
+              ...item,
+              status: "Cancelled" as const,
+              adminComment: "Withdrawn by employee prior to final approval.",
+            }
+          : item
+      );
+      saveCollection("db_leaves", nextList);
+      setLeavesList(nextList);
+      showToast(`Leave request (${target.period}) withdrawn`, () => {
+        const latest = getCollection<LeaveActivityItem[]>("db_leaves", initialLeaves);
+        const restored = latest.map((item) =>
+          matches(item)
+            ? { ...item, status: "Pending" as const, adminComment: undefined }
+            : item
+        );
+        saveCollection("db_leaves", restored);
+        setLeavesList(restored);
+        showToast(`Restored pending ${target.type} request`);
+      });
+    },
+    [showToast]
+  );
+
+  const handleWithdrawOwnFix = React.useCallback(
+    (rec: AttendanceRecord) => {
+      const snapshot = { ...rec };
+      const cleared: AttendanceRecord = {
+        ...rec,
+        forwardedStatus: "None",
+        hrApprovalStatus: "Approved",
+        requestedIn: undefined,
+        requestedOut: undefined,
+        requestedBreakOut: undefined,
+        requestedBreakIn: undefined,
+        reasonCategory: undefined,
+        comment: "",
+        forwardedTo: "",
+      };
+      const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+      const nextList = fullAtt.map((r) =>
+        r.id === rec.id && r.date === rec.date ? cleared : r
+      );
+      saveCollection("db_attendance", nextList);
+      setAttendance(nextList);
+      showToast(`Punch fix for ${rec.date} withdrawn`, () => {
+        const latest = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+        const restored = latest.map((r) =>
+          r.id === snapshot.id && r.date === snapshot.date ? snapshot : r
+        );
+        saveCollection("db_attendance", restored);
+        setAttendance(restored);
+        showToast(`Restored punch fix for ${snapshot.date}`);
+      });
+    },
+    [showToast]
+  );
+
+  const handleOpenSelfLeaveModal = React.useCallback(() => {
+    openApplyLeave({
+      lockedEmployeeId: selfId,
+      selfServiceMode: true,
+      onLeaveAdded: (newRec) => {
+        showToast(`${newRec.type} request submitted for approval.`);
+      },
+    });
+  }, [openApplyLeave, selfId, showToast]);
+
+  const handleOpenSelfPunchFix = React.useCallback(
+    (targetRecord?: AttendanceRecord | null) => {
+      const rec = targetRecord !== undefined ? targetRecord : (myOwnAttendance[0] ?? null);
+      openFixPunch({
+        record: rec,
+        onUpdateRecord: (updatedRecord) => {
+          showToast(
+            updatedRecord.correctionRequestsThisMonth && updatedRecord.correctionRequestsThisMonth > 1
+              ? "Punch correction request updated!"
+              : `Punch / attendance request for ${updatedRecord.date} submitted!`
+          );
+        },
+        onWithdraw: handleWithdrawOwnFix,
+      });
+    },
+    [myOwnAttendance, openFixPunch, handleWithdrawOwnFix, showToast]
+  );
+
+  const handleOpenAddTaskModal = React.useCallback(() => {
+    openAddTask({
+      storageKey: "db_tasks",
+      titleLabel: "Add Task",
+      onTaskAdded: (task) => {
+        showToast(`Task added to ${task.category}`);
+      },
+    });
+  }, [openAddTask, showToast]);
 
   // Calculate Employment Status Breakdown from Real Employee DB
   const fullTimeCount = employeesList.filter((e) => e.type === "Full-Time" || !e.type).length;
@@ -283,10 +597,10 @@ export default function DashboardPage() {
     ]);
 
     saveCollection("db_schedules", [
-      { day: 21, time: "09:00 AM", title: "Interview – Product Designer Candidate", category: "Talent Acquisition", location: "Meeting Room C", users: ["https://i.pravatar.cc/150?u=1", "https://i.pravatar.cc/150?u=2"], extra: "+3" },
-      { day: 21, time: "01:00 PM", title: "Mid-Year Performance Review – Design Dept", category: "Employee Development", location: "Notion Review Sheet", users: ["https://i.pravatar.cc/150?u=4", "https://i.pravatar.cc/150?u=5"], extra: "+21" },
-      { day: 21, time: "03:00 PM", title: "Quarterly Policy Review Meeting", category: "Workplace Engagement", location: "Conference Room 1A", users: ["https://i.pravatar.cc/150?u=7", "https://i.pravatar.cc/150?u=8"], extra: "+2" },
-      { day: 20, time: "10:00 AM", title: "Engineering Sync", category: "Employee Development", location: "Zoom", users: ["https://i.pravatar.cc/150?u=9"], extra: "" },
+      { id: "sched-1", day: 21, month: 5, kind: "meeting", time: "09:00 AM", title: "Interview – Product Designer Candidate", category: "Talent Acquisition", location: "Meeting Room C", users: ["https://i.pravatar.cc/150?u=1", "https://i.pravatar.cc/150?u=2"], extra: "+3" },
+      { id: "sched-2", day: 21, month: 5, kind: "meeting", time: "01:00 PM", title: "Mid-Year Performance Review – Design Dept", category: "Employee Development", location: "Notion Review Sheet", users: ["https://i.pravatar.cc/150?u=4", "https://i.pravatar.cc/150?u=5"], extra: "+21" },
+      { id: "sched-3", day: 21, month: 5, kind: "meeting", time: "03:00 PM", title: "Quarterly Policy Review Meeting", category: "Workplace Engagement", location: "Conference Room 1A", users: ["https://i.pravatar.cc/150?u=7", "https://i.pravatar.cc/150?u=8"], extra: "+2" },
+      { id: "sched-4", day: 20, month: 5, kind: "meeting", time: "10:00 AM", title: "Engineering Sync", category: "Employee Development", location: "Zoom", users: ["https://i.pravatar.cc/150?u=9"], extra: "" },
     ]);
 
     saveCollection("db_tasks", [
@@ -302,12 +616,41 @@ export default function DashboardPage() {
     ]);
 
     saveCollection("db_satisfaction", satisfactionSub);
-    saveCollection("db_leaves", [{ id: "LV-1", name: "Lina Armand", status: "Pending" }]);
+    saveCollection("db_leaves", [
+      {
+        id: "LV-1",
+        name: "Lina Armand",
+        role: "Lab Analyst",
+        dept: "R&D",
+        type: "Annual Leave",
+        submit: "18 Jun 2035",
+        period: "23 Jun – 25 Jun 2035",
+        duration: "3 Days",
+        reason: "Scheduled family travel and annual personal break. Lab samples handed off to R&D shift lead.",
+        status: "Pending",
+        avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
+        remainingQuota: 14,
+        totalQuota: 20,
+        sickLeavesRemaining: 8,
+        casualLeavesRemaining: 5,
+        annualLeavesRemaining: 14,
+        otherLeavesRemaining: 4,
+        startDate: "2035-06-23",
+        endDate: "2035-06-25",
+        forwardedTo: "Sara Kim",
+        forwardedStatus: "Approved",
+        supervisorName: "Sara Kim",
+        supervisorRole: "Team Lead",
+        supervisorStatus: "Approved",
+        supervisorComment: "Lab shift handoff confirmed with backup analyst.",
+        comment: "Verified annual leave quota.",
+        paidType: "Paid",
+      },
+    ]);
     saveCollection("db_applicants", [{ id: "APP-1", name: "Candidate A" }]);
 
     window.dispatchEvent(new Event("db_updated"));
-    setToastText("Seeded sample database records!");
-    setTimeout(() => setToastText(null), 3000);
+    showToast("Seeded sample database records!");
   };
 
   const handleClearData = () => {
@@ -321,8 +664,7 @@ export default function DashboardPage() {
     saveCollection("db_applicants", []);
 
     window.dispatchEvent(new Event("db_updated"));
-    setToastText("Cleared database. Showing empty states.");
-    setTimeout(() => setToastText(null), 3000);
+    showToast("Cleared database. Showing empty states.");
   };
 
   const handleToggleTask = (index: number) => {
@@ -337,24 +679,26 @@ export default function DashboardPage() {
     const updated = [
       ...schedulesList,
       {
+        id: `sched-${Date.now()}`,
         time: newEventTime,
         title: newEventTitle,
         category: newEventCategory,
         location: newEventLocation,
         type: "meeting",
+        kind: "meeting",
         users: [
           "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
         ],
         extra: "+1",
         day: selectedDay,
+        month: calendarMonth,
       },
     ];
     setSchedulesList(updated);
     saveCollection("db_schedules", updated);
     setNewEventTitle("");
     setShowAddEvent(false);
-    setToastText(`Scheduled event for ${selectedDay} June!`);
-    setTimeout(() => setToastText(null), 3000);
+    showToast(`Scheduled event for ${selectedDay} ${MONTH_NAMES[calendarMonth]}!`);
   };
 
   // Pagination for Employee Attendance
@@ -364,54 +708,149 @@ export default function DashboardPage() {
     attendancePage * pageSize
   );
 
-  // Schedules for the selected date
-  const selectedDaySchedules = schedulesList.filter((s) => Number(s.day) === Number(selectedDay));
+  // Combined team/company schedules + birthdays, public holidays & international days
+  const companyMilestones = React.useMemo(
+    () => getCompanyUpcomingMilestones(selfName),
+    [selfName]
+  );
+
+  const allCalendarEvents = React.useMemo<ScheduleEventItem[]>(() => {
+    const normalizedDb = schedulesList.map((s, i) => ({
+      id: s.id || `db-sched-${i}`,
+      day: Number(s.day) || 1,
+      month: s.month !== undefined ? Number(s.month) : 5,
+      time: s.time || "All Day",
+      title: s.title || "Scheduled Event",
+      category: s.category || "Team Schedule",
+      location: s.location || s.subtitle || "Office / Remote",
+      users: Array.isArray(s.users) ? s.users : [],
+      extra: s.extra,
+      kind: (s.kind as ScheduleEventItem["kind"]) || "meeting",
+    }));
+    return [...normalizedDb, ...companyMilestones];
+  }, [schedulesList, companyMilestones]);
+
+  // Schedules for the selected month & date
+  const selectedDaySchedules = React.useMemo(
+    () =>
+      allCalendarEvents.filter(
+        (s) => Number(s.day) === Number(selectedDay) && Number(s.month ?? 5) === calendarMonth
+      ),
+    [allCalendarEvents, selectedDay, calendarMonth]
+  );
+
+  // Chronological upcoming events starting from current portal date (June 19 onwards)
+  const upcomingEvents = React.useMemo(
+    () => sortUpcomingScheduleEvents(allCalendarEvents),
+    [allCalendarEvents]
+  );
 
   return (
     <AppLayout title="Dashboard" breadcrumbs={[]}>
       <div className="space-y-5">
-        {/* Greeting Header & Global DB Admin Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {/* Greeting Header & Role-Appropriate Quick Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <p className="text-[14px] text-[#63716E]">
+            <p className="text-[13px] sm:text-[14px] text-[#63716E]">
               Hello {user?.name?.split(" ")[0] ?? "there"}!
             </p>
-            <h1 className="text-[20px] font-bold text-[#203430] tracking-tight">
-              Good Morning
-            </h1>
-            <p className="text-[12px] text-slate-500 font-medium mt-0.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[19px] sm:text-[20px] font-bold text-[#203430] tracking-tight">
+                Good Morning
+              </h1>
+              {canView("attendance") && livePunch.isClockedIn && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10.5px] font-semibold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3] animate-pulse" />
+                  In {livePunch.clockInTime}
+                </span>
+              )}
+            </div>
+            <p className="text-[11.5px] sm:text-[12px] text-slate-500 font-medium mt-0.5">
               Viewing as <span className="text-[#0E4D41] font-bold">{user?.roleLabel}</span>
             </p>
           </div>
-          {canManage("roles") && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleSeedData}
-                className="text-[11px] font-semibold bg-[#E4F2D3] text-[#0E4D41] hover:bg-[#d8ebc3] px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors"
-              >
-                Seed Sample Data
-              </button>
-              <button
-                onClick={handleClearData}
-                className="text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors"
-              >
-                Clear DB
-              </button>
-            </div>
-          )}
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Self-service quick controls on sm+ (mobile uses slim anchored bottom bar) */}
+            {(canView("attendance") || canView("leave")) && (
+              <div className="hidden sm:flex items-center gap-2">
+                {canView("attendance") && (
+                  <button
+                    type="button"
+                    onClick={handleTogglePunch}
+                    className={cn(
+                      "h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors shadow-2xs whitespace-nowrap",
+                      livePunch.isClockedIn
+                        ? "bg-[#35BFA3] hover:bg-[#28A38B] text-white"
+                        : "bg-[#0E4D41] hover:bg-[#175f51] text-white"
+                    )}
+                  >
+                    {livePunch.isClockedIn ? (
+                      <>
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Punch Out</span>
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="h-3.5 w-3.5" />
+                        <span>Punch In</span>
+                      </>
+                    )}
+                  </button>
+                )}
+                {canView("leave") && (
+                  <button
+                    type="button"
+                    onClick={handleOpenSelfLeaveModal}
+                    className="h-9 px-3.5 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Apply Leave</span>
+                  </button>
+                )}
+                {canView("attendance") && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSelfPunchFix()}
+                    className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F7F7] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                    <span>Fix Punch</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {canManage("roles") && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleSeedData}
+                  className="text-[11px] font-semibold bg-[#E4F2D3] text-[#0E4D41] hover:bg-[#d8ebc3] px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Seed Sample Data
+                </button>
+                <button
+                  onClick={handleClearData}
+                  className="text-[11px] font-semibold bg-white border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7] px-3 py-1.5 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Clear DB
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <RoleScopeBanner module={canView("employees") ? "employees" : canView("attendance") ? "attendance" : "profile"} />
 
         {/* Top Summary Row - KPI Cards filtered by role */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           {[
             canView("employees") && {
               id: "employees",
               label: "Total Employees",
               val: employeesCount.toString(),
               unit: employeesCount === 1 ? "Employee" : "Employees",
-              sub: employeesCount > 0 ? "You're part of a growing team!" : "No active employees registered.",
+              sub: employeesCount > 0 ? "Growing active roster" : "No active employees registered.",
               actions: [
                 ...(canManage("employees")
                   ? [{ label: "Register New Hire", act: () => navigate("/employees/new") }]
@@ -423,7 +862,7 @@ export default function DashboardPage() {
               id: "attendance",
               label: "Attendance",
               val: attendance.length > 0 ? `${overallAttendanceVal}%` : "0%",
-              unit: attendance.length > 0 ? "Present – Reconciled logs" : "No attendance logs",
+              unit: attendance.length > 0 ? "Present" : "No logs",
               sub: attendance.length > 0 ? "Attendance logs reconciled" : "No attendance records available.",
               actions: [
                 { label: "Launch Attendance Workspace", act: () => navigate("/attendance") },
@@ -436,13 +875,13 @@ export default function DashboardPage() {
               unit: canApprove("leave")
                 ? pendingLeavesCount === 1
                   ? "Pending Review"
-                  : "Pending Requests"
-                : "Your leave status",
+                  : "Pending"
+                : "Pending",
               sub: canApprove("leave")
                 ? pendingLeavesCount > 0
                   ? `${pendingLeavesCount} request(s) awaiting approval`
                   : "No pending leave requests."
-                : "Showing your leave records only.",
+                : "Self-service leave status",
               actions: [
                 {
                   label: canApprove("leave") ? "Manage Leave Approvals" : "My Leave",
@@ -460,19 +899,52 @@ export default function DashboardPage() {
                 { label: "Launch Recruiting Pipeline", act: () => navigate("/recruitment") },
               ],
             },
+            canManage("payroll") && {
+              id: "payroll",
+              label: "Payroll Cycle",
+              val: "June '35",
+              unit: "Cycle Active",
+              sub: "Review & disburse monthly payroll",
+              actions: [
+                { label: "Open Payroll Ledger", act: () => navigate("/payroll") },
+                { label: "Manage Pay Structures", act: () => navigate("/payroll/pay-structures") },
+              ],
+            },
+            canManage("roles") && {
+              id: "roles",
+              label: "Roles & Access",
+              val: "12",
+              unit: "Role Profiles",
+              sub: "Privacy & access rules active",
+              actions: [
+                { label: "Roles & Teams", act: () => navigate("/settings/roles") },
+                { label: "Company Info", act: () => navigate("/settings/organization") },
+              ],
+            },
+            canManage("roles") && {
+              id: "security",
+              label: "System Security",
+              val: "99.9%",
+              unit: "Healthy",
+              sub: "Audit & privacy policies active",
+              actions: [
+                { label: "Security & Privacy", act: () => navigate("/settings/security") },
+                { label: "Billing & Plan", act: () => navigate("/settings/billing") },
+              ],
+            },
           ]
             .filter(Boolean)
             .map((stat: any) => (
             <Card
               key={stat.label}
-              className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[144px]"
+              className="p-3 sm:p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between min-h-[104px] h-auto sm:h-[144px]"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[14px] text-[#63716E]">
+              <div className="space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[12px] sm:text-[14px] text-[#63716E] truncate">
                     {stat.label}
                   </span>
-                  <div className="relative inline-block text-left">
+                  <div className="relative inline-block text-left shrink-0">
                     <button
                       type="button"
                       onClick={() =>
@@ -489,7 +961,7 @@ export default function DashboardPage() {
                           onClick={() => setActiveMenu(null)}
                         />
                         <div className="absolute right-0 top-7 z-[200] w-52 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1.5 text-left animate-in fade-in duration-100">
-                          {stat.actions.map((act, i) => (
+                          {stat.actions.map((act: { label: string; act: () => void }, i: number) => (
                             <button
                               key={i}
                               type="button"
@@ -507,8 +979,8 @@ export default function DashboardPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[28px] font-bold text-[#203430] leading-none">
+                <div className="flex items-baseline gap-1.5 sm:gap-2">
+                  <span className="text-[19px] sm:text-[28px] font-bold text-[#203430] leading-none">
                     {stat.val}
                   </span>
                   <span className="text-[10px] text-[#63716E] truncate">
@@ -516,8 +988,8 @@ export default function DashboardPage() {
                   </span>
                 </div>
               </div>
-              <div className="bg-[#E4F2D3] p-2.5 rounded-[10px]">
-                <p className="text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
+              <div className="bg-[#E4F2D3] px-2 py-1.5 sm:p-2.5 rounded-[10px] mt-2">
+                <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
                   {stat.sub}
                 </p>
               </div>
@@ -529,10 +1001,10 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left + Middle Column Group (8/12 cols ~758px) */}
           <div className="lg:col-span-8 flex flex-col gap-5">
-            {/* Top Sub-row: 746px height */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 h-auto md:h-[746px]">
-              {/* Calendar & Schedules Combined Card - 746px height */}
-              <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[746px]">
+            {/* Top Sub-row: 746px height on desktop */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 h-auto lg:h-[746px]">
+              {/* Calendar & Schedules Combined Card */}
+              <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[746px]">
                 {/* Top Section: Month Calendar View */}
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -638,8 +1110,16 @@ export default function DashboardPage() {
                       </span>
                     ))}
                     {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
-                      // Fix Bug 2: ONLY highlight dates if there are ACTUAL schedule events on that date!
-                      const hasEvent = schedulesList.some((s) => Number(s.day) === day);
+                      const dayEvents = allCalendarEvents.filter(
+                        (s) => Number(s.day) === day && Number(s.month ?? 5) === calendarMonth
+                      );
+                      const hasEvent = dayEvents.length > 0;
+                      const isSpecialDay = dayEvents.some(
+                        (e) =>
+                          e.kind === "birthday" ||
+                          e.kind === "holiday" ||
+                          e.kind === "international"
+                      );
                       const isSelected = day === selectedDay;
 
                       return (
@@ -650,7 +1130,7 @@ export default function DashboardPage() {
                         >
                           <div
                             className={cn(
-                              "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all",
+                              "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all tabular-nums relative",
                               isSelected
                                 ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#0E4D41]/20"
                                 : hasEvent
@@ -659,6 +1139,9 @@ export default function DashboardPage() {
                             )}
                           >
                             {day}
+                            {isSpecialDay && !isSelected && (
+                              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#F8C947] border border-white" />
+                            )}
                           </div>
                         </div>
                       );
@@ -669,17 +1152,44 @@ export default function DashboardPage() {
                 {/* Single Card Separator Line */}
                 <div className="border-t border-[#F7F7F7] my-2" />
 
-                {/* Bottom Section: Schedules List */}
-                <div className="space-y-3 flex-1 flex flex-col justify-start">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[16px] font-semibold text-[#203430]">
-                      Schedules
-                    </h3>
+                {/* Bottom Section: Toggleable Schedules | Upcoming Events, Birthdays & Holidays */}
+                <div className="space-y-3 flex-1 flex flex-col justify-start overflow-y-auto pr-0.5">
+                  <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
+                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setScheduleTab("schedule")}
+                        className={cn(
+                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          scheduleTab === "schedule"
+                            ? "bg-[#35BFA3] text-white shadow-sm"
+                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                        )}
+                      >
+                        Schedules
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScheduleTab("upcoming")}
+                        className={cn(
+                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          scheduleTab === "upcoming"
+                            ? "bg-[#35BFA3] text-white shadow-sm"
+                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                        )}
+                      >
+                        Upcoming ({upcomingEvents.length})
+                      </button>
+                    </div>
+
                     <div className="flex items-center gap-1.5 relative">
                       <button
                         type="button"
-                        onClick={() => setShowAddEvent(!showAddEvent)}
-                        className="text-[10px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2 py-1 rounded-[8px] cursor-pointer transition-colors border-none"
+                        onClick={() => {
+                          setScheduleTab("schedule");
+                          setShowAddEvent(!showAddEvent);
+                        }}
+                        className="text-[10px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2 py-1 rounded-[8px] cursor-pointer transition-colors border-none whitespace-nowrap"
                       >
                         + Add Event
                       </button>
@@ -694,15 +1204,16 @@ export default function DashboardPage() {
                           setCalendarYear(y);
                           setCalendarMonth(m);
                           setSelectedDay(d);
+                          setScheduleTab("schedule");
                         }}
                       />
                     </div>
                   </div>
 
-                  {showAddEvent && (
+                  {showAddEvent && scheduleTab === "schedule" && (
                     <form
                       onSubmit={handleAddScheduleEvent}
-                      className="bg-[#F7F7F7] p-2.5 rounded-xl border border-[#E5E6E6] space-y-2 text-left animate-in slide-in-from-top-2 duration-150"
+                      className="bg-[#F7F7F7] p-2.5 rounded-xl border border-[#E5E6E6] space-y-2 text-left shrink-0"
                     >
                       <input
                         type="text"
@@ -742,13 +1253,13 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setShowAddEvent(false)}
-                            className="text-[10px] font-bold px-2 py-1 rounded hover:bg-slate-200"
+                            className="text-[10px] font-bold px-2 py-1 rounded hover:bg-slate-200 cursor-pointer border-none bg-transparent"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
-                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28A38B] cursor-pointer"
+                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28A38B] cursor-pointer border-none"
                           >
                             Save
                           </button>
@@ -757,68 +1268,128 @@ export default function DashboardPage() {
                     </form>
                   )}
 
-                  {/* Fix Bug 3: Empty State positioned directly at top under header */}
-                  <div className="space-y-2.5 mt-2">
-                    {selectedDaySchedules.length === 0 ? (
-                      <div className="py-6 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F7F7]/50">
-                        <p className="text-[12px] font-bold text-[#63716E]">
-                          No Schedules for {selectedDay} {MONTH_NAMES[calendarMonth]}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setShowAddEvent(true)}
-                          className="text-[11px] text-[#35BFA3] font-bold hover:underline cursor-pointer border-none bg-transparent"
-                        >
-                          + Add New Schedule
-                        </button>
-                      </div>
-                    ) : (
-                      selectedDaySchedules.map((s, idx) => (
-                        <div key={idx} className="bg-[#F7F7F7] p-3 rounded-[10px] space-y-1.5">
-                          <div>
-                            <p className="text-[11px] font-medium text-[#35BFA3]">
-                              {s.category}
-                            </p>
+                  {scheduleTab === "schedule" ? (
+                    <div className="space-y-2.5 mt-1">
+                      {selectedDaySchedules.length === 0 ? (
+                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F7F7]/50">
+                          <p className="text-[12px] font-bold text-[#63716E]">
+                            No Schedules for {selectedDay} {MONTH_NAMES[calendarMonth]}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddEvent(true)}
+                            className="text-[11px] text-[#35BFA3] font-bold hover:underline cursor-pointer border-none bg-transparent"
+                          >
+                            + Add New Schedule
+                          </button>
+                        </div>
+                      ) : (
+                        selectedDaySchedules.map((s, idx) => (
+                          <div key={s.id || idx} className="bg-[#F7F7F7] p-3 rounded-[10px] space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[10px] font-semibold text-[#35BFA3] flex items-center gap-1">
+                                {s.kind === "birthday" ? (
+                                  <Cake className="h-3 w-3 text-amber-500" />
+                                ) : s.kind === "holiday" ? (
+                                  <Sparkles className="h-3 w-3 text-[#0E4D41]" />
+                                ) : s.kind === "international" ? (
+                                  <Globe className="h-3 w-3 text-[#35BFA3]" />
+                                ) : (
+                                  <CalendarDays className="h-3 w-3 text-[#35BFA3]" />
+                                )}
+                                <span>{s.category}</span>
+                              </p>
+                              <span className="text-[11px] text-[#63716E] tabular-nums">{s.time}</span>
+                            </div>
                             <h4 className="text-[13px] font-semibold text-[#203430] leading-snug">
                               {s.title}
                             </h4>
-                          </div>
-                          <div className="flex items-center justify-between pt-0.5">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center justify-between pt-0.5">
                               <span className="bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-medium px-2 py-0.5 rounded-[6px]">
                                 {s.location}
                               </span>
-                              <span className="text-[11px] text-[#63716E]">
-                                {s.time}
-                              </span>
-                            </div>
-                            <div className="flex -space-x-1.5 items-center">
-                              {s.users?.map((u: string, i: number) => (
-                                <img
-                                  key={i}
-                                  src={u}
-                                  className="h-5 w-5 rounded-full border border-white shrink-0 object-cover"
-                                  alt="Avatar"
-                                />
-                              ))}
-                              {s.extra && (
-                                <div className="h-5 w-5 rounded-full bg-[#0E4D41] text-white border border-white flex items-center justify-center text-[8px] font-normal shrink-0">
-                                  {s.extra}
+                              {s.users.length > 0 && (
+                                <div className="flex -space-x-1.5 items-center">
+                                  {s.users.map((u, i) => (
+                                    <img
+                                      key={i}
+                                      src={u}
+                                      className="h-5 w-5 rounded-full border border-white shrink-0 object-cover"
+                                      alt="Participant"
+                                    />
+                                  ))}
+                                  {s.extra && (
+                                    <div className="h-5 w-5 rounded-full bg-[#0E4D41] text-white border border-white flex items-center justify-center text-[8px] font-normal shrink-0">
+                                      {s.extra}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
                           </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                        ))
+                      )}
+                    </div>
+                  ) : (
+                    /* Upcoming Birthdays, Public Holidays, International Days & Team Schedules Tab */
+                    <div className="space-y-1.5 mt-1">
+                      {upcomingEvents.map((ev, idx) => (
+                        <button
+                          key={ev.id || idx}
+                          type="button"
+                          onClick={() => {
+                            setCalendarMonth(ev.month);
+                            setSelectedDay(ev.day);
+                            setScheduleTab("schedule");
+                          }}
+                          className="w-full text-left bg-[#F7F7F7]/80 hover:bg-[#E4F2D3]/45 px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 transition-colors border-none cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className={cn(
+                                "h-6 w-6 rounded-lg flex items-center justify-center shrink-0",
+                                ev.kind === "birthday"
+                                  ? "bg-amber-100 text-amber-700"
+                                  : ev.kind === "holiday"
+                                    ? "bg-[#0E4D41] text-white"
+                                    : ev.kind === "international"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : "bg-white text-[#35BFA3] border border-[#E5E6E6]"
+                              )}
+                            >
+                              {ev.kind === "birthday" ? (
+                                <Cake className="h-3.5 w-3.5" />
+                              ) : ev.kind === "holiday" ? (
+                                <Sparkles className="h-3.5 w-3.5" />
+                              ) : ev.kind === "international" ? (
+                                <Globe className="h-3.5 w-3.5" />
+                              ) : (
+                                <CalendarDays className="h-3.5 w-3.5" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-[#203430] truncate">
+                                {ev.title}
+                              </p>
+                              <p className="text-[10px] text-[#63716E] truncate">
+                                {ev.category} · {ev.location}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-[#0E4D41] bg-white px-2 py-0.5 rounded-[6px] border border-[#E5E6E6] shrink-0 tabular-nums">
+                            {ev.day} {MONTH_NAMES[ev.month].slice(0, 3)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </Card>
 
-              {/* Attendance Report + Employee Satisfaction Stack - 746px total height */}
-              <div className="flex flex-col gap-5 h-[746px]">
-                {/* Attendance Report Heatmap Card - 300px height */}
-                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[300px]">
+              {/* Attendance Report + Employee Satisfaction Stack */}
+              <div className="flex flex-col gap-5 h-auto lg:h-[746px]">
+                {/* Attendance Report Heatmap Card */}
+                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[300px]">
                   <div className="flex items-center justify-between mb-1">
                     <h3 className="text-[16px] font-semibold text-[#203430]">
                       Attendance Report
@@ -826,7 +1397,7 @@ export default function DashboardPage() {
                     <TeamHubDatePicker
                       mode="hybrid"
                       label={attendanceTimeframe}
-                      presets={["This Month", "Last Month", "This Week"]}
+                      presets={["This Week", "This Month", "Last Month"]}
                       onPresetSelect={(p) => setAttendanceTimeframe(p)}
                       onChange={({ label: l }) => setAttendanceTimeframe(l)}
                       icon={false}
@@ -902,8 +1473,8 @@ export default function DashboardPage() {
                   )}
                 </Card>
 
-                {/* Employee Satisfaction Card - 426px height */}
-                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[426px]">
+                {/* Employee Satisfaction Card */}
+                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[426px]">
                   <div className="flex items-center justify-between">
                     <h3 className="text-[16px] font-semibold text-[#203430]">
                       Employee Satisfaction
@@ -936,9 +1507,8 @@ export default function DashboardPage() {
                             </button>
                             <button
                               onClick={() => {
-                                setToastText("Launched Survey Form!");
+                                showToast("Launched Survey Form!");
                                 setActiveMenu(null);
-                                setTimeout(() => setToastText(null), 3000);
                               }}
                               className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
                             >
@@ -1099,8 +1669,8 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Bottom Sub-row: Employee Attendance Table Card - 448px height */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[448px]">
+            {/* Bottom Sub-row: Employee Attendance Table Card */}
+            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[448px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430]">
                   Employee Attendance
@@ -1111,7 +1681,7 @@ export default function DashboardPage() {
                   <TeamHubDatePicker
                     mode="hybrid"
                     label={empAttendanceTimeframe}
-                    presets={["This Month", "Last Month", "This Week", "All Time"]}
+                    presets={["This Week", "This Month", "Last Month", "All Time"]}
                     onPresetSelect={(p) => setEmpAttendanceTimeframe(p)}
                     onChange={({ label: l }) => setEmpAttendanceTimeframe(l)}
                     icon={false}
@@ -1155,51 +1725,91 @@ export default function DashboardPage() {
               </div>
 
               {/* Numbers Summary Row with Dividers */}
-              <div className="flex items-center gap-6 py-1 border-b border-[#E5E6E6] pb-3">
-                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
-                  <span className="text-[28px] font-bold text-[#203430]">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-6 py-2 border-b border-[#E5E6E6] pb-3">
+                <div className="flex items-center gap-2 sm:pr-6 sm:border-r sm:border-[#E5E6E6]">
+                  <span className="text-[22px] sm:text-[28px] font-bold text-[#203430]">
                     {attendance.filter((a) => a.status === "On-Time").length}
                   </span>
                   <span className="text-[11px] text-[#63716E]">On-Time</span>
                 </div>
-                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
-                  <span className="text-[28px] font-bold text-[#203430]">
+                <div className="flex items-center gap-2 sm:pr-6 sm:border-r sm:border-[#E5E6E6]">
+                  <span className="text-[22px] sm:text-[28px] font-bold text-[#203430]">
                     {attendance.filter((a) => a.status === "Late").length}
                   </span>
                   <span className="text-[11px] text-[#63716E]">Late</span>
                 </div>
-                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
-                  <span className="text-[28px] font-bold text-[#203430]">
+                <div className="flex items-center gap-2 sm:pr-6 sm:border-r sm:border-[#E5E6E6]">
+                  <span className="text-[22px] sm:text-[28px] font-bold text-[#203430]">
                     {attendance.filter((a) => a.status === "On Leave").length}
                   </span>
                   <span className="text-[11px] text-[#63716E]">On Leave</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[28px] font-bold text-[#203430]">
+                  <span className="text-[22px] sm:text-[28px] font-bold text-[#203430]">
                     {attendance.filter((a) => a.status === "Absent").length}
                   </span>
                   <span className="text-[11px] text-[#63716E]">Absent</span>
                 </div>
               </div>
 
-              {/* Fix Bug 7: Real / Empty state for Employee Attendance */}
+              {/* Real / Empty state for Employee Attendance */}
               {attendance.length === 0 ? (
-                <div className="py-12 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-2 bg-[#F7F7F7]/30 my-auto">
+                <div className="py-10 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-2 bg-[#F7F7F7]/30 my-auto">
                   <AlertCircle className="h-8 w-8 text-[#A4ACAB]" />
                   <p className="text-[12px] font-bold text-[#203430]">
                     No attendance records available for this period
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleSeedData}
-                    className="text-[10px] bg-[#35BFA3] text-white font-bold px-3 py-1.5 rounded-[6px] hover:bg-[#28A38B] cursor-pointer border-none mt-1"
-                  >
-                    Seed Attendance Records
-                  </button>
+                  {canManage("roles") && (
+                    <button
+                      type="button"
+                      onClick={handleSeedData}
+                      className="text-[10px] bg-[#35BFA3] text-white font-bold px-3 py-1.5 rounded-[6px] hover:bg-[#28A38B] cursor-pointer border-none mt-1"
+                    >
+                      Seed Attendance Records
+                    </button>
+                  )}
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto flex-1">
+                  {/* Mobile Stacked List */}
+                  <div className="sm:hidden divide-y divide-[#EBECEB] my-1">
+                    {currentAttendanceRows.map((a, i) => (
+                      <div key={`mob-att-${a.id}-${i}`} className="py-2.5 flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={a.avatar}
+                            className="h-8 w-8 rounded-full object-cover shrink-0"
+                            alt={a.name}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-semibold text-[#203430] truncate">
+                              {a.name}
+                            </p>
+                            <p className="text-[11px] text-[#63716E] truncate">
+                              {a.date} · {a.in} – {a.out}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 whitespace-nowrap",
+                            a.status === "On-Time"
+                              ? "bg-[#35BFA3] text-white"
+                              : a.status === "Late"
+                                ? "bg-[#E4F2D3] text-[#203430]"
+                                : a.status === "On Leave"
+                                  ? "bg-[#E5E6E6] text-[#203430]"
+                                  : "bg-[#0E4D41] text-white"
+                          )}
+                        >
+                          {a.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden sm:block overflow-x-auto flex-1">
                     <table className="w-full text-left">
                       <thead className="bg-[#F7F7F7] rounded-[8px]">
                         <tr className="text-[10px] text-[#63716E] font-normal">
@@ -1246,7 +1856,7 @@ export default function DashboardPage() {
                             <td className="px-3 py-1">
                               <div>
                                 <p className="text-[11px] font-medium text-[#203430]">
-                                  {a.job}
+                                  {a.job || a.role}
                                 </p>
                                 <p className="text-[10px] text-[#757575]">
                                   {a.dept}
@@ -1339,10 +1949,10 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          {/* Right Column Group (4/12 cols ~369px) - 1214px total height */}
+          {/* Right Column Group */}
           <div className="lg:col-span-4 flex flex-col gap-5 h-auto lg:h-[1214px]">
-            {/* Team Performance Card - 300px height */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[300px]">
+            {/* Team Performance Card */}
+            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[300px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430]">
                   Team Performance
@@ -1444,8 +2054,8 @@ export default function DashboardPage() {
               )}
             </Card>
 
-            {/* Employment Status Card - 283px height */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[283px]">
+            {/* Employment Status Card */}
+            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[283px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430]">
                   Employment Status
@@ -1546,102 +2156,278 @@ export default function DashboardPage() {
               </div>
             </Card>
 
-            {/* Tasks Card - 308px height */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[308px]">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-semibold text-[#203430]">
-                  Tasks
-                </h3>
+            {/* Tasks Card (includes Pending Requests & Actions + Checklist Tasks) */}
+            <Card
+              id="tasks-card-section"
+              className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col gap-3 h-auto max-h-[420px] lg:max-h-none lg:h-[308px]"
+            >
+              {(() => {
+                const showPendingQueue = canView("leave") || canView("attendance");
+                const pendingQueueCount = showPendingQueue
+                  ? myPendingLeaves.length +
+                    myPendingFixes.length +
+                    teamPendingLeaves.length +
+                    teamPendingFixes.length
+                  : 0;
+                const incompleteTasksCount = tasks.filter((t) => !t.completed).length;
+                const totalActionCount = pendingQueueCount + incompleteTasksCount;
 
-                {/* Menu ... button for Tasks */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setActiveMenu(activeMenu === "tasksMenu" ? null : "tasksMenu")}
-                    className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                  >
-                    <MoreHorizontal className="h-5 w-5 text-[#363B3F]" />
-                  </button>
-                  {activeMenu === "tasksMenu" && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[199]"
-                        onClick={() => setActiveMenu(null)}
-                      />
-                      <div className="absolute right-0 top-7 z-[200] w-48 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left animate-in fade-in duration-100">
-                        <button
-                          onClick={() => {
-                            setTasks([]);
-                            saveCollection("db_tasks", []);
-                            setActiveMenu(null);
-                            setToastText("Cleared all tasks!");
-                            setTimeout(() => setToastText(null), 3000);
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-red-600 hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Clear Tasks List
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {tasks.length === 0 ? (
-                <div className="py-8 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1 bg-[#F7F7F7]/30 my-auto">
-                  <CheckCircle2 className="h-7 w-7 text-[#35BFA3]" />
-                  <p className="text-[12px] font-bold text-[#203430]">
-                    You're all caught up!
-                  </p>
-                  <p className="text-[10px] text-[#63716E]">
-                    No outstanding tasks found.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3 divide-y divide-[#E5E6E6] flex-1 flex flex-col justify-around">
-                  {tasks.map((task, i) => (
-                    <div key={i} className="flex gap-3 items-start pt-2.5 first:pt-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTask(i)}
-                        className="mt-0.5 flex-shrink-0 cursor-pointer border-none bg-transparent p-0"
-                      >
-                        {task.completed ? (
-                          <div className="h-4 w-4 rounded-[4px] bg-[#35BFA3] text-white flex items-center justify-center text-[10px]">
-                            ✓
-                          </div>
-                        ) : (
-                          <div className="h-4 w-4 rounded-[4px] border border-[#E5E6E6] bg-[#F7F7F7]" />
+                return (
+                  <>
+                    <div className="flex items-center justify-between shrink-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-[16px] font-semibold text-[#203430]">
+                          Tasks
+                        </h3>
+                        {totalActionCount > 0 && (
+                          <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold tabular-nums">
+                            {totalActionCount}
+                          </span>
                         )}
-                      </button>
-                      <div className="space-y-1.5 flex-grow">
-                        <p
-                          className={cn(
-                            "text-[12px] leading-snug",
-                            task.completed
-                              ? "text-[#63716E] line-through"
-                              : "text-[#203430] font-normal"
-                          )}
+                      </div>
+
+                      {/* Add Task + Menu ... button for Tasks */}
+                      <div className="relative flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={handleOpenAddTaskModal}
+                          className="inline-flex items-center gap-1 text-[11px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2.5 py-1 rounded-[8px] cursor-pointer border-none transition-colors whitespace-nowrap"
                         >
-                          {task.title}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <span className="bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-medium px-2 py-0.5 rounded-[6px]">
-                            {task.category}
-                          </span>
-                          <span className="bg-[#F7F7F7] text-[#63716E] text-[11px] font-medium px-2 py-0.5 rounded-[6px]">
-                            {task.date}
-                          </span>
-                        </div>
+                          <Plus className="h-3 w-3" />
+                          <span>Add Task</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveMenu(activeMenu === "tasksMenu" ? null : "tasksMenu")}
+                          className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
+                        >
+                          <MoreHorizontal className="h-5 w-5 text-[#363B3F]" />
+                        </button>
+                        {activeMenu === "tasksMenu" && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-[199]"
+                              onClick={() => setActiveMenu(null)}
+                            />
+                            <div className="absolute right-0 top-7 z-[200] w-48 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left animate-in fade-in duration-100">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveMenu(null);
+                                  handleOpenAddTaskModal();
+                                }}
+                                className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
+                              >
+                                Add New Task...
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const prevTasks = [...tasks];
+                                  setTasks([]);
+                                  saveCollection("db_tasks", []);
+                                  setActiveMenu(null);
+                                  showToast("Cleared all tasks!", () => {
+                                    setTasks(prevTasks);
+                                    saveCollection("db_tasks", prevTasks);
+                                    showToast("Restored tasks list.");
+                                  });
+                                }}
+                                className="w-full text-left px-4 py-2 text-[11px] text-[#63716E] hover:text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
+                              >
+                                Clear Tasks List
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+
+                    {pendingQueueCount === 0 && tasks.length === 0 ? (
+                      <div className="py-6 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-2 bg-[#F7F7F7]/30 my-auto">
+                        <CheckCircle2 className="h-7 w-7 text-[#35BFA3]" />
+                        <div>
+                          <p className="text-[12px] font-bold text-[#203430]">
+                            You're all caught up!
+                          </p>
+                          <p className="text-[10px] text-[#63716E]">
+                            No outstanding tasks or pending requests found.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleOpenAddTaskModal}
+                          className="text-[11px] font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#d8ebc3] px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors"
+                        >
+                          + Add Task
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+                        {showPendingQueue &&
+                          teamPendingLeaves.map((lv, idx) => (
+                            <div
+                              key={`task-team-lv-${lv.id}-${lv.submit}-${idx}`}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12px] font-semibold text-[#203430] truncate">
+                                  {lv.name} · {lv.type}
+                                </p>
+                                <p className="text-[10.5px] text-[#63716E] truncate">
+                                  {lv.period} ({lv.duration}) · Pending Approval
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLeaveReview(lv);
+                                  setIsLeaveReviewOpen(true);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
+                              >
+                                Review
+                              </button>
+                            </div>
+                          ))}
+
+                        {showPendingQueue &&
+                          teamPendingFixes.map((fx, idx) => (
+                            <div
+                              key={`task-team-fx-${fx.id}-${fx.date}-${idx}`}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12px] font-semibold text-[#203430] truncate">
+                                  {fx.name} · Punch Fix
+                                </p>
+                                <p className="text-[10.5px] text-[#63716E] truncate">
+                                  {fx.date} · Forwarded for approval
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTeamFixRecord(fx);
+                                  setIsTeamFixOpen(true);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
+                              >
+                                Review
+                              </button>
+                            </div>
+                          ))}
+
+                        {showPendingQueue &&
+                          myPendingLeaves.map((lv, idx) => (
+                            <div
+                              key={`task-my-lv-${lv.id}-${lv.submit}-${idx}`}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBECEB]"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12px] font-semibold text-[#203430] truncate">
+                                  My {lv.type} · {lv.period}
+                                </p>
+                                <p className="text-[10.5px] text-[#63716E] truncate">
+                                  Pending approval · {lv.duration}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleWithdrawOwnLeave(lv)}
+                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                              >
+                                Withdraw
+                              </button>
+                            </div>
+                          ))}
+
+                        {showPendingQueue &&
+                          myPendingFixes.map((fx, idx) => (
+                            <div
+                              key={`task-my-fx-${fx.id}-${fx.date}-${idx}`}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBECEB]"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12px] font-semibold text-[#203430] truncate">
+                                  My Punch Fix · {fx.date}
+                                </p>
+                                <p className="text-[10.5px] text-[#63716E] truncate">
+                                  {fx.requestedIn || fx.in} – {fx.requestedOut || fx.out} · Pending
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenSelfPunchFix(fx)}
+                                  className="px-2 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleWithdrawOwnFix(fx)}
+                                  className="px-2 py-1 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                  Withdraw
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+
+                        {tasks.map((task, i) => (
+                          <div
+                            key={`checklist-${i}`}
+                            className="flex gap-3 items-start pt-2 first:pt-0 border-t border-[#EBECEB] first:border-t-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTask(i)}
+                              className="mt-0.5 flex-shrink-0 cursor-pointer border-none bg-transparent p-0"
+                            >
+                              {task.completed ? (
+                                <div className="h-4 w-4 rounded-[4px] bg-[#35BFA3] text-white flex items-center justify-center text-[10px]">
+                                  ✓
+                                </div>
+                              ) : (
+                                <div className="h-4 w-4 rounded-[4px] border border-[#E5E6E6] bg-[#F7F7F7]" />
+                              )}
+                            </button>
+                            <div className="space-y-1 flex-grow min-w-0">
+                              <p
+                                className={cn(
+                                  "text-[12px] leading-snug",
+                                  task.completed
+                                    ? "text-[#63716E] line-through"
+                                    : "text-[#203430] font-normal"
+                                )}
+                              >
+                                {task.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="bg-[#E4F2D3] text-[#0E4D41] text-[10.5px] font-medium px-2 py-0.5 rounded-[6px]">
+                                  {task.category}
+                                </span>
+                                <span className="bg-[#F7F7F7] text-[#63716E] text-[10.5px] font-medium px-2 py-0.5 rounded-[6px]">
+                                  {task.date}
+                                </span>
+                                {task.priority === "High" && (
+                                  <span className="bg-amber-50 text-amber-800 text-[10.5px] font-semibold px-2 py-0.5 rounded-[6px]">
+                                    High Priority
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </Card>
 
-            {/* Recent Activities Card - 263px height */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-[263px]">
+            {/* Recent Activities Card */}
+            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[263px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430]">
                   Recent Activities
@@ -1665,13 +2451,17 @@ export default function DashboardPage() {
                       <div className="absolute right-0 top-7 z-[200] w-48 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left animate-in fade-in duration-100">
                         <button
                           onClick={() => {
+                            const prevActivities = [...activities];
                             setActivities([]);
                             saveCollection("db_activities", []);
                             setActiveMenu(null);
-                            setToastText("Cleared activity log!");
-                            setTimeout(() => setToastText(null), 3000);
+                            showToast("Cleared activity log!", () => {
+                              setActivities(prevActivities);
+                              saveCollection("db_activities", prevActivities);
+                              showToast("Restored activity log.");
+                            });
                           }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-red-600 hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
+                          className="w-full text-left px-4 py-2 text-[11px] text-[#63716E] hover:text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
                         >
                           Clear Activity Log
                         </button>
@@ -1737,15 +2527,228 @@ export default function DashboardPage() {
         </div>
       </footer>
 
-      {/* Dynamic Toast */}
-      {toastText && (
-        <div className="fixed bottom-6 right-6 z-[2000] bg-[#203430] text-white px-5 py-3.5 rounded-[12px] shadow-2xl flex items-center gap-3 border border-white/10 animate-[slideUp_0.3s_ease-out]">
-          <div className="h-6 w-6 bg-[#35BFA3] rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0">
-            ✓
+      {/* Dynamic Toast with Optional Undo */}
+      {toastState && (
+        <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 left-4 sm:left-auto z-[2000] bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-[12px] shadow-2xl flex items-center justify-between gap-3 border border-white/10 animate-[slideUp_0.3s_ease-out]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-5 w-5 bg-[#35BFA3] rounded-full flex items-center justify-center text-white font-bold text-[10px] shrink-0">
+              ✓
+            </div>
+            <p className="text-[12px] font-bold leading-tight truncate">{toastState.message}</p>
           </div>
-          <p className="text-[12px] font-bold leading-tight">{toastText}</p>
+          {toastState.onUndo && (
+            <button
+              type="button"
+              onClick={() => {
+                const fn = toastState.onUndo;
+                setToastState(null);
+                if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+                fn?.();
+              }}
+              className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 flex items-center gap-1 transition-colors"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Undo</span>
+            </button>
+          )}
         </div>
       )}
+
+      {/* Approval Review Modals (Apply Leave, Fix Punch, and Add Task are rendered globally) */}
+      <LeaveReviewModal
+        isOpen={isLeaveReviewOpen}
+        onClose={() => setIsLeaveReviewOpen(false)}
+        record={selectedLeaveReview}
+        onApprove={(updated) => showToast(`Approved leave for ${updated.name}`)}
+        onReject={(updated) => showToast(`Rejected leave for ${updated.name}`)}
+        onWithdraw={handleWithdrawOwnLeave}
+      />
+
+      <AttendanceCorrectionModal
+        isOpen={isTeamFixOpen}
+        onClose={() => setIsTeamFixOpen(false)}
+        record={selectedTeamFixRecord}
+        onApproveBySupervisor={(recordId, remark) => {
+          const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+          const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+          const next = fullAtt.map((r) =>
+            r.id === recordId && (!selectedTeamFixRecord?.date || r.date === selectedTeamFixRecord.date)
+              ? { ...r, forwardedStatus: "Approved", supervisorRemark: remark, supervisorReviewedAt: ts }
+              : r
+          );
+          saveCollection("db_attendance", next);
+          setAttendance(next);
+          setSelectedTeamFixRecord((prev) => (prev ? { ...prev, forwardedStatus: "Approved", supervisorRemark: remark } : null));
+          showToast("Supervisor approval recorded.");
+        }}
+        onRejectBySupervisor={(recordId, remark) => {
+          const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+          const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+          const next = fullAtt.map((r) =>
+            r.id === recordId && (!selectedTeamFixRecord?.date || r.date === selectedTeamFixRecord.date)
+              ? { ...r, forwardedStatus: "Rejected", supervisorRemark: remark, supervisorReviewedAt: ts }
+              : r
+          );
+          saveCollection("db_attendance", next);
+          setAttendance(next);
+          setSelectedTeamFixRecord((prev) => (prev ? { ...prev, forwardedStatus: "Rejected", supervisorRemark: remark } : null));
+          showToast("Supervisor rejection recorded.");
+        }}
+        onFinalApproveByAdmin={(recordId, adminRemark) => {
+          const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+          const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+          const next = fullAtt.map((r) =>
+            r.id === recordId && (!selectedTeamFixRecord?.date || r.date === selectedTeamFixRecord.date)
+              ? {
+                  ...r,
+                  hrApprovalStatus: "Approved",
+                  status: "On-Time",
+                  in: r.requestedIn || (r.status === "Late" ? "09:00 AM" : r.in),
+                  out: r.requestedOut || r.out,
+                  adminRemark: adminRemark || r.adminRemark,
+                  hrReviewedAt: ts,
+                }
+              : r
+          );
+          saveCollection("db_attendance", next);
+          setAttendance(next);
+          setSelectedTeamFixRecord((prev) => (prev ? { ...prev, hrApprovalStatus: "Approved", status: "On-Time" } : null));
+          showToast("Final HR approval granted!");
+        }}
+        onFinalRejectByAdmin={(recordId, adminRemark) => {
+          const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+          const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+          const next = fullAtt.map((r) =>
+            r.id === recordId && (!selectedTeamFixRecord?.date || r.date === selectedTeamFixRecord.date)
+              ? { ...r, hrApprovalStatus: "Rejected", adminRemark: adminRemark || r.adminRemark, hrReviewedAt: ts }
+              : r
+          );
+          saveCollection("db_attendance", next);
+          setAttendance(next);
+          setSelectedTeamFixRecord((prev) => (prev ? { ...prev, hrApprovalStatus: "Rejected" } : null));
+          showToast("Correction rejected.");
+        }}
+      />
+
+      {/* Role-aware Slim Mobile Bottom Action Bar */}
+      <MobileQuickActionBar
+        actions={(() => {
+          if (canManage("roles")) {
+            // System Admin — strictly no punch/leave/payroll access
+            const adminActions: MobileQuickAction[] = [
+              {
+                id: "roles",
+                label: "Roles",
+                icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                onClick: () => navigate("/settings/roles"),
+                variant: "forest",
+              },
+              {
+                id: "org",
+                label: "Org Setup",
+                icon: <Users className="h-3.5 w-3.5" />,
+                onClick: () => navigate("/settings/organization"),
+                variant: "sage",
+              },
+              {
+                id: "security",
+                label: "Security",
+                icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+                onClick: () => navigate("/settings/security"),
+                variant: "neutral",
+              },
+            ];
+            return adminActions;
+          }
+
+          if (roleId === "team_lead") {
+            const leadActions: MobileQuickAction[] = [
+              {
+                id: "punch",
+                label: livePunch.isClockedIn ? "Punch Out" : "Punch In",
+                icon: livePunch.isClockedIn ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />,
+                onClick: handleTogglePunch,
+                variant: "mint",
+              },
+              {
+                id: "leave",
+                label: "Apply Leave",
+                icon: <CalendarPlus className="h-3.5 w-3.5" />,
+                onClick: handleOpenSelfLeaveModal,
+                variant: "sage",
+              },
+              {
+                id: "approvals",
+                label: "Approvals",
+                icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+                badge: totalPendingApprovalsCount,
+                onClick: () => {
+                  if (totalPendingApprovalsCount > 0) {
+                    document.getElementById("tasks-card-section")?.scrollIntoView({ behavior: "smooth" });
+                  } else {
+                    navigate("/leave");
+                  }
+                },
+                variant: "forest",
+              },
+            ];
+            return leadActions;
+          }
+
+          if (roleId === "finance_manager") {
+            const finActions: MobileQuickAction[] = [
+              {
+                id: "payroll",
+                label: "Payroll",
+                icon: <Wallet className="h-3.5 w-3.5" />,
+                onClick: () => navigate("/payroll"),
+                variant: "forest",
+              },
+              {
+                id: "leave",
+                label: "Apply Leave",
+                icon: <CalendarPlus className="h-3.5 w-3.5" />,
+                onClick: handleOpenSelfLeaveModal,
+                variant: "sage",
+              },
+              {
+                id: "fix",
+                label: "Fix Punch",
+                icon: <Clock className="h-3.5 w-3.5" />,
+                onClick: () => handleOpenSelfPunchFix(),
+                variant: "neutral",
+              },
+            ];
+            return finActions;
+          }
+
+          // Senior & HR Manager
+          const defaultActions: MobileQuickAction[] = [
+            {
+              id: "punch",
+              label: livePunch.isClockedIn ? "Punch Out" : "Punch In",
+              icon: livePunch.isClockedIn ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />,
+              onClick: handleTogglePunch,
+              variant: "mint",
+            },
+            {
+              id: "leave",
+              label: "Apply Leave",
+              icon: <CalendarPlus className="h-3.5 w-3.5" />,
+              onClick: handleOpenSelfLeaveModal,
+              variant: "sage",
+            },
+            {
+              id: "fix",
+              label: "Fix Punch",
+              icon: <Clock className="h-3.5 w-3.5" />,
+              onClick: () => handleOpenSelfPunchFix(),
+              variant: "neutral",
+            },
+          ];
+          return defaultActions;
+        })()}
+      />
     </AppLayout>
   );
 }

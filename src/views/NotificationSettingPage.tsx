@@ -152,12 +152,12 @@ export default function NotificationSettingPage() {
         { label: "Notifications" }
       ]}
     >
-      <div className="mx-auto w-full max-w-5xl space-y-8 pb-32 font-sans relative">
+      <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-8 pb-24 sm:pb-32 font-sans relative">
         
         {/* Floating Success Toast slides down */}
-        <div className={`fixed top-8 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-800 text-white rounded-full px-6 py-3.5 flex items-center gap-3 shadow-2xl z-[100] transition-transform duration-500 ease-in-out ${showToast ? "translate-y-0" : "-translate-y-[200%]"}`}>
-          <CheckCircle2 className="h-5 w-5 text-teal-450 text-teal-400 shrink-0" />
-          <p className="text-sm font-semibold tracking-wide">Settings updated successfully</p>
+        <div className={`fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] border border-[#0E4D41] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-[100] transition-transform duration-500 ease-in-out ${showToast ? "translate-y-0" : "-translate-y-[200%]"}`}>
+          <CheckCircle2 className="h-5 w-5 text-[#35BFA3] shrink-0" />
+          <p className="text-xs sm:text-sm font-semibold tracking-wide">Settings updated successfully</p>
         </div>
 
         {/* Title Area */}
@@ -168,7 +168,7 @@ export default function NotificationSettingPage() {
         </div>
 
         {/* Info Banner containing corporate directives on security */}
-        <div className="bg-[#d4e7d8]/30 border border-[#b8cbbd] rounded-2xl p-5 flex items-start gap-4 shadow-3xs">
+        <div className="bg-[#d4e7d8]/30 border border-[#b8cbbd] rounded-2xl p-4 sm:p-5 flex items-start gap-3 sm:gap-4 shadow-3xs">
           <Info className="h-5 w-5 text-brand shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h4 className="text-sm font-bold text-[#0f1f16]">Critical Alerts</h4>
@@ -179,13 +179,13 @@ export default function NotificationSettingPage() {
         </div>
 
         {/* Bento/Grid Layout split */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-start">
           
           {/* LEFT SIDE FREQUENCY SELECTION COLUMN (col-span-4 equivalent) */}
-          <div className="md:col-span-4 space-y-6">
+          <div className="md:col-span-4 space-y-5 sm:space-y-6">
             
             {/* Frequency Selector Box */}
-            <div className="bg-white border border-slate-100 p-6 rounded-2xl shadow-sm flex flex-col gap-6">
+            <div className="bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col gap-4 sm:gap-6">
               <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-2 border-b border-slate-50 pb-3">
                 <Clock className="h-4 w-4 text-brand" />
                 <span>Frequency</span>
@@ -286,7 +286,7 @@ export default function NotificationSettingPage() {
             
             {/* Email Notifications Segment */}
             <section className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden flex flex-col">
-              <div className="bg-slate-50/50 px-6 py-4.5 border-b border-slate-100 flex items-center gap-3">
+              <div className="bg-slate-50/50 px-4 sm:px-6 py-3.5 sm:py-4.5 border-b border-slate-100 flex items-center gap-3">
                 <div className="w-9 h-9 bg-teal-50 text-brand rounded-xl flex items-center justify-center shrink-0">
                   <Mail className="h-4.5 w-4.5" />
                 </div>
@@ -298,7 +298,7 @@ export default function NotificationSettingPage() {
 
               <div className="divide-y divide-slate-100">
                 {/* Payroll toggles */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${emailPayroll ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${emailPayroll ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">Payroll Updates</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Receive alerts for payslip generation and tax filings.</span>
@@ -315,7 +315,7 @@ export default function NotificationSettingPage() {
                 </div>
 
                 {/* Leave Request Toggle */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${emailLeave ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${emailLeave ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">Leave Request Status</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Status changes for your time-off applications.</span>
@@ -332,7 +332,7 @@ export default function NotificationSettingPage() {
                 </div>
 
                 {/* New Documents */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${emailDocuments ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${emailDocuments ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">New Documents</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Alerts when HR uploads contracts or policies for review.</span>
@@ -349,7 +349,7 @@ export default function NotificationSettingPage() {
                 </div>
 
                 {/* System Announcements */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${emailAnnouncements ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${emailAnnouncements ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">System Announcements</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Maintenance schedules and new feature releases.</span>
@@ -369,7 +369,7 @@ export default function NotificationSettingPage() {
 
             {/* Push Notifications Segment */}
             <section className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden flex flex-col">
-              <div className="bg-slate-50/50 px-6 py-4.5 border-b border-slate-100 flex items-center gap-3">
+              <div className="bg-slate-50/50 px-4 sm:px-6 py-3.5 sm:py-4.5 border-b border-slate-100 flex items-center gap-3">
                 <div className="w-9 h-9 bg-teal-50 text-brand rounded-xl flex items-center justify-center shrink-0">
                   <BellRing className="h-4.5 w-4.5" />
                 </div>
@@ -381,7 +381,7 @@ export default function NotificationSettingPage() {
 
               <div className="divide-y divide-slate-100">
                 {/* Attendance Reminders */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${pushAttendance ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${pushAttendance ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">Attendance Reminders</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Reminders for clock-in and clock-out daily.</span>
@@ -398,7 +398,7 @@ export default function NotificationSettingPage() {
                 </div>
 
                 {/* Team Messages */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${pushMessages ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${pushMessages ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">Team Messages</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Direct messages and mentions from team members.</span>
@@ -415,7 +415,7 @@ export default function NotificationSettingPage() {
                 </div>
 
                 {/* Task Deadlines */}
-                <div className={`p-6 flex items-center justify-between gap-4 transition-colors ${pushDeadlines ? "bg-[#d4e7d8]/5" : ""}`}>
+                <div className={`p-4 sm:p-6 flex items-center justify-between gap-4 transition-colors ${pushDeadlines ? "bg-[#d4e7d8]/5" : ""}`}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-slate-800">Task Deadlines</span>
                     <span className="text-[11px] text-slate-400 font-semibold leading-normal">Approaching due dates for assigned activities.</span>
@@ -438,11 +438,11 @@ export default function NotificationSettingPage() {
         </div>
 
         {/* Floating Footer Action panel */}
-        <footer className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/95 backdrop-blur-md border-t border-slate-100 p-4.5 flex justify-end gap-3.5 z-40 shadow-xl">
+        <footer className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/95 backdrop-blur-md border-t border-slate-100 px-4 sm:px-6 py-3 sm:py-4 flex justify-end gap-2.5 sm:gap-3.5 z-40 shadow-xl">
           <button 
             type="button"
             onClick={handleDiscard}
-            className="px-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-650 hover:text-slate-900 transition-colors font-bold text-xs select-none cursor-pointer"
+            className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors font-bold text-xs select-none cursor-pointer"
           >
             Discard
           </button>
@@ -452,7 +452,7 @@ export default function NotificationSettingPage() {
             id="saveBtn"
             onClick={handleSaveChanges}
             disabled={isSaving}
-            className="px-8 py-2.5 rounded-xl bg-brand hover:bg-brand-dark hover:opacity-90 text-white transition-all text-xs font-bold shadow-md shadow-brand/10 select-none flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="flex-1 sm:flex-none px-4 sm:px-8 py-2.5 rounded-xl bg-brand hover:bg-brand-dark hover:opacity-90 text-white transition-all text-xs font-bold shadow-md shadow-brand/10 select-none flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isSaving ? (
               <>

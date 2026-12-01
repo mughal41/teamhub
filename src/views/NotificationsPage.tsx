@@ -24,6 +24,9 @@ import {
   ChevronDown
 } from "lucide-react"
 import { motion, AnimatePresence } from "motion/react"
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
+import { saveCollection } from "../lib/db"
+import { useAuth } from "../context/AuthContext"
 
 /*
 NotificationItem JSON Data Format Requirement:
@@ -135,10 +138,11 @@ export default function NotificationsPage() {
     return []; // Satisfy empty state by default
   });
 
-  // Automatically save state updates and broadcast reload events
-  React.useEffect(() => {
-    localStorage.setItem("db_notifications", JSON.stringify(notifications));
-  }, [notifications]);
+  // Save updates on demand via handlers; also keep localStorage synced without infinite loops
+  const persistNotifications = React.useCallback((next: NotificationItem[]) => {
+    setNotifications(next)
+    saveCollection("db_notifications", next)
+  }, [])
 
   // Synchronize state values from other tabs or actions
   React.useEffect(() => {
@@ -160,6 +164,9 @@ export default function NotificationsPage() {
 
   // Selected notifications for bulk actions
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+
+  const { user } = useAuth()
+  const isSystemAdmin = user?.roleId === "system_admin"
 
   // Category selection filter ('all', 'payroll', 'requests', 'system')
   const [activeCategory, setActiveCategory] = useState<"all" | "payroll" | "requests" | "system">("all")
@@ -183,8 +190,15 @@ export default function NotificationsPage() {
     }, 3000)
   }
 
-  // Filter logic based on Category tabs + Search Query
-  const filteredNotifications = notifications.filter(item => {
+  // Filter logic based on role scope + Category tabs + Search Query
+  const roleScopedNotifications = React.useMemo(() => {
+    if (!isSystemAdmin) return notifications
+    return notifications.filter(
+      (item) => item.category === "system" || item.category === "billing"
+    )
+  }, [notifications, isSystemAdmin])
+
+  const filteredNotifications = roleScopedNotifications.filter(item => {
     const matchesCategory = activeCategory === "all" || item.category === activeCategory
     const matchesQuery = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          item.description.toLowerCase().includes(searchQuery.toLowerCase())
@@ -211,25 +225,25 @@ export default function NotificationsPage() {
 
   // Action methods
   const handleMarkAllAsRead = () => {
-    setNotifications(prev => prev.map(item => ({ ...item, unread: false })))
+    persistNotifications(notifications.map(item => ({ ...item, unread: false })))
     showToast("All notifications successfully marked as read")
   }
 
   const handleSingleMarkAsRead = (id: string) => {
-    setNotifications(prev => prev.map(item => item.id === id ? { ...item, unread: false } : item))
+    persistNotifications(notifications.map(item => item.id === id ? { ...item, unread: false } : item))
     showToast("Notification marked as read")
   }
 
   const handleBulkArchive = () => {
     if (selectedIds.length === 0) return
-    setNotifications(prev => prev.filter(item => !selectedIds.includes(item.id)))
+    persistNotifications(notifications.filter(item => !selectedIds.includes(item.id)))
     setSelectedIds([])
     showToast("Selected items archived successfully")
   }
 
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return
-    setNotifications(prev => prev.filter(item => !selectedIds.includes(item.id)))
+    persistNotifications(notifications.filter(item => !selectedIds.includes(item.id)))
     setSelectedIds([])
     showToast("Selected items deleted permanently")
   }
@@ -271,16 +285,16 @@ export default function NotificationsPage() {
         </AnimatePresence>
 
         {/* Outer Layout Grid */}
-        <div className="flex flex-col xl:flex-row gap-8 items-start">
+        <div className="flex flex-col xl:flex-row gap-5 sm:gap-8 items-start">
           
-          {/* LEFT COLUMN: Notification List & Advanced Filters (col-span-8 equivalent) */}
-          <section className="flex-1 w-full space-y-6">
+          {/* LEFT COLUMN: Notification List & Advanced Filters */}
+          <section className="flex-1 w-full space-y-4 sm:space-y-6">
             
             {/* Header Area */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white border border-slate-100 p-6 rounded-2xl shadow-3xs">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-3xs">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                  <Bell className="h-5.5 w-5.5 text-[#006b5f]" />
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                  <Bell className="h-5 w-5 sm:h-5.5 sm:w-5.5 text-[#006b5f]" />
                   Alert Feeds
                 </h2>
                 <p className="text-xs text-slate-500 font-medium mt-1">
@@ -291,49 +305,53 @@ export default function NotificationsPage() {
               <button 
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="w-full sm:w-auto px-5 py-2.5 bg-[#006b5f] text-white hover:bg-[#005047] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-97"
+                className="w-full sm:w-auto px-4 sm:px-5 py-2.5 bg-[#006b5f] text-white hover:bg-[#005047] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-97"
               >
-                <CheckCheck className="h-4.5 w-4.5" />
+                <CheckCheck className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                 <span>Mark all as read</span>
               </button>
             </div>
 
             {/* Advanced Filters Bar */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-3xs flex flex-col md:flex-row items-center gap-4">
+            <div className="bg-white rounded-2xl border border-slate-100 p-3 sm:p-4 shadow-3xs flex flex-col md:flex-row items-stretch md:items-center gap-3 sm:gap-4">
               
               {/* Category tabs */}
-              <div className="flex p-1 bg-slate-50 border border-slate-100 rounded-xl w-full md:w-auto shrink-0 space-x-1">
+              <div className="flex p-1 bg-slate-50 border border-slate-100 rounded-xl w-full md:w-auto shrink-0 gap-1 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => { setActiveCategory("all"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     activeCategory === "all" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   All
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { setActiveCategory("payroll"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeCategory === "payroll" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  Payroll
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setActiveCategory("requests"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeCategory === "requests" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  Requests
-                </button>
+                {!isSystemAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => { setActiveCategory("payroll"); setSelectedIds([]); }}
+                      className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        activeCategory === "payroll" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Payroll
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setActiveCategory("requests"); setSelectedIds([]); }}
+                      className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        activeCategory === "requests" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Requests
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => { setActiveCategory("system"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     activeCategory === "system" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -350,7 +368,7 @@ export default function NotificationsPage() {
                 onClick={() => showToast("Adjusting custom timeframe metrics")}
                 className="flex items-center gap-2 px-3.5 py-2 border border-slate-150 rounded-xl bg-white text-slate-600 hover:bg-slate-50 transition-all text-xs font-bold cursor-pointer shrink-0 w-full md:w-auto justify-center"
               >
-                <Calendar className="h-4 w-4 text-slate-450 text-slate-400" />
+                <Calendar className="h-4 w-4 text-slate-400" />
                 <span>Oct 20 - Oct 27</span>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
               </button>
@@ -370,7 +388,7 @@ export default function NotificationsPage() {
             </div>
 
             {/* Bulk Actions Console */}
-            <div className="flex items-center gap-4 bg-white border border-slate-100 px-5 py-3 rounded-2xl w-fit shadow-4xs text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 bg-white border border-slate-100 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl w-full sm:w-fit shadow-4xs text-xs font-bold">
               <div className="flex items-center gap-2">
                 <input 
                   type="checkbox"
@@ -402,7 +420,7 @@ export default function NotificationsPage() {
                   <button 
                     type="button"
                     onClick={handleBulkDelete}
-                    className="text-slate-600 hover:text-red-600 flex items-center gap-1 transition-colors cursor-pointer"
+                    className="text-slate-600 hover:text-[#0E4D41] flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                     <span>Delete</span>
@@ -412,14 +430,14 @@ export default function NotificationsPage() {
             </div>
 
             {/* Notifications Feed list structure */}
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {filteredNotifications.length === 0 ? (
-                <div className="bg-white border border-slate-100 rounded-3xl p-12 text-center flex flex-col items-center justify-center gap-4 min-h-[350px]">
-                  <div className="w-14 h-14 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-[#006b5f] shadow-3xs">
-                    <Bell className="h-6 w-6" />
+                <div className="bg-white border border-slate-100 rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[260px] sm:min-h-[350px]">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-[#006b5f] shadow-3xs">
+                    <Bell className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div className="space-y-1 max-w-sm">
-                    <h4 className="font-bold text-slate-800 text-base">No notifications found</h4>
+                    <h4 className="font-bold text-slate-800 text-sm sm:text-base">No notifications found</h4>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                       {notifications.length === 0 
                         ? "Your Alert Feed is pristine. No pending security reports, payroll workflows, or leave requests require attention."
@@ -443,7 +461,7 @@ export default function NotificationsPage() {
                 filteredNotifications.map((item) => (
                   <div 
                     key={item.id}
-                    className={`bg-white border hover:border-[#006b5f]/30 rounded-2xl p-5 flex gap-4 transition-all shadow-4xs group relative items-start ${
+                    className={`bg-white border hover:border-[#006b5f]/30 rounded-2xl p-3.5 sm:p-5 flex gap-3 sm:gap-4 transition-all shadow-4xs group relative items-start ${
                       item.unread ? "border-[#006b5f]/20 bg-[#d4e7d8]/5" : "border-slate-100 opacity-92"
                     }`}
                   >
@@ -506,7 +524,7 @@ export default function NotificationsPage() {
                               type="button"
                               onClick={() => handleSingleMarkAsRead(item.id)}
                               title="Mark as read"
-                              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-slate-50 text-slate-400 hover:text-[#006b5f] rounded-lg transition-all cursor-pointer"
+                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 hover:bg-slate-50 text-slate-400 hover:text-[#006b5f] rounded-lg transition-all cursor-pointer"
                             >
                               <Check className="h-4 w-4" />
                             </button>
@@ -557,20 +575,20 @@ export default function NotificationsPage() {
 
           </section>
 
-          {/* RIGHT SIDEBAR: Important alerts & quick toggles (col-span-4 equivalent) */}
-          <aside className="w-full xl:w-[340px] shrink-0 space-y-6">
+          {/* RIGHT SIDEBAR: Important alerts & quick toggles */}
+          <aside className="w-full xl:w-[340px] shrink-0 space-y-4 sm:space-y-6">
             
             {/* Critical Alerts Console (Important Alerts Section) */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-3xs space-y-4">
+            <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-3xs space-y-4">
               <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 text-[#006b5f] shrink-0" />
                 <span>Important Alerts</span>
               </h3>
 
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 
                 {/* Bug Warning Alert */}
-                <div className="p-4 bg-[#d4e7d8]/30 border border-[#b8cbbd] border-l-[4px] border-l-[#006b5f] text-slate-850 rounded-xl shadow-3xs space-y-2.5">
+                <div className="p-3.5 sm:p-4 bg-[#d4e7d8]/30 border border-[#006b5f]/25 text-slate-850 rounded-xl shadow-3xs space-y-2.5">
                   <div className="flex items-center gap-2">
                     <Info className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
                     <span className="font-bold text-xs tracking-tight text-[#0f1f16]">Critical Bug Detected</span>
@@ -588,7 +606,7 @@ export default function NotificationsPage() {
                 </div>
 
                 {/* Profile alert */}
-                <div className="p-4 bg-[#e8e2d4]/50 text-slate-800 rounded-xl border-l-[4px] border-[#cbc6b9] shadow-3xs space-y-1.5 border border-slate-100">
+                <div className="p-3.5 sm:p-4 bg-[#e8e2d4]/40 text-slate-800 rounded-xl border border-[#DCE2E0] shadow-3xs space-y-1.5">
                   <div className="flex items-center gap-2 text-[#49473d]">
                     <Sliders className="h-4.5 w-4.5 shrink-0" />
                     <span className="font-bold text-xs">Profile Incomplete</span>
@@ -602,7 +620,7 @@ export default function NotificationsPage() {
             </div>
 
             {/* Notification Toggles Console */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-3xs space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-3xs space-y-4">
               <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <SlidersHorizontal className="h-5 w-5 text-[#006b5f] shrink-0" />
                 <span>Notification Toggles</span>
@@ -670,21 +688,21 @@ export default function NotificationsPage() {
             </div>
 
             {/* Clean Inbox? Auto-archiving Promo Card */}
-            <div className="bg-[#006b5f] text-white rounded-2xl relative overflow-hidden shadow-md p-6 space-y-4">
+            <div className="bg-[#006b5f] text-white rounded-2xl relative overflow-hidden shadow-md p-4 sm:p-6 space-y-3 sm:space-y-4">
               <div className="absolute right-[-24px] bottom-[-24px] opacity-10">
                 <Sparkles className="h-36 w-36 rotate-12" />
               </div>
 
-              <div className="relative z-10 space-y-3">
-                <h4 className="text-lg font-black tracking-tight leading-none">Clean Inbox?</h4>
+              <div className="relative z-10 space-y-2.5 sm:space-y-3">
+                <h4 className="text-base sm:text-lg font-black tracking-tight leading-none">Clean Inbox?</h4>
                 <p className="text-xs leading-normal opacity-90 font-medium">
                   Automate your notification archiving criteria automatically to maintain your focus parameters perfectly.
                 </p>
-                <div className="pt-2">
+                <div className="pt-1 sm:pt-2">
                   <button 
                     type="button"
                     onClick={handleSetArchivingRules}
-                    className="px-4.5 py-2.5 bg-white text-[#006b5f] rounded-xl font-bold text-xs hover:bg-slate-50 shadow-sm transition-all cursor-pointer active:scale-97"
+                    className="px-4 py-2 sm:px-4.5 sm:py-2.5 bg-white text-[#006b5f] rounded-xl font-bold text-xs hover:bg-slate-50 shadow-sm transition-all cursor-pointer active:scale-97"
                   >
                     Set Archiving Rules
                   </button>
@@ -697,6 +715,53 @@ export default function NotificationsPage() {
         </div>
 
       </div>
+
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "notif-mark-read",
+            label: "Mark All Read",
+            icon: <CheckCheck className="h-3.5 w-3.5" />,
+            variant: "mint",
+            onClick: handleMarkAllAsRead,
+          },
+          ...(isSystemAdmin
+            ? [
+                {
+                  id: "notif-system",
+                  label: "System",
+                  icon: <ShieldAlert className="h-3.5 w-3.5" />,
+                  variant: activeCategory === "system" ? ("forest" as const) : ("sage" as const),
+                  onClick: () => {
+                    setActiveCategory("system");
+                    setSelectedIds([]);
+                  },
+                },
+              ]
+            : [
+                {
+                  id: "notif-requests",
+                  label: "Requests",
+                  icon: <Bell className="h-3.5 w-3.5" />,
+                  variant: activeCategory === "requests" ? ("forest" as const) : ("sage" as const),
+                  onClick: () => {
+                    setActiveCategory("requests");
+                    setSelectedIds([]);
+                  },
+                },
+              ]),
+          {
+            id: "notif-all",
+            label: "All Alerts",
+            icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+            variant: activeCategory === "all" ? "forest" : "neutral",
+            onClick: () => {
+              setActiveCategory("all");
+              setSelectedIds([]);
+            },
+          },
+        ]}
+      />
     </AppLayout>
   )
 }

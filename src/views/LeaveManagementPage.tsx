@@ -46,17 +46,28 @@ import {
   Employee,
 } from "../lib/db";
 import { LeaveReviewModal } from "../components/leave/LeaveReviewModal";
-import { AddLeaveModal } from "../components/leave/AddLeaveModal";
 import { CustomDateRangeModal } from "../components/leave/CustomDateRangeModal";
+import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { useAuth } from "../context/AuthContext";
-import { filterByRoleScope } from "../lib/roleScope";
+import { useGlobalModals } from "../context/GlobalModalsContext";
+import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 export default function LeaveManagementPage() {
-  const { canApprove, canView, isOwnOnly, user } = useAuth();
+  const { canApprove, canManage, canView, isOwnOnly, user } = useAuth();
+  const { openApplyLeave } = useGlobalModals();
   const canApproveLeave = canApprove("leave");
+  const canManageLeave = canManage("leave");
   const canAddLeave = canView("leave"); // apply / add for own or higher
   const leaveOwnOnly = isOwnOnly("leave");
+  const selfIdentity = ROLE_IDENTITY[user?.roleId ?? "employee"];
+  const isOwnRow = React.useCallback(
+    (row: LeaveActivityItem) =>
+      row.id === selfIdentity.employeeId ||
+      row.name.trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
+    [selfIdentity.employeeId, selfIdentity.employeeName]
+  );
 
   // Database leaves collection
   const [activitiesRaw, setActivities] = React.useState<LeaveActivityItem[]>(() => {
@@ -87,22 +98,76 @@ export default function LeaveManagementPage() {
     };
   }, []);
 
-  // Toast feedback state
-  const [toast, setToast] = React.useState<string | null>(null);
-  const showToast = (message: string) => {
-    setToast(message);
-    setTimeout(() => {
-      setToast((curr) => (curr === message ? null : curr));
-    }, 4000);
-  };
+  // Toast feedback state with optional Undo action
+  const [toast, setToast] = React.useState<{
+    message: string;
+    onUndo?: () => void;
+  } | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
+  const showToast = React.useCallback((message: string, onUndo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ message, onUndo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, onUndo ? 6000 : 4000);
+  }, []);
 
-  // Modals state
+  const handleWithdrawLeave = React.useCallback(
+    (target: LeaveActivityItem) => {
+      const matchesTarget = (item: LeaveActivityItem) =>
+        item.id === target.id &&
+        item.submit === target.submit &&
+        item.period === target.period &&
+        item.type === target.type;
+
+      const fullList = getCollection<LeaveActivityItem[]>("db_leaves", []);
+      const nextList = fullList.map((item) =>
+        matchesTarget(item)
+          ? {
+              ...item,
+              status: "Cancelled" as const,
+              adminComment: "Withdrawn by employee prior to final approval.",
+            }
+          : item
+      );
+      saveCollection("db_leaves", nextList);
+      setActivities(nextList);
+      showToast(`Leave request (${target.period}) withdrawn`, () => {
+        const latest = getCollection<LeaveActivityItem[]>("db_leaves", []);
+        const restored = latest.map((item) =>
+          matchesTarget(item)
+            ? { ...item, status: "Pending" as const, adminComment: undefined }
+            : item
+        );
+        saveCollection("db_leaves", restored);
+        setActivities(restored);
+        showToast(`Restored pending ${target.type} request`);
+      });
+    },
+    [showToast]
+  );
+
+  // Modals state (Apply Leave is handled globally)
   const [selectedLeaveForReview, setSelectedLeaveForReview] =
     React.useState<LeaveActivityItem | null>(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = React.useState<boolean>(false);
-  const [isAddLeaveModalOpen, setIsAddLeaveModalOpen] = React.useState<boolean>(false);
   const [isCustomRangeModalOpen, setIsCustomRangeModalOpen] =
     React.useState<boolean>(false);
+
+  const handleOpenAddLeaveModal = React.useCallback(() => {
+    openApplyLeave({
+      lockedEmployeeId: !canManageLeave ? selfIdentity.employeeId : undefined,
+      selfServiceMode: !canManageLeave,
+      onLeaveAdded: (newRec) => {
+        if (canManageLeave) {
+          showToast(`Leave recorded directly for ${newRec.name}!`);
+        } else {
+          showToast(`${newRec.type} request submitted for approval.`);
+        }
+      },
+    });
+  }, [openApplyLeave, canManageLeave, selfIdentity.employeeId, showToast]);
 
   // ==========================================
   // TOP KPI SUMMARY & METRIC DEFINITIONS
@@ -148,19 +213,6 @@ export default function LeaveManagementPage() {
   // LEAVE OVERVIEW (REPORTING PERIOD & CHART)
   // ==========================================
   const [overviewPeriod, setOverviewPeriod] = React.useState<string>("This Week");
-  const [isOverviewPeriodOpen, setIsOverviewPeriodOpen] = React.useState<boolean>(false);
-  const overviewRef = React.useRef<HTMLDivElement>(null);
-
-  // Close dropdown on click outside
-  React.useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (overviewRef.current && !overviewRef.current.contains(e.target as Node)) {
-        setIsOverviewPeriodOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   // Overview Chart Data according to reporting period
   const overviewChartData = React.useMemo(() => {
@@ -424,9 +476,25 @@ export default function LeaveManagementPage() {
         <RoleScopeBanner module="leave" />
         {/* Toast Alert */}
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-[#203430] text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
-            <CheckCircle className="h-4 w-4 text-[#35BFA3]" />
-            <span className="text-[13px] font-semibold">{toast}</span>
+          <div className="fixed bottom-16 sm:bottom-5 right-4 sm:right-5 left-4 sm:left-auto z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle className="h-4 w-4 text-[#35BFA3] shrink-0" />
+              <span className="text-[12.5px] sm:text-[13px] font-semibold truncate">{toast.message}</span>
+            </div>
+            {toast.onUndo && (
+              <button
+                type="button"
+                onClick={() => {
+                  const undoFn = toast.onUndo;
+                  setToast(null);
+                  if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+                  undoFn?.();
+                }}
+                className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
 
@@ -438,123 +506,123 @@ export default function LeaveManagementPage() {
               LEFT & CENTER COLUMN (Spans 8 or 9 cols on desktop)
               ========================================== */}
           <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
-            {/* ROW 1: FOUR KPI CARDS (146px height in Figma) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* ROW 1: FOUR KPI CARDS (146px height on desktop, compact 2-up on mobile) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
               {/* KPI 1: Total On Leave (Today) */}
-              <Card className="p-4 border-none rounded-[16px] bg-[#E4F2D3] shadow-2xs flex flex-col justify-between h-[146px]">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#35BFA3] flex items-center justify-center text-white shrink-0">
-                    <CalendarDays className="h-4 w-4" />
+              <Card className="p-3 sm:p-4 border-none rounded-[16px] bg-[#E4F2D3] shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#35BFA3] flex items-center justify-center text-white shrink-0">
+                    <CalendarDays className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="text-[11px] text-[#63716E] font-normal leading-[130%]">
-                    Total On Leave (Today)
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] font-normal leading-[130%] truncate">
+                    On Leave (Today)
                   </span>
                 </div>
-                <div className="flex items-baseline gap-1 my-auto">
-                  <span className="text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                <div className="flex items-baseline gap-1 my-1 sm:my-auto">
+                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.totalOnLeaveToday}
                   </span>
-                  <span className="text-[12px] text-[#63716E] leading-[130%] pl-1">
+                  <span className="text-[10.5px] sm:text-[12px] text-[#63716E] leading-[130%] pl-0.5 sm:pl-1 truncate">
                     Employees
                   </span>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 pt-1">
-                  <div className="bg-white px-1.5 py-0.5 rounded-[10px] shadow-2xs">
-                    <span className="text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
+                  <div className="bg-white px-1.5 py-0.5 rounded-[10px] shadow-2xs shrink-0">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
                       {kpiStats.workforcePctFormatted}
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#63716E] leading-[130%]">
-                    from total employee
+                  <span className="text-[9.5px] sm:text-[10px] text-[#63716E] leading-[130%] truncate">
+                    of workforce
                   </span>
                 </div>
               </Card>
 
               {/* KPI 2: Annual Leave */}
-              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-[146px]">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                    <CalendarIcon className="h-4 w-4" />
+              <Card className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                    <CalendarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="text-[11px] text-[#63716E] font-normal leading-[130%]">
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] font-normal leading-[130%] truncate">
                     Annual Leave
                   </span>
                 </div>
-                <div className="flex items-baseline gap-1 my-auto">
-                  <span className="text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                <div className="flex items-baseline gap-1 my-1 sm:my-auto">
+                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.annualCount}
                   </span>
-                  <span className="text-[12px] text-[#63716E] leading-[130%] pl-1">
+                  <span className="text-[10.5px] sm:text-[12px] text-[#63716E] leading-[130%] pl-0.5 sm:pl-1 truncate">
                     Employees
                   </span>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 pt-1">
-                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px]">
-                    <span className="text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
+                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] shrink-0">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
                       {kpiStats.annualPct}%
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#63716E] leading-[130%]">
+                  <span className="text-[9.5px] sm:text-[10px] text-[#63716E] leading-[130%] truncate">
                     of total leave
                   </span>
                 </div>
               </Card>
 
               {/* KPI 3: Sick Leave */}
-              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-[146px]">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                    <Smile className="h-4 w-4" />
+              <Card className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                    <Smile className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="text-[11px] text-[#63716E] font-normal leading-[130%]">
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] font-normal leading-[130%] truncate">
                     Sick Leave
                   </span>
                 </div>
-                <div className="flex items-baseline gap-1 my-auto">
-                  <span className="text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                <div className="flex items-baseline gap-1 my-1 sm:my-auto">
+                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.sickCount}
                   </span>
-                  <span className="text-[12px] text-[#63716E] leading-[130%] pl-1">
+                  <span className="text-[10.5px] sm:text-[12px] text-[#63716E] leading-[130%] pl-0.5 sm:pl-1 truncate">
                     Employees
                   </span>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 pt-1">
-                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px]">
-                    <span className="text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
+                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] shrink-0">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
                       {kpiStats.sickPct}%
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#63716E] leading-[130%]">
+                  <span className="text-[9.5px] sm:text-[10px] text-[#63716E] leading-[130%] truncate">
                     of total leave
                   </span>
                 </div>
               </Card>
 
               {/* KPI 4: Other Leaves */}
-              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-[146px]">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
-                    <Palmtree className="h-4 w-4" />
+              <Card className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#35BFA3] shrink-0">
+                    <Palmtree className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="text-[11px] text-[#63716E] font-normal leading-[130%]">
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] font-normal leading-[130%] truncate">
                     Other Leaves
                   </span>
                 </div>
-                <div className="flex items-baseline gap-1 my-auto">
-                  <span className="text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                <div className="flex items-baseline gap-1 my-1 sm:my-auto">
+                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.otherCount}
                   </span>
-                  <span className="text-[12px] text-[#63716E] leading-[130%] pl-1">
+                  <span className="text-[10.5px] sm:text-[12px] text-[#63716E] leading-[130%] pl-0.5 sm:pl-1 truncate">
                     Employees
                   </span>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 pt-1">
-                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px]">
-                    <span className="text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
+                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] shrink-0">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
                       {kpiStats.otherPct}%
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#63716E] leading-[130%]">
+                  <span className="text-[9.5px] sm:text-[10px] text-[#63716E] leading-[130%] truncate">
                     of total leave
                   </span>
                 </div>
@@ -564,65 +632,30 @@ export default function LeaveManagementPage() {
             {/* ROW 2: LEAVE OVERVIEW (Chart) & CALENDAR + EMPLOYEE LEAVES (Combined Card) */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch min-w-0">
               {/* 1. Leave Overview Chart Card (272px width in Figma) */}
-              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-[294px] md:col-span-5 lg:col-span-4 xl:col-span-4">
+              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto md:h-[294px] md:col-span-5 lg:col-span-4 xl:col-span-4">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
                     Leave Overview
                   </h3>
 
                   {/* Period Selector Dropdown */}
-                  <div className="relative" ref={overviewRef}>
-                    <button
-                      type="button"
-                      onClick={() => setIsOverviewPeriodOpen(!isOverviewPeriodOpen)}
-                      className="flex items-center gap-1.5 bg-[#E4F2D3] hover:bg-[#d8ecbe] px-3 py-1.5 rounded-[8px] text-[12px] font-bold text-[#0E4D41] transition-colors cursor-pointer"
-                    >
-                      <span>{overviewPeriod}</span>
-                      <ChevronDown
-                        className={cn(
-                          "h-3 w-3 transition-transform",
-                          isOverviewPeriodOpen && "rotate-180"
-                        )}
-                      />
-                    </button>
-
-                    {isOverviewPeriodOpen && (
-                      <div className="absolute right-0 top-full mt-1.5 w-36 bg-white rounded-xl shadow-lg border border-[#EBECEB] p-1.5 z-50 text-left">
-                        {[
-                          "This Week",
-                          "Last 7 Days",
-                          "This Month",
-                          "Last 30 Days",
-                          "This Year",
-                          "Custom Range",
-                        ].map((period) => (
-                          <button
-                            key={period}
-                            type="button"
-                            onClick={() => {
-                              setIsOverviewPeriodOpen(false);
-                              if (period === "Custom Range") {
-                                setIsCustomRangeModalOpen(true);
-                              } else {
-                                setOverviewPeriod(period);
-                                showToast(`Reporting period set to ${period}`);
-                              }
-                            }}
-                            className={cn(
-                              "w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer flex items-center justify-between",
-                              overviewPeriod === period
-                                ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
-                                : "text-[#203430] hover:bg-[#F7F7F7]"
-                            )}
-                          >
-                            <span>{period}</span>
-                            {overviewPeriod === period && (
-                              <Check className="h-3 w-3 text-[#0E4D41]" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  <div className="relative">
+                    <TeamHubDatePicker
+                      mode="hybrid"
+                      label={overviewPeriod}
+                      presets={["This Week", "Last 7 Days", "This Month", "Last 30 Days", "This Year"]}
+                      onPresetSelect={(period) => {
+                        setOverviewPeriod(period);
+                        showToast(`Reporting period set to ${period}`);
+                      }}
+                      onChange={({ label: l }) => {
+                        setOverviewPeriod(l);
+                      }}
+                      customActionLabel="Custom Date Range..."
+                      onCustomAction={() => setIsCustomRangeModalOpen(true)}
+                      icon={false}
+                      buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ecbe] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#0E4D41]"
+                    />
                   </div>
                 </div>
 
@@ -714,7 +747,7 @@ export default function LeaveManagementPage() {
               </Card>
 
               {/* 2. Combined Card: Calendar & Employee Leaves (563px width in Figma) */}
-              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs h-[294px] md:col-span-7 lg:col-span-8 xl:col-span-8 flex flex-col sm:flex-row items-stretch gap-4 overflow-hidden">
+              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs h-auto md:h-[294px] md:col-span-7 lg:col-span-8 xl:col-span-8 flex flex-col sm:flex-row items-stretch gap-4 overflow-hidden">
                 {/* Left Half: Monthly Calendar */}
                 <div className="flex-1 flex flex-col justify-between min-w-0 pr-0 sm:pr-2">
                   <div className="flex items-center justify-between mb-2">
@@ -772,18 +805,18 @@ export default function LeaveManagementPage() {
                           key={day}
                           type="button"
                           onClick={() => setSelectedCalendarDay(day)}
-                          className="h-7 w-7 mx-auto rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-105"
+                          className="h-8 w-8 sm:h-7 sm:w-7 mx-auto rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-105"
                         >
                           <span
                             className={cn(
-                              "h-7 w-7 rounded-full flex items-center justify-center text-[12px] transition-all",
+                              "h-8 w-8 sm:h-7 sm:w-7 rounded-full flex items-center justify-center text-[12px] transition-all",
                               isSelected && !isLeave && !isPublicHoliday
                                 ? "border-2 border-[#35BFA3] text-[#203430] font-bold"
                                 : "",
                               isLeave
                                 ? "bg-[#35BFA3] text-white font-semibold"
                                 : isPublicHoliday
-                                ? "bg-[#E63D4B] text-white font-semibold"
+                                ? "bg-[#0E4D41] text-white font-semibold"
                                 : "text-[#203430]"
                             )}
                           >
@@ -801,7 +834,7 @@ export default function LeaveManagementPage() {
                       <span>Leave</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-full bg-[#E63D4B]" />
+                      <span className="h-3 w-3 rounded-full bg-[#0E4D41]" />
                       <span>Public Holiday</span>
                     </div>
                   </div>
@@ -818,7 +851,7 @@ export default function LeaveManagementPage() {
                     </h3>
                     <button
                       type="button"
-                      onClick={() => setIsAddLeaveModalOpen(true)}
+                      onClick={handleOpenAddLeaveModal}
                       className="p-1 hover:bg-[#F7F7F7] rounded text-[#63716E] cursor-pointer"
                       title="Add leave"
                     >
@@ -875,7 +908,7 @@ export default function LeaveManagementPage() {
               Spans the height of KPI row + Middle row!
               ========================================== */}
           <div className="lg:col-span-4 xl:col-span-3 min-w-0">
-            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-[460px]">
+            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[460px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
                   Leave Types
@@ -893,8 +926,8 @@ export default function LeaveManagementPage() {
                 </button>
               </div>
 
-              {/* Donut Chart (198px x 198px) with center text */}
-              <div className="relative w-[198px] h-[198px] mx-auto my-2">
+              {/* Donut Chart (168px mobile -> 198px desktop) with center text */}
+              <div className="relative w-[168px] h-[168px] sm:w-[198px] sm:h-[198px] mx-auto my-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -903,13 +936,13 @@ export default function LeaveManagementPage() {
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={65}
-                      outerRadius={95}
+                      innerRadius={56}
+                      outerRadius={82}
                       paddingAngle={2}
                       cursor="pointer"
                       onClick={(entry) => {
                         setSelectedDonutType(
-                          selectedDonutType === entry.name ? null : entry.name
+                          selectedDonutType === entry.name ? null : (entry.name ?? null)
                         );
                       }}
                     >
@@ -942,10 +975,10 @@ export default function LeaveManagementPage() {
 
                 {/* Center Content: 6 Employees */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                  <span className="text-[30px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.totalOnLeaveToday}
                   </span>
-                  <span className="text-[11px] text-[#63716E] leading-[130%] mt-0.5">
+                  <span className="text-[10.5px] sm:text-[11px] text-[#63716E] leading-[130%] mt-0.5">
                     Employees
                   </span>
                 </div>
@@ -996,9 +1029,9 @@ export default function LeaveManagementPage() {
         {/* =========================================================================
             BOTTOM SECTION: LEAVE ACTIVITY TABLE
             ========================================================================= */}
-        <Card className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col min-h-[580px]">
+        <Card id="leave-activity-section" className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[580px]">
           {/* Table Header Controls */}
-          <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EBECEB]">
+          <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-[#EBECEB]">
             <div className="flex items-center gap-2">
               <h2 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
                 Leave Activity
@@ -1009,7 +1042,7 @@ export default function LeaveManagementPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedDonutType(null)}
-                    className="hover:text-red-700"
+                    className="hover:text-[#203430] cursor-pointer"
                   >
                     ×
                   </button>
@@ -1018,9 +1051,9 @@ export default function LeaveManagementPage() {
             </div>
 
             {/* Right Controls: Search, Filter, + Add Leave */}
-            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap sm:flex-nowrap">
               {/* Search Box */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#63716E]" />
                 <input
                   type="text"
@@ -1030,7 +1063,7 @@ export default function LeaveManagementPage() {
                     setCurrentPage(1);
                   }}
                   placeholder="Search employee, ID, etc"
-                  className="h-[34px] pl-9 pr-3 text-[12px] bg-[#F7F7F7] border border-transparent rounded-[8px] focus:outline-none focus:border-[#35BFA3] w-52 sm:w-60"
+                  className="h-[34px] pl-9 pr-3 text-[12px] bg-[#F7F7F7] border border-transparent rounded-[8px] focus:outline-none focus:border-[#35BFA3] w-full sm:w-60"
                 />
               </div>
 
@@ -1052,7 +1085,7 @@ export default function LeaveManagementPage() {
                 </button>
 
                 {isFilterMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-3 z-50 text-left">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-56 max-w-[calc(100vw-32px)] bg-white rounded-xl shadow-xl border border-[#EBECEB] p-3 z-50 text-left">
                     <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider mb-1.5">
                       Status Filter
                     </p>
@@ -1127,22 +1160,108 @@ export default function LeaveManagementPage() {
                 )}
               </div>
 
-              {/* + Add Leave Action Button — own / full leave access */}
+              {/* + Add Leave Action Button (desktop; mobile uses anchored quick bar) */}
               {canAddLeave && (
                 <button
                   type="button"
-                  onClick={() => setIsAddLeaveModalOpen(true)}
-                  className="h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#2ea88f] text-white rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                  onClick={handleOpenAddLeaveModal}
+                  className="hidden sm:flex h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#2ea88f] text-white rounded-[8px] text-[12px] font-bold items-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5 stroke-[3]" />
-                  <span>{leaveOwnOnly ? "Apply Leave" : "Add Leave"}</span>
+                  <span>{canManageLeave ? "Add Leave" : "Apply Leave"}</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Table Container */}
-          <div className="flex-1 overflow-x-auto min-h-0">
+          {/* Mobile Stacked Leave Activity Cards */}
+          <div className="sm:hidden divide-y divide-[#EBECEB] px-4">
+            {paginatedActivities.length > 0 ? (
+              paginatedActivities.map((row, idx) => {
+                const ownRow = isOwnRow(row);
+                return (
+                  <div
+                    key={`mob-lv-${row.id}-${row.submit}-${idx}`}
+                    onClick={() => handleOpenReview(row)}
+                    className="py-3 space-y-2 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={row.avatar}
+                          alt={row.name}
+                          className="h-8 w-8 rounded-full object-cover shrink-0 border border-[#35BFA3]/20"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                            {row.name}
+                          </p>
+                          <p className="text-[11px] text-[#63716E] truncate">
+                            {row.type} · {row.duration}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                        {row.status === "Approved" && (
+                          <span className="px-2.5 py-0.5 bg-[#35BFA3] text-white rounded-full text-[10.5px] font-semibold whitespace-nowrap">
+                            Approved
+                          </span>
+                        )}
+                        {row.status === "Rejected" && (
+                          <span className="px-2.5 py-0.5 bg-[#F1F5F9] text-[#475569] border border-[#DCE2E0] rounded-full text-[10.5px] font-semibold whitespace-nowrap">
+                            Rejected
+                          </span>
+                        )}
+                        {row.status === "Cancelled" && (
+                          <span className="px-2.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-[10.5px] font-semibold whitespace-nowrap">
+                            Withdrawn
+                          </span>
+                        )}
+                        {row.status === "Pending" && (
+                          <span className="px-2.5 py-0.5 bg-[#E4F2D3] text-[#0E4D41] rounded-full text-[10.5px] font-semibold whitespace-nowrap">
+                            Pending
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
+                      <span className="truncate">{row.period}</span>
+                      <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        {row.status === "Pending" && canApproveLeave && !ownRow && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReview(row)}
+                            className="px-2.5 py-1 bg-[#0E4D41] text-white rounded-lg text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
+                          >
+                            Review
+                          </button>
+                        )}
+                        {row.status === "Pending" && ownRow && (
+                          <button
+                            type="button"
+                            onClick={() => handleWithdrawLeave(row)}
+                            className="px-2.5 py-1 bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Withdraw
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-10 text-center text-[#63716E]">
+                <CalendarIcon className="h-7 w-7 mx-auto text-[#A4ACAB] mb-1.5" />
+                <p className="text-[12.5px] font-bold text-[#203430]">No leave requests found</p>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Table Container */}
+          <div className="hidden sm:block flex-1 overflow-x-auto min-h-0">
             <table className="w-full border-collapse text-left min-w-[950px]">
               <thead>
                 <tr className="bg-[#F7F7F7] border-b border-[#EBECEB] text-[10px] font-medium text-[#63716E]">
@@ -1233,11 +1352,11 @@ export default function LeaveManagementPage() {
               </thead>
               <tbody className="divide-y divide-[#EBECEB] text-[11px] text-[#203430]">
                 {paginatedActivities.length > 0 ? (
-                  paginatedActivities.map((row) => {
+                  paginatedActivities.map((row, idx) => {
                     const isSelected = selectedRows.includes(row.id);
                     return (
                       <tr
-                        key={`${row.id}-${row.submit}`}
+                        key={`${row.id}-${row.submit}-${row.period}-${idx}`}
                         onClick={() => handleOpenReview(row)}
                         className={cn(
                           "hover:bg-[#F8FCF3]/70 transition-colors cursor-pointer",
@@ -1330,37 +1449,58 @@ export default function LeaveManagementPage() {
                           )}
 
                           {row.status === "Rejected" && (
-                            <span className="px-3 py-1 bg-[#E63D4B] text-white rounded-full text-[11px] font-medium inline-block">
+                            <span className="px-3 py-1 bg-[#F1F5F9] text-[#475569] border border-[#DCE2E0] rounded-full text-[11px] font-medium inline-block">
                               Rejected
                             </span>
                           )}
 
-                          {row.status === "Pending" && canApproveLeave && (
+                          {row.status === "Cancelled" && (
+                            <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-[11px] font-medium inline-block">
+                              Withdrawn
+                            </span>
+                          )}
+
+                          {row.status === "Pending" && canApproveLeave && !isOwnRow(row) && (
                             <div className="flex items-center justify-center gap-1.5">
                               {/* Approve Button */}
                               <button
                                 type="button"
                                 onClick={() => handleOpenReview(row)}
-                                className="px-2 py-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#203430] rounded-full text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-2.5 py-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] rounded-full text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                                 title="Review and approve"
                               >
-                                <CheckCircle className="h-3.5 w-3.5 text-[#203430]" />
-                                <span>Approve</span>
+                                <CheckCircle className="h-3.5 w-3.5 text-[#0E4D41]" />
+                                <span>Review</span>
                               </button>
 
                               {/* Reject Button */}
                               <button
                                 type="button"
                                 onClick={() => handleOpenReview(row)}
-                                className="h-6 w-6 bg-[#E4F2D3] hover:bg-red-100 text-[#203430] hover:text-[#E63D4B] rounded-full flex items-center justify-center transition-colors cursor-pointer"
+                                className="h-6 w-6 bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] rounded-full flex items-center justify-center transition-colors cursor-pointer"
                                 title="Review and reject"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           )}
-                          {row.status === "Pending" && !canApproveLeave && (
-                            <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-[11px] font-medium inline-block">
+                          {row.status === "Pending" && isOwnRow(row) && (
+                            <div className="inline-flex items-center justify-center gap-1.5">
+                              <span className="px-2.5 py-1 bg-[#E4F2D3] text-[#0E4D41] rounded-full text-[11px] font-medium inline-block">
+                                Pending
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleWithdrawLeave(row)}
+                                className="px-2.5 py-1 bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] rounded-full text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                title="Withdraw pending leave request"
+                              >
+                                Withdraw
+                              </button>
+                            </div>
+                          )}
+                          {row.status === "Pending" && !canApproveLeave && !isOwnRow(row) && (
+                            <span className="px-2.5 py-1 bg-[#E4F2D3] text-[#0E4D41] rounded-full text-[11px] font-medium inline-block">
                               Pending
                             </span>
                           )}
@@ -1478,18 +1618,10 @@ export default function LeaveManagementPage() {
         onReject={(updated) => {
           showToast(`Rejected leave request for ${updated.name}.`);
         }}
+        onWithdraw={handleWithdrawLeave}
       />
 
-      {/* 2. Manual Leave Entry Modal (Admin Only) */}
-      <AddLeaveModal
-        isOpen={isAddLeaveModalOpen}
-        onClose={() => setIsAddLeaveModalOpen(false)}
-        onLeaveAdded={(newRec) => {
-          showToast(`Leave recorded directly for ${newRec.name}!`);
-        }}
-      />
-
-      {/* 3. Custom Date Range Modal for Reporting Period */}
+      {/* 2. Custom Date Range Modal for Reporting Period (Apply Leave is global) */}
       <CustomDateRangeModal
         isOpen={isCustomRangeModalOpen}
         onClose={() => setIsCustomRangeModalOpen(false)}
@@ -1498,6 +1630,35 @@ export default function LeaveManagementPage() {
           showToast(`Reporting period set to custom range`);
         }}
       />
+
+      {/* Slim Anchored Mobile Action Bar */}
+      {canAddLeave && (
+        <MobileQuickActionBar
+          actions={[
+            {
+              id: "apply-leave",
+              label: canManageLeave ? "Add Leave" : "Apply Leave",
+              icon: <Plus className="h-3.5 w-3.5" />,
+              onClick: handleOpenAddLeaveModal,
+              variant: "mint",
+            },
+            {
+              id: "pending-filter",
+              label: statusFilter === "Pending" ? "All Requests" : "Pending",
+              icon: <Clock className="h-3.5 w-3.5" />,
+              badge: activities.filter((a) => a.status === "Pending").length,
+              onClick: () => {
+                setStatusFilter((prev) => (prev === "Pending" ? "All" : "Pending"));
+                setCurrentPage(1);
+                document
+                  .getElementById("leave-activity-section")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              },
+              variant: "sage",
+            },
+          ]}
+        />
+      )}
     </AppLayout>
   );
 }

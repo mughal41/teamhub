@@ -404,17 +404,23 @@ export function EmployeePayrollModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div
+        className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+        onClick={onClose}
+      >
         <div
-          className="bg-white w-full max-w-[780px] max-h-[92vh] rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] my-auto select-none"
+          className="bg-white w-full max-w-[780px] max-h-[92dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+            <div className="h-1 w-9 rounded-full bg-slate-200" />
+          </div>
           {/* =========================================================================
               1. MODAL HEADER
               ========================================================================= */}
-          <div className="px-5 py-3.5 border-b border-[#EBECEB] flex items-center justify-between shrink-0 bg-white">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h3 className="text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none">
+          <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
                 {isFinalizedOrPaid && !isEditing
                   ? "Payroll Details"
                   : isNotProcessed
@@ -425,7 +431,7 @@ export function EmployeePayrollModal({
               </h3>
               <span
                 className={cn(
-                  "text-[10px] font-bold px-2 py-0.5 rounded-[8px] leading-tight shrink-0",
+                  "text-[10px] font-bold px-2 py-0.5 rounded-[8px] leading-tight shrink-0 whitespace-nowrap",
                   employee.status === "Paid"
                     ? "bg-[#35BFA3] text-white"
                     : employee.status === "Processed"
@@ -441,12 +447,12 @@ export function EmployeePayrollModal({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {isFinalizedOrPaid && (
                 <button
                   type="button"
                   onClick={() => setIsPayslipOpen(true)}
-                  className="h-7 px-2.5 rounded-[6px] bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  className="h-7 px-2 sm:px-2.5 rounded-[6px] bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[10.5px] sm:text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   title="View formatted official payslip"
                 >
                   <FileText className="h-3 w-3 text-[#35BFA3]" />
@@ -456,7 +462,7 @@ export function EmployeePayrollModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shrink-0"
                 title="Close"
               >
                 <X className="h-4 w-4" />
@@ -465,7 +471,7 @@ export function EmployeePayrollModal({
           </div>
 
           {/* Employee Identification Strip */}
-          <div className="px-5 py-3 bg-[#F7F7F7] border-b border-[#EBECEB] flex items-center justify-between flex-wrap gap-3 shrink-0">
+          <div className="px-3.5 sm:px-5 py-2 sm:py-3 bg-[#F7F7F7] border-b border-[#EBECEB] flex items-center justify-between flex-wrap gap-2 sm:gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={employee.avatar}
@@ -517,10 +523,10 @@ export function EmployeePayrollModal({
           {/* =========================================================================
               2. SCROLLABLE FINANCIAL CONTENT
               ========================================================================= */}
-          <div className="p-5 overflow-y-auto space-y-4 text-left flex-1">
+          <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3 sm:space-y-4 text-left flex-1 min-h-0">
             {validationError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2 animate-in fade-in">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2 animate-in fade-in">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>{validationError}</span>
               </div>
             )}
@@ -688,7 +694,7 @@ export function EmployeePayrollModal({
                               prev.filter((item) => item.id !== r.id)
                             )
                           }
-                          className="text-[#A4ACAB] hover:text-red-500 cursor-pointer"
+                          className="text-[#A4ACAB] hover:text-[#203430] cursor-pointer"
                           title="Remove"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -776,10 +782,10 @@ export function EmployeePayrollModal({
             <div className="bg-white rounded-xl border border-[#EBECEB] p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between border-b border-[#EBECEB] pb-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-red-400" />
+                  <span className="w-2 h-2 rounded-full bg-[#63716E]" />
                   <h4 className="text-[13px] font-bold text-[#203430]">Deductions</h4>
                 </div>
-                <span className="text-[13px] font-bold text-red-600">
+                <span className="text-[13px] font-bold text-[#203430]">
                   -${totalAllDeductions.toLocaleString()}
                 </span>
               </div>
@@ -799,7 +805,7 @@ export function EmployeePayrollModal({
                         </span>
                       )}
                     </div>
-                    <span className="font-semibold text-red-500">
+                    <span className="font-semibold text-[#203430]">
                       -${comp.amount.toLocaleString()}
                     </span>
                   </div>
@@ -819,7 +825,7 @@ export function EmployeePayrollModal({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-red-500">
+                      <span className="font-semibold text-[#203430]">
                         -${loanInstallment.toLocaleString()}
                       </span>
                       {isEditing && (
@@ -899,7 +905,7 @@ export function EmployeePayrollModal({
                       <p className="text-[10px] text-[#63716E]">Biometric clocking logs</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-red-500">
+                      <span className="font-semibold text-[#203430]">
                         -${effectiveLateDeduction.toLocaleString()}
                       </span>
                       {isEditing && (
@@ -982,7 +988,7 @@ export function EmployeePayrollModal({
                       <p className="text-[10px] text-[#63716E]">Unapproved leave logs</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-red-500">
+                      <span className="font-semibold text-[#203430]">
                         -${effectiveAbsenceDeduction.toLocaleString()}
                       </span>
                       {isEditing && (
@@ -1069,14 +1075,14 @@ export function EmployeePayrollModal({
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold text-red-500">-${d.amount.toLocaleString()}</span>
+                    <span className="font-bold text-[#203430]">-${d.amount.toLocaleString()}</span>
                     {isEditing && (
                       <button
                         type="button"
                         onClick={() =>
                           setCustomDeductions((prev) => prev.filter((item) => item.id !== d.id))
                         }
-                        className="text-[#A4ACAB] hover:text-red-500 cursor-pointer"
+                        className="text-[#A4ACAB] hover:text-[#203430] cursor-pointer"
                         title="Remove"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -1157,7 +1163,7 @@ export function EmployeePayrollModal({
             {/* ---------------------------------------------------------------------
                 SECTION 3: PREMIUM PAYROLL SUMMARY
                 --------------------------------------------------------------------- */}
-            <div className="bg-[#E4F2D3]/70 rounded-[14px] p-4 border border-[#28C2A9]/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-[#E4F2D3]/70 rounded-[14px] p-3 sm:p-4 border border-[#28C2A9]/40 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
               <div className="space-y-1 w-full sm:w-auto text-xs">
                 <span className="text-[10px] font-bold text-[#0E4D41] uppercase tracking-wider block">
                   Net Payout Calculation
@@ -1169,16 +1175,16 @@ export function EmployeePayrollModal({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-[#63716E]">Total Deductions:</span>
-                    <strong className="text-red-600">-${totalAllDeductions.toLocaleString()}</strong>
+                    <strong className="text-[#203430]">-${totalAllDeductions.toLocaleString()}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="text-right w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end">
+              <div className="text-right w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#28C2A9]/20">
                 <span className="text-[11px] font-semibold text-[#63716E] sm:mb-0.5">
                   NET PAYABLE:
                 </span>
-                <span className="text-[28px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                <span className="text-[22px] sm:text-[28px] font-bold text-[#0E4D41] leading-none tracking-tight">
                   ${netPayable.toLocaleString()}
                 </span>
               </div>
@@ -1188,25 +1194,26 @@ export function EmployeePayrollModal({
           {/* =========================================================================
               3. FOOTER ACTIONS
               ========================================================================= */}
-          <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-t border-[#EBECEB] bg-[#F7F7F7] flex flex-wrap items-center justify-between gap-2 sm:gap-3 shrink-0">
             <div>
               {isPaid && (
                 <button
                   type="button"
                   onClick={() => setIsPayslipOpen(true)}
-                  className="h-9 px-3.5 rounded-[8px] text-[12px] font-medium text-[#203430] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-9 px-3 sm:px-3.5 rounded-[8px] text-[12px] font-medium text-[#203430] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <FileText className="h-3.5 w-3.5 text-[#0E4D41]" />
-                  <span>View & Download Payslip</span>
+                  <span className="sm:hidden">Payslip</span>
+                  <span className="hidden sm:inline">View & Download Payslip</span>
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-4 rounded-[8px] text-[12px] font-medium text-[#63716E] hover:text-[#203430] hover:bg-white transition-colors cursor-pointer"
+                className="h-9 px-3.5 sm:px-4 rounded-[8px] text-[12px] font-medium text-[#63716E] hover:text-[#203430] hover:bg-white transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -1216,7 +1223,7 @@ export function EmployeePayrollModal({
                   <button
                     type="button"
                     onClick={handleSaveDraftClick}
-                    className="h-9 px-3.5 rounded-[8px] text-[12px] font-semibold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+                    className="h-9 px-3 sm:px-3.5 rounded-[8px] text-[12px] font-semibold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
                   >
                     Save Draft
                   </button>
@@ -1224,7 +1231,7 @@ export function EmployeePayrollModal({
                   <button
                     type="button"
                     onClick={() => setShowConfirmFinalize(true)}
-                    className="h-9 px-4 rounded-[8px] text-[12px] font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] active:bg-[#20aa94] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+                    className="h-9 px-3.5 sm:px-4 rounded-[8px] text-[12px] font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] active:bg-[#20aa94] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Finalize Payroll</span>
                   </button>
@@ -1235,13 +1242,13 @@ export function EmployeePayrollModal({
 
           {/* Finalization Confirmation Dialog */}
           {showConfirmFinalize && (
-            <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex items-center justify-center p-6 z-20 animate-in fade-in">
-              <div className="max-w-md w-full text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center mx-auto">
-                  <CheckCircle className="h-6 w-6 text-[#0E4D41]" />
+            <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 z-20 animate-in fade-in">
+              <div className="max-w-md w-full text-center space-y-3.5 sm:space-y-4">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center mx-auto">
+                  <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-[#0E4D41]" />
                 </div>
                 <div>
-                  <h4 className="text-[17px] font-bold text-[#203430]">Finalize Payroll?</h4>
+                  <h4 className="text-base sm:text-[17px] font-bold text-[#203430]">Finalize Payroll?</h4>
                   <p className="text-xs text-[#63716E] mt-1">
                     Confirm net compensation disbursement for <strong>{employee.name}</strong> for{" "}
                     <strong>{period}</strong>.
@@ -1271,18 +1278,18 @@ export function EmployeePayrollModal({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-3 pt-2">
+                <div className="flex items-center justify-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => setShowConfirmFinalize(false)}
-                    className="px-4 py-2 text-xs font-semibold text-[#63716E] hover:text-[#203430] cursor-pointer"
+                    className="h-9 px-4 text-xs font-semibold text-[#63716E] hover:text-[#203430] border border-[#E5E6E6] rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmFinalizeClick}
-                    className="px-5 py-2 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl cursor-pointer shadow-xs"
+                    className="h-9 px-4 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl cursor-pointer shadow-xs"
                   >
                     Confirm Finalization
                   </button>

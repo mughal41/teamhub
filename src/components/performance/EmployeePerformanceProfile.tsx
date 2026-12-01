@@ -38,7 +38,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
   const statusBadge = employee.score >= 90 ? "Exceeds Expectations" : employee.score >= 80 ? "Meets All Expectations" : "Fully Achieving";
 
   return (
-    <div className="space-y-6 animate-fadeIn p-2 sm:p-4 max-w-7xl mx-auto" id="previous-reports-screen">
+    <div className="space-y-5 sm:space-y-6 animate-fadeIn p-0 sm:p-4 max-w-7xl mx-auto" id="previous-reports-screen">
       {/* Breadcrumb Navigation */}
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#63716E]">
         <span className="hover:text-[#006b5f] transition-colors cursor-pointer" onClick={onBack}>Dashboard</span>
@@ -49,7 +49,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
       </div>
 
       {/* Profile Header Card */}
-      <section className="bg-white border border-[#E5E6E6] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start shadow-sm relative overflow-hidden">
+      <section className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-8 flex flex-col md:flex-row gap-5 sm:gap-6 items-start shadow-sm relative overflow-hidden">
         {/* Decorative corner accent */}
         <div className="absolute right-0 top-0 w-24 h-24 bg-[#E4F2D3]/15 rounded-full blur-2xl pointer-events-none" />
 
@@ -68,7 +68,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-1.5">
-                <h2 className="font-sans text-2xl sm:text-3xl font-extrabold text-[#203430] tracking-tight">{employee.name}</h2>
+                <h2 className="font-sans text-xl sm:text-3xl font-extrabold text-[#203430] tracking-tight">{employee.name}</h2>
                 <span className="px-3 py-1 bg-[#E4F2D3] text-[#0E4D41] text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-full border border-[#0E4D41]/10">
                   {statusBadge}
                 </span>
@@ -76,18 +76,18 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
               <p className="text-[#63716E] text-sm font-medium">{employee.role} • {employee.id}</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-2 lg:pt-0 border-t border-slate-50 lg:border-t-0 text-left">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 pt-3 lg:pt-0 border-t border-slate-50 lg:border-t-0 text-left">
               <div>
                 <p className="text-[10px] text-[#63716E] font-extrabold uppercase tracking-widest mb-1">Department</p>
-                <p className="text-13px font-bold text-[#203430]">{employee.subRole}</p>
+                <p className="text-[13px] font-bold text-[#203430]">{employee.subRole}</p>
               </div>
               <div>
                 <p className="text-[10px] text-[#63716E] font-extrabold uppercase tracking-widest mb-1">Location</p>
-                <p className="text-13px font-bold text-[#203430] whitespace-nowrap">London • UK</p>
+                <p className="text-[13px] font-bold text-[#203430] whitespace-nowrap">London • UK</p>
               </div>
               <div>
                 <p className="text-[10px] text-[#63716E] font-extrabold uppercase tracking-widest mb-1">Cycle</p>
-                <p className="text-13px font-bold text-[#203430]">H1 2026</p>
+                <p className="text-[13px] font-bold text-[#203430]">H1 2026</p>
               </div>
             </div>
           </div>
@@ -97,7 +97,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
       {/* Main Grid: Snapshot on Left, Competencies on Right */}
       <div className="grid grid-cols-12 gap-6">
         {/* Left Hand: Performance Snapshot (KPIs) */}
-        <div className="col-span-12 lg:col-span-4 bg-white border border-[#E5E6E6] rounded-2xl p-6 space-y-6 flex flex-col shadow-sm">
+        <div className="col-span-12 lg:col-span-4 bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 space-y-5 sm:space-y-6 flex flex-col shadow-sm">
           <h3 className="font-sans text-sm font-black text-[#203430] flex items-center gap-2 border-b border-slate-50 pb-3">
             <TrendingUp className="text-[#006b5f] h-5 w-5" />
             Performance Snapshot
@@ -145,7 +145,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
         </div>
 
         {/* Right Hand: Competency Matrix (Expanded full row width layout) */}
-        <div className="col-span-12 lg:col-span-8 bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm">
+        <div className="col-span-12 lg:col-span-8 bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-50 pb-4 mb-6">
             <h3 className="font-sans text-sm font-black text-[#203430] flex items-center gap-2">
               <Layers className="text-[#006b5f] h-5 w-5" />
@@ -272,8 +272,8 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
       </div>
 
       {/* Full Rows: 360-Degree Feedback Summary */}
-      <section className="bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+      <section className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 sm:space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-50 pb-3">
           <h3 className="font-sans text-sm font-black text-[#203430] flex items-center gap-2">
             <Users className="text-[#006b5f] h-5 w-5" />
             360-Degree Feedback Summary
@@ -281,7 +281,7 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
           <span className="text-xs font-bold text-[#006b5f] hover:underline cursor-pointer">View Detailed Feedbacks</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div className="bg-slate-50/75 p-4 rounded-xl border border-slate-100 text-center">
             <p className="text-[10px] text-[#63716E] font-extrabold uppercase tracking-widest mb-1">Peers Feedback</p>
             <p className="text-2xl font-black text-[#203430]">4.8 <span className="text-xs font-medium text-[#63716E]">/ 5</span></p>

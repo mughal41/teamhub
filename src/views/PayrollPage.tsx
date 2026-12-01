@@ -33,6 +33,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
 import {
   LineChart,
   Line,
@@ -490,21 +491,20 @@ export default function PayrollPage() {
       title="Payroll"
       breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Payroll" }]}
     >
-      <div className="space-y-5 relative">
+      <div className="space-y-5 relative pb-16 sm:pb-0">
         <RoleScopeBanner module="payroll" />
         {/* Real-time Interactive Toast Indicator */}
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-[#203430] text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
-            <CheckCircle className="h-4 w-4 text-[#35BFA3]" />
-            <span className="text-[13px] font-semibold">{toast}</span>
+          <div className="fixed bottom-16 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
+            <CheckCircle className="h-4 w-4 text-[#35BFA3] shrink-0" />
+            <span className="text-[12px] sm:text-[13px] font-semibold">{toast}</span>
           </div>
         )}
 
         {/* =========================================================================
-            ROW 1: FOUR SUMMARY CARDS (Matching Figma Layout & Dimensions)
-            Total Salary ($352,000), Total Allowances ($15,000), Total Overtime ($4,800), Total Incentives ($6,500)
+            ROW 1: FOUR SUMMARY CARDS (Responsive 2-up on mobile, 4-up on lg)
             ========================================================================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           {[
             {
               label: "Total Salary",
@@ -541,18 +541,18 @@ export default function PayrollPage() {
           ].map((stat) => (
             <Card
               key={stat.label}
-              className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex items-center justify-between h-[116px] transition-shadow hover:shadow-xs"
+              className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex items-center justify-between gap-2 min-h-[96px] h-auto sm:h-[116px] transition-shadow hover:shadow-xs"
             >
-              <div className="space-y-1.5 min-w-0">
-                <p className="text-[12px] text-[#63716E] font-normal leading-[130%]">
+              <div className="space-y-1 sm:space-y-1.5 min-w-0">
+                <p className="text-[11px] sm:text-[12px] text-[#63716E] font-normal leading-[130%] truncate">
                   {stat.label}
                 </p>
-                <p className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%] truncate">
+                <p className="text-[19px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%] truncate">
                   {stat.val}
                 </p>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 flex-wrap">
                   <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] flex items-center">
-                    <span className="text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
                       {stat.change}
                     </span>
                   </div>
@@ -563,8 +563,8 @@ export default function PayrollPage() {
                   )}
                 </div>
               </div>
-              <div className="h-[60px] w-[60px] bg-[#F7F7F7] rounded-[8px] flex items-center justify-center shrink-0">
-                <stat.icon className="h-8 w-8" style={{ color: stat.iconColor }} />
+              <div className="h-9 w-9 sm:h-[60px] sm:w-[60px] bg-[#F7F7F7] rounded-[8px] flex items-center justify-center shrink-0">
+                <stat.icon className="h-5 w-5 sm:h-8 sm:w-8" style={{ color: stat.iconColor }} />
               </div>
             </Card>
           ))}
@@ -956,7 +956,7 @@ export default function PayrollPage() {
         {/* =========================================================================
             ROW 3: PAYROLL LIST (TABLE) WITH CONTROLS & PERIOD SELECTOR
             ========================================================================= */}
-        <Card className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col min-h-[708px]">
+        <Card className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[708px]">
           {/* Table Header Controls */}
           <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EBECEB]">
             <div className="flex items-center gap-3">
@@ -1049,7 +1049,7 @@ export default function PayrollPage() {
             {/* Right Action Tools: Search, Filter, Sort */}
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Search Field */}
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#203430]" />
                 <input
                   type="text"
@@ -1059,7 +1059,7 @@ export default function PayrollPage() {
                     setCurrentPage(1);
                   }}
                   placeholder="Search employee, ID, etc"
-                  className="pl-8 pr-3 h-[34px] w-[200px] sm:w-[223px] bg-[#F7F7F7] rounded-[8px] border-none text-[12px] text-[#203430] placeholder-[#63716E] outline-none focus:ring-1 focus:ring-[#35BFA3]"
+                  className="pl-8 pr-3 h-[34px] w-full sm:w-[223px] bg-[#F7F7F7] rounded-[8px] border-none text-[12px] text-[#203430] placeholder-[#63716E] outline-none focus:ring-1 focus:ring-[#35BFA3]"
                 />
                 {searchTerm && (
                   <button
@@ -1200,8 +1200,138 @@ export default function PayrollPage() {
             </div>
           </div>
 
-          {/* Table Container */}
-          <div className="flex-1 overflow-x-auto">
+          {/* Mobile Stacked Card List (< sm) */}
+          <div className="sm:hidden divide-y divide-[#EBECEB]">
+            {paginatedPayrolls.length === 0 ? (
+              <div className="px-4 py-12 text-center space-y-2">
+                <div className="h-10 w-10 bg-slate-50 border border-slate-200 rounded-full flex items-center justify-center text-slate-400 mx-auto">
+                  <CircleDollarSign className="h-5 w-5" />
+                </div>
+                <p className="text-[13px] font-bold text-[#203430]">
+                  No payroll records available for this period.
+                </p>
+                <p className="text-[11px] text-[#63716E]">
+                  There are no payroll registers recorded for {activePeriodLabel}.
+                </p>
+              </div>
+            ) : (
+              paginatedPayrolls.map((emp) => (
+                <div
+                  key={`mob-${emp.id}`}
+                  onClick={() => handleRowClick(emp)}
+                  className="p-3.5 space-y-2.5 active:bg-[#F7F7F7] transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={emp.avatar}
+                        alt={emp.name}
+                        className="h-8 w-8 rounded-full object-cover bg-[#35BFA3] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[#203430] truncate">
+                          {emp.name}
+                        </p>
+                        <p className="text-[11px] text-[#63716E] truncate">
+                          {emp.role} · {emp.id}
+                        </p>
+                      </div>
+                    </div>
+                    {emp.status === "Paid" ? (
+                      <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                        <CheckCircle className="h-2.5 w-2.5" />
+                        <span>Paid</span>
+                      </span>
+                    ) : emp.status === "Processed" ? (
+                      <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                        <Check className="h-2.5 w-2.5" />
+                        <span>Processed</span>
+                      </span>
+                    ) : emp.status === "Pending" ? (
+                      <span className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                        <Clock className="h-2.5 w-2.5" />
+                        <span>Pending</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 bg-[#E5E6E6] text-[#203430] px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                        <FileText className="h-2.5 w-2.5" />
+                        <span>{emp.status || "Draft"}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F7F7F7] px-3 py-2 text-[11px]">
+                    <div>
+                      <p className="text-[10px] text-[#63716E]">Base Salary</p>
+                      <p className="font-semibold text-[#203430]">{emp.salary}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-[#63716E]">Net Pay</p>
+                      <p className="font-bold text-[#0E4D41]">{emp.total}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-[#63716E]">Pay Date</p>
+                      <p className="font-medium text-[#203430]">{emp.date}</p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between gap-2 pt-0.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="text-[10px] text-[#63716E] truncate">
+                      Allowances {emp.allowance} · Deduct {emp.deduct}
+                    </span>
+                    {emp.status === "Paid" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPayslip(emp)}
+                        className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#203430] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <FileText className="h-3 w-3" />
+                        <span>Payslip</span>
+                      </button>
+                    ) : emp.status === "Processed" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRowClick(emp)}
+                        className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <span>View Details</span>
+                      </button>
+                    ) : emp.status === "Draft" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRowClick(emp)}
+                        className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <span>Continue</span>
+                      </button>
+                    ) : emp.status === "Pending" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRowClick(emp)}
+                        className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <span>Review</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleRowClick(emp)}
+                        className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <span>Process</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table Container */}
+          <div className="hidden sm:block flex-1 overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#F7F7F7] select-none">
                 <tr className="text-[10px] font-normal text-[#63716E] border-b border-[#EBECEB]">
@@ -1607,6 +1737,53 @@ export default function PayrollPage() {
         onClose={() => setIsPayslipModalOpen(false)}
         employee={payslipEmployee}
         period={activePeriodLabel}
+      />
+
+      {/* Mobile Bottom Quick Action Bar */}
+      <MobileQuickActionBar
+        actions={(() => {
+          const pendingCount = payrolls.filter((p) => p.status === "Pending").length;
+          const firstPaid = payrolls.find((p) => p.status === "Paid");
+          const actions: MobileQuickAction[] = [];
+          if (canRunPayroll) {
+            actions.push({
+              id: "pay-structures",
+              label: "Pay Structures",
+              icon: <Layers className="h-3.5 w-3.5" />,
+              variant: "forest",
+              onClick: () => navigate("/payroll/pay-structures"),
+            });
+            actions.push({
+              id: "payroll-pending",
+              label: statusFilter === "Pending" ? "All Runs" : "Pending Runs",
+              icon: <Clock className="h-3.5 w-3.5" />,
+              variant: "sage",
+              badge: pendingCount,
+              onClick: () => {
+                setStatusFilter((prev) => (prev === "Pending" ? "All" : "Pending"));
+                setCurrentPage(1);
+              },
+            });
+          } else if (firstPaid) {
+            actions.push({
+              id: "download-payslip",
+              label: "View Payslip",
+              icon: <FileText className="h-3.5 w-3.5" />,
+              variant: "mint",
+              onClick: () => handleDownloadPayslip(firstPaid),
+            });
+          }
+          if (actions.length === 1 && payrolls[0]) {
+            actions.push({
+              id: "latest-breakdown",
+              label: "Breakdown",
+              icon: <CircleDollarSign className="h-3.5 w-3.5" />,
+              variant: "sage",
+              onClick: () => handleRowClick(payrolls[0]),
+            });
+          }
+          return actions;
+        })()}
       />
     </AppLayout>
   );

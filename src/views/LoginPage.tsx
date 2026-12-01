@@ -83,8 +83,8 @@ export default function LoginPage() {
       <form className="w-full space-y-5" onSubmit={handleSubmit} noValidate>
         {/* Error notification banner */}
         {errorMessage && (
-          <div className="p-3.5 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5">
-            <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-[10px] bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-2.5">
+            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1 font-medium">{errorMessage}</div>
           </div>
         )}
@@ -241,11 +241,14 @@ export default function LoginPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full max-w-md bg-white rounded-[16px] shadow-2xl border border-[#E2E8F0] p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-[16px] shadow-2xl border border-[#E2E8F0] p-4 sm:p-6 space-y-3.5 sm:space-y-4 max-h-[92dvh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-9 h-1 rounded-full bg-slate-300" />
+            </div>
             <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-              <h3 className="text-lg font-bold text-[#111827]">Reset Password</h3>
+              <h3 className="text-base sm:text-lg font-bold text-[#111827]">Reset Password</h3>
               <button
                 type="button"
                 onClick={() => setIsForgotModalOpen(false)}

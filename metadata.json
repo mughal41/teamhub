@@ -1,6 +1,8 @@
 {
-  "name": "TeamHub",
+  "name": "TeamHub Version 2 Continuation",
   "description": "Unified HR management platform for recruitment, payroll, performance, and employee engagement.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

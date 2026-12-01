@@ -34,8 +34,10 @@ import {
   ChartFilterSelection,
 } from "../components/attendance/AttendanceOverviewChart";
 import { useAuth } from "../context/AuthContext";
-import { filterByRoleScope } from "../lib/roleScope";
+import { useGlobalModals } from "../context/GlobalModalsContext";
+import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -56,9 +58,18 @@ const managersList = [
 
 export default function AttendancePage() {
   const navigate = useNavigate();
-  const { canView, isOwnOnly, user } = useAuth();
-  const canMarkAttendance = canView("attendance");
+  const { canView, canApprove, canManage, isOwnOnly, user } = useAuth();
+  const canManageAttendance = canManage("attendance");
+  const canApproveAttendance = canApprove("attendance");
+  const canRequestOwnFix = canView("attendance");
   const attendanceOwnOnly = isOwnOnly("attendance");
+  const selfIdentity = ROLE_IDENTITY[user?.roleId ?? "employee"];
+  const isOwnRecord = React.useCallback(
+    (rec: { id?: string; name?: string }) =>
+      rec.id === selfIdentity.employeeId ||
+      (rec.name || "").trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
+    [selfIdentity.employeeId, selfIdentity.employeeName]
+  );
 
   // Load records from db_attendance, defaulting to initialAttendance from Figma design
   const [recordsRaw, setRecordsState] = React.useState<AttendanceRecord[]>(() => {
@@ -103,14 +114,29 @@ export default function AttendancePage() {
     };
   }, []);
 
-  // Toast feedback
-  const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (toastMessage) {
-      const timer = setTimeout(() => setToastMessage(null), 3000);
-      return () => clearTimeout(timer);
+  // Toast feedback (with optional Undo action)
+  const [toastState, setToastState] = React.useState<{
+    message: string;
+    onUndo?: () => void;
+  } | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
+  const setToastMessage = React.useCallback((message: string | null, onUndo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    if (!message) {
+      setToastState(null);
+      return;
     }
-  }, [toastMessage]);
+    setToastState({ message, onUndo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastState(null);
+      toastTimerRef.current = null;
+    }, onUndo ? 6000 : 3200);
+  }, []);
+  React.useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Controls state
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -129,7 +155,9 @@ export default function AttendancePage() {
   const [pageSize, setPageSize] = React.useState(10);
   const [isPageSizeOpen, setIsPageSizeOpen] = React.useState(false);
 
-  // Modal State
+  const { openFixPunch } = useGlobalModals();
+
+  // Modal State (Own Fix Punch uses GlobalModalsContext; Team 2-stage review uses AttendanceCorrectionModal)
   const [selectedRequest, setSelectedRequest] = React.useState<AttendanceRecord | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = React.useState(false);
   const [commentText, setCommentText] = React.useState("");
@@ -415,8 +443,47 @@ export default function AttendancePage() {
     }
   };
 
+  const handleWithdrawOwnFix = React.useCallback(
+    (rec: AttendanceRecord) => {
+      const snapshot = { ...rec };
+      const cleared: AttendanceRecord = {
+        ...rec,
+        forwardedStatus: "None",
+        hrApprovalStatus: "Approved",
+        requestedIn: undefined,
+        requestedOut: undefined,
+        requestedBreakOut: undefined,
+        requestedBreakIn: undefined,
+        reasonCategory: undefined,
+        comment: "",
+        forwardedTo: "",
+      };
+      const updated = recordsRaw.map((r) =>
+        r.id === rec.id && r.date === rec.date ? cleared : r
+      );
+      setRecords(updated);
+      setSelectedRequest(cleared);
+      setToastMessage(`Punch fix for ${rec.date} withdrawn`, () => {
+        const latest = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
+        const restored = latest.map((r) =>
+          r.id === snapshot.id && r.date === snapshot.date ? snapshot : r
+        );
+        setRecords(restored);
+        setToastMessage(`Restored punch fix for ${snapshot.date}`);
+      });
+    },
+    [recordsRaw, setToastMessage]
+  );
+
   // Modal open
   const handleOpenDetails = (record: AttendanceRecord) => {
+    if (attendanceOwnOnly || isOwnRecord(record)) {
+      openFixPunch({
+        record,
+        onWithdraw: handleWithdrawOwnFix,
+      });
+      return;
+    }
     setSelectedRequest(record);
     setCommentText(record.comment || "");
     setForwardTo(record.forwardedTo || "");
@@ -425,12 +492,20 @@ export default function AttendancePage() {
     setIsDetailModalOpen(true);
   };
 
+  const handleOpenOwnCorrection = React.useCallback(() => {
+    const ownRec = recordsRaw.find((r) => isOwnRecord(r)) ?? null;
+    openFixPunch({
+      record: ownRec,
+      onWithdraw: handleWithdrawOwnFix,
+    });
+  }, [recordsRaw, isOwnRecord, openFixPunch, handleWithdrawOwnFix]);
+
   // Handle save edited record in modal
   const handleSaveModal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRequest) return;
-    const updated = records.map((r) =>
-      r.id === selectedRequest.id
+    const updated = recordsRaw.map((r) =>
+      r.id === selectedRequest.id && r.date === selectedRequest.date
         ? {
             ...r,
             in: editIn,
@@ -447,8 +522,8 @@ export default function AttendancePage() {
 
   const handleUpdateStatus = (newStatus: "Approved" | "Rejected") => {
     if (!selectedRequest) return;
-    const updated = records.map((r) =>
-      r.id === selectedRequest.id
+    const updated = recordsRaw.map((r) =>
+      r.id === selectedRequest.id && r.date === selectedRequest.date
         ? { ...r, hrApprovalStatus: newStatus }
         : r
     );
@@ -465,34 +540,47 @@ export default function AttendancePage() {
       <div className="space-y-5">
         <RoleScopeBanner module="attendance" />
         {/* Toast Notification */}
-        {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
-            <Check className="h-4 w-4 text-[#35BFA3]" />
-            <span>{toastMessage}</span>
+        {toastState && (
+          <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 left-4 sm:left-auto z-50 bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Check className="h-4 w-4 text-[#35BFA3] shrink-0" />
+              <span className="truncate">{toastState.message}</span>
+            </div>
+            {toastState.onUndo && (
+              <button
+                type="button"
+                onClick={() => {
+                  const undoFn = toastState.onUndo;
+                  setToastMessage(null);
+                  undoFn?.();
+                }}
+                className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
 
         {/* =========================================================================
             TOP SECTION: SUMMARY & CHARTS (Height: 195px matching Figma Specs)
             ========================================================================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Card 1: Present (width: 175px in Figma, responsive lg:col-span-3 xl:col-span-2) */}
-          <div className="lg:col-span-3 xl:col-span-2 bg-white rounded-[16px] h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            {/* Detail Header: bg-[#E4F2D3], height: 51px */}
-            <div className="bg-[#E4F2D3] px-4 py-3.5 h-[51px] flex items-center shrink-0">
-              <h3 className="text-[16px] font-semibold text-[#203430] leading-none">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-5 items-stretch">
+          {/* Card 1: Present */}
+          <div className="lg:col-span-3 xl:col-span-2 bg-white rounded-[16px] min-h-[132px] sm:min-h-[175px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
+            <div className="bg-[#E4F2D3] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
+              <h3 className="text-[13px] sm:text-[16px] font-semibold text-[#203430] leading-none">
                 Present
               </h3>
             </div>
 
-            {/* Main Body: height: 128px */}
-            <div className="p-4 flex flex-col justify-between flex-1">
+            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                  <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
                     {presentMetrics.presentCount}
                   </p>
-                  <p className="text-[10px] text-[#63716E] mt-1.5 font-normal">
+                  <p className="text-[10px] text-[#63716E] mt-1 font-normal">
                     Employees
                   </p>
                 </div>
@@ -502,12 +590,12 @@ export default function AttendancePage() {
                     <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
                       <span
                         className={cn(
-                          "text-[16px] font-semibold leading-none",
+                          "text-[14px] sm:text-[16px] font-semibold leading-none",
                           presentMetrics.vsYesterday.isPositive
                             ? "text-[#35BFA3]"
                             : presentMetrics.vsYesterday.isNeutral
                             ? "text-[#63716E]"
-                            : "text-[#E63D4B]"
+                            : "text-[#475569]"
                         )}
                       >
                         {presentMetrics.vsYesterday.label}
@@ -520,16 +608,15 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Bottom Additional Numbers Bar */}
               <div className="bg-[#F7F7F7] rounded-[8px] px-2.5 py-1 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1">
-                  <span className="text-[16px] font-semibold text-[#0E4D41]">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
                     {presentMetrics.onTimeCount}
                   </span>
                   <span className="text-[10px] text-[#63716E]">On-Time</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-[16px] font-semibold text-[#0E4D41]">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
                     {presentMetrics.lateCount}
                   </span>
                   <span className="text-[10px] text-[#63716E]">Late</span>
@@ -538,23 +625,21 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* Card 2: On Leave (width: 271px in Figma, responsive lg:col-span-3 xl:col-span-3) */}
-          <div className="lg:col-span-3 xl:col-span-3 bg-white rounded-[16px] h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            {/* Detail Header: bg-[#35BFA3], height: 51px */}
-            <div className="bg-[#35BFA3] px-4 py-3.5 h-[51px] flex items-center shrink-0">
-              <h3 className="text-[16px] font-semibold text-white leading-none">
+          {/* Card 2: On Leave */}
+          <div className="lg:col-span-3 xl:col-span-3 bg-white rounded-[16px] min-h-[132px] sm:min-h-[175px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
+            <div className="bg-[#35BFA3] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
+              <h3 className="text-[13px] sm:text-[16px] font-semibold text-white leading-none">
                 On Leave
               </h3>
             </div>
 
-            {/* Main Body */}
-            <div className="p-4 flex flex-col justify-between flex-1">
+            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                  <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
                     {onLeaveMetrics.onLeaveCount}
                   </p>
-                  <p className="text-[10px] text-[#63716E] mt-1.5 font-normal">
+                  <p className="text-[10px] text-[#63716E] mt-1 font-normal">
                     Employees
                   </p>
                 </div>
@@ -564,12 +649,12 @@ export default function AttendancePage() {
                     <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
                       <span
                         className={cn(
-                          "text-[16px] font-semibold leading-none",
+                          "text-[14px] sm:text-[16px] font-semibold leading-none",
                           onLeaveMetrics.vsYesterday.isPositive
                             ? "text-[#35BFA3]"
                             : onLeaveMetrics.vsYesterday.isNeutral
                             ? "text-[#63716E]"
-                            : "text-[#E63D4B]"
+                            : "text-[#475569]"
                         )}
                       >
                         {onLeaveMetrics.vsYesterday.label}
@@ -582,22 +667,21 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Bottom Additional Numbers Bar: 3 items */}
               <div className="bg-[#F7F7F7] rounded-[8px] px-2.5 py-1 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1">
-                  <span className="text-[16px] font-semibold text-[#0E4D41]">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
                     {onLeaveMetrics.annualCount}
                   </span>
-                  <span className="text-[10px] text-[#63716E]">Annual Leave</span>
+                  <span className="text-[10px] text-[#63716E]">Annual</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-[16px] font-semibold text-[#0E4D41]">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
                     {onLeaveMetrics.sickCount}
                   </span>
-                  <span className="text-[10px] text-[#63716E]">Sick Leave</span>
+                  <span className="text-[10px] text-[#63716E]">Sick</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-[16px] font-semibold text-[#0E4D41]">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
                     {onLeaveMetrics.othersCount}
                   </span>
                   <span className="text-[10px] text-[#63716E]">Others</span>
@@ -606,22 +690,20 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* Card 3: Absent (width: 135px in Figma, responsive lg:col-span-2 xl:col-span-2) */}
-          <div className="lg:col-span-2 xl:col-span-2 bg-white rounded-[16px] h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            {/* Detail Header: bg-[#0E4D41], height: 51px */}
-            <div className="bg-[#0E4D41] px-4 py-3.5 h-[51px] flex items-center shrink-0">
-              <h3 className="text-[16px] font-semibold text-white leading-none">
+          {/* Card 3: Absent */}
+          <div className="col-span-2 sm:col-span-2 lg:col-span-2 xl:col-span-2 bg-white rounded-[16px] min-h-[110px] sm:min-h-[165px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
+            <div className="bg-[#0E4D41] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
+              <h3 className="text-[13px] sm:text-[16px] font-semibold text-white leading-none">
                 Absent
               </h3>
             </div>
 
-            {/* Main Body */}
-            <div className="p-4 flex flex-col justify-between flex-1">
+            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
               <div>
-                <p className="text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
                   {absentMetrics.absentCount}
                 </p>
-                <p className="text-[10px] text-[#63716E] mt-1.5 font-normal">
+                <p className="text-[10px] text-[#63716E] mt-1 font-normal">
                   Employees
                 </p>
               </div>
@@ -631,12 +713,12 @@ export default function AttendancePage() {
                   <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
                     <span
                       className={cn(
-                        "text-[16px] font-semibold leading-none",
+                        "text-[14px] sm:text-[16px] font-semibold leading-none",
                         absentMetrics.vsYesterday.isPositive
                           ? "text-[#35BFA3]"
                           : absentMetrics.vsYesterday.isNeutral
                           ? "text-[#63716E]"
-                          : "text-[#E63D4B]"
+                          : "text-[#475569]"
                       )}
                     >
                       {absentMetrics.vsYesterday.label}
@@ -693,9 +775,9 @@ export default function AttendancePage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               {/* Search input */}
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#203430]" />
                 <input
                   type="text"
@@ -705,7 +787,7 @@ export default function AttendancePage() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="pl-8 pr-3 h-[34px] w-[200px] sm:w-[223px] bg-[#F7F7F7] text-[#203430] placeholder:text-[#63716E] rounded-[8px] text-[12px] outline-none border border-transparent focus:border-[#35BFA3]"
+                  className="pl-8 pr-3 h-[34px] w-full sm:w-[223px] bg-[#F7F7F7] text-[#203430] placeholder:text-[#63716E] rounded-[8px] text-[12px] outline-none border border-transparent focus:border-[#35BFA3]"
                 />
               </div>
 
@@ -722,7 +804,7 @@ export default function AttendancePage() {
                 </button>
 
                 {isFilterOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in space-y-3">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-32px)] bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in space-y-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[#63716E] block mb-1">
                         Filter by Status
@@ -771,7 +853,7 @@ export default function AttendancePage() {
                           setIsFilterOpen(false);
                           setToastMessage("Filters cleared.");
                         }}
-                        className="text-[11px] font-medium text-rose-600 hover:underline cursor-pointer"
+                        className="text-[11px] font-medium text-[#63716E] hover:text-[#203430] hover:underline cursor-pointer"
                       >
                         Reset All
                       </button>
@@ -800,7 +882,7 @@ export default function AttendancePage() {
                 </button>
 
                 {isSortOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-40 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-40 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in">
                     {[
                       "Name",
                       "Job Title",
@@ -832,23 +914,146 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Mark Attendance Button (formerly Apply Attendance) */}
-              {canMarkAttendance && (
+              {/* Self-Service Punch Fix & HR Mark Attendance */}
+              {canRequestOwnFix && (
+                <button
+                  type="button"
+                  onClick={handleOpenOwnCorrection}
+                  className={cn(
+                    "flex h-[34px] px-3 sm:px-3.5 rounded-[8px] text-[11.5px] sm:text-[12px] font-semibold items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
+                    canManageAttendance
+                      ? "bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F7F7]"
+                      : "bg-[#35BFA3] text-white hover:bg-[#28C2A9] shadow-2xs"
+                  )}
+                  title="Request an attendance correction or apply for a missing date"
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{attendanceOwnOnly ? "Request Correction" : "Fix My Punch"}</span>
+                </button>
+              )}
+
+              {canManageAttendance && (
                 <button
                   type="button"
                   onClick={() => setIsApplyModalOpen(true)}
-                  className="h-[34px] px-3.5 rounded-[8px] bg-[#35BFA3] text-white text-[12px] font-semibold hover:bg-[#28C2A9] flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-                  title={attendanceOwnOnly ? "Mark your own attendance" : "Directly mark employee attendance punches"}
+                  className="hidden sm:flex h-[34px] px-3.5 rounded-[8px] bg-[#35BFA3] text-white text-[12px] font-semibold hover:bg-[#28C2A9] items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                  title="Directly mark employee attendance punches"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>{attendanceOwnOnly ? "Punch / Mark Own" : "Mark Attendance"}</span>
+                  <span>Mark Attendance</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Table Container with Bounded Horizontal Scrolling */}
-          <div className="overflow-x-auto w-full">
+          {/* Mobile Attendance Card Stack */}
+          <div className="sm:hidden divide-y divide-[#EBECEB]" id="attendance-list-section">
+            {paginatedRecords.length === 0 ? (
+              <div className="py-8 text-center space-y-2.5">
+                <p className="text-xs text-[#63716E]">
+                  No employee attendance records match your active filter.
+                </p>
+                {canRequestOwnFix && (
+                  <button
+                    type="button"
+                    onClick={handleOpenOwnCorrection}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#35BFA3] text-white text-[11px] font-bold border-none cursor-pointer"
+                  >
+                    <Clock className="h-3.5 w-3.5" />
+                    Request Attendance / Correction
+                  </button>
+                )}
+              </div>
+            ) : (
+              paginatedRecords.map((r, i) => {
+                const ownRec = isOwnRecord(r);
+                const isPendingFix = r.forwardedStatus === "Pending";
+                return (
+                  <div
+                    key={`mob-att-${r.id}-${r.date}-${i}`}
+                    onClick={() => handleOpenDetails(r)}
+                    className="py-3 space-y-2 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={r.avatar}
+                          alt={r.name}
+                          className="h-8 w-8 rounded-full object-cover shrink-0"
+                          referrerPolicy="no-referrer"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                            {attendanceOwnOnly ? r.date : r.name}
+                          </p>
+                          <p className="text-[11px] text-[#63716E] truncate">
+                            {attendanceOwnOnly ? `${r.model} · ${r.duration || "8h 00m"}` : `${r.date} · ${r.model}`}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold leading-none whitespace-nowrap shrink-0",
+                          r.status === "On-Time" && "bg-[#35BFA3] text-white",
+                          r.status === "Late" && "bg-[#E4F2D3] text-[#0E4D41]",
+                          r.status === "On Leave" && "bg-[#E5E6E6] text-[#203430]",
+                          r.status === "Absent" && "bg-[#0E4D41] text-white"
+                        )}
+                      >
+                        {isPendingFix ? `${r.status} · Fix Pending` : r.status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between bg-[#F7F7F7] rounded-xl px-3 py-1.5 text-[11px]">
+                      <div>
+                        <span className="text-[#63716E] mr-1">In</span>
+                        <span className="font-semibold text-[#203430]">{r.in || "—"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#63716E] mr-1">Out</span>
+                        <span className="font-semibold text-[#203430]">{r.out || "—"}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {ownRec && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetails(r)}
+                            className="px-2.5 py-1 rounded-lg bg-[#F7F7F7] hover:bg-[#EBECEB] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            {isPendingFix ? "Update Fix" : "Fix Punch"}
+                          </button>
+                          {isPendingFix && (
+                            <button
+                              type="button"
+                              onClick={() => handleWithdrawOwnFix(r)}
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                            >
+                              Withdraw
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {!ownRec && canApproveAttendance && isPendingFix && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetails(r)}
+                          className="px-2.5 py-1 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
+                        >
+                          Review
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table Container with Bounded Horizontal Scrolling */}
+          <div className="hidden sm:block overflow-x-auto w-full">
             <table className="w-full text-left border-collapse min-w-[900px]">
               {/* Header row: height 42px, bg-[#F7F7F7], rounded 8px */}
               <thead>
@@ -939,7 +1144,7 @@ export default function AttendancePage() {
                 ) : (
                   paginatedRecords.map((r, i) => (
                     <tr
-                      key={r.id || i}
+                      key={`${r.id}-${r.date}-${i}`}
                       onClick={() => handleOpenDetails(r)}
                       className="h-[54px] hover:bg-[#F7F7F7]/70 cursor-pointer transition-colors group"
                       title="Click to view and edit attendance record"
@@ -1019,14 +1224,16 @@ export default function AttendancePage() {
                       <td className="px-3 py-2.5">
                         <span
                           className={cn(
-                            "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-none",
+                            "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-none whitespace-nowrap",
                             r.status === "On-Time" && "bg-[#35BFA3] text-white",
                             r.status === "Late" && "bg-[#E4F2D3] text-[#203430]",
                             r.status === "On Leave" && "bg-[#E5E6E6] text-[#203430]",
                             r.status === "Absent" && "bg-[#0E4D41] text-white"
                           )}
                         >
-                          {r.status}
+                          {r.forwardedStatus === "Pending"
+                            ? `${r.status} · Fix Pending`
+                            : r.status}
                         </span>
                       </td>
                     </tr>
@@ -1037,9 +1244,9 @@ export default function AttendancePage() {
           </div>
 
           {/* Table Footer: Show Results & Pagination */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 mt-2 border-t border-[#E5E6E6] text-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-3.5 sm:pt-4 mt-2 border-t border-[#E5E6E6] text-xs">
             {/* Left: Show 10 of results */}
-            <div className="flex items-center gap-2 text-[#757575] text-[14px]" data-dropdown-container>
+            <div className="flex items-center gap-2 text-[#757575] text-[12px] sm:text-[14px]" data-dropdown-container>
               <span>Show</span>
               <div className="relative">
                 <button
@@ -1183,7 +1390,7 @@ export default function AttendancePage() {
         </div>
 
         {/* =========================================================================
-            ATTENDANCE RECORD & VERIFICATION MODAL (2-STAGE APPROVAL & PUNCH COMPARE)
+            2-STAGE TEAM REVIEW MODAL (LEAD / HR) — Self Fix uses GlobalModalsContext
             ========================================================================= */}
         <AttendanceCorrectionModal
           isOpen={isDetailModalOpen}
@@ -1201,8 +1408,8 @@ export default function AttendancePage() {
                 hour: "2-digit",
                 minute: "2-digit",
               });
-            const updated = records.map((r) =>
-              r.id === recordId
+            const updated = recordsRaw.map((r) =>
+              r.id === recordId && (!selectedRequest?.date || r.date === selectedRequest.date)
                 ? {
                     ...r,
                     forwardedStatus: "Approved",
@@ -1236,8 +1443,8 @@ export default function AttendancePage() {
                 hour: "2-digit",
                 minute: "2-digit",
               });
-            const updated = records.map((r) =>
-              r.id === recordId
+            const updated = recordsRaw.map((r) =>
+              r.id === recordId && (!selectedRequest?.date || r.date === selectedRequest.date)
                 ? {
                     ...r,
                     forwardedStatus: "Rejected",
@@ -1271,8 +1478,8 @@ export default function AttendancePage() {
                 hour: "2-digit",
                 minute: "2-digit",
               });
-            const updated = records.map((r) =>
-              r.id === recordId
+            const updated = recordsRaw.map((r) =>
+              r.id === recordId && (!selectedRequest?.date || r.date === selectedRequest.date)
                 ? {
                     ...r,
                     hrApprovalStatus: "Approved",
@@ -1312,8 +1519,8 @@ export default function AttendancePage() {
                 hour: "2-digit",
                 minute: "2-digit",
               });
-            const updated = records.map((r) =>
-              r.id === recordId
+            const updated = recordsRaw.map((r) =>
+              r.id === recordId && (!selectedRequest?.date || r.date === selectedRequest.date)
                 ? {
                     ...r,
                     hrApprovalStatus: "Rejected",
@@ -1336,8 +1543,8 @@ export default function AttendancePage() {
             setToastMessage("Attendance correction final rejected by HR/Admin.");
           }}
           onUpdateRecord={(updatedRecord) => {
-            const updated = records.map((r) =>
-              r.id === updatedRecord.id ? updatedRecord : r
+            const updated = recordsRaw.map((r) =>
+              r.id === updatedRecord.id && r.date === updatedRecord.date ? updatedRecord : r
             );
             setRecords(updated);
             setSelectedRequest(updatedRecord);
@@ -1352,12 +1559,90 @@ export default function AttendancePage() {
           isOpen={isApplyModalOpen}
           onClose={() => setIsApplyModalOpen(false)}
           onMarkAttendance={(newRecord) => {
-            // Prepend new attendance record to state & collection
-            setRecords([newRecord, ...records]);
+            // Prepend new attendance record to full collection
+            setRecords([newRecord, ...recordsRaw]);
             setToastMessage(`Attendance marked for ${newRecord.name}!`);
           }}
         />
       </div>
+
+      {/* Slim Anchored Mobile Quick Action Bar */}
+      {canRequestOwnFix && (
+        <MobileQuickActionBar
+          actions={(() => {
+            if (canManageAttendance) {
+              const hrActions: MobileQuickAction[] = [
+                {
+                  id: "mark-att",
+                  label: "Mark Entry",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  onClick: () => setIsApplyModalOpen(true),
+                  variant: "mint",
+                },
+                {
+                  id: "fix-own",
+                  label: "Fix My Punch",
+                  icon: <Clock className="h-3.5 w-3.5" />,
+                  onClick: handleOpenOwnCorrection,
+                  variant: "sage",
+                },
+              ];
+              return hrActions;
+            }
+            if (canApproveAttendance) {
+              const pendingTeam = records.filter(
+                (r) => r.forwardedStatus === "Pending" && !isOwnRecord(r)
+              );
+              const leadActions: MobileQuickAction[] = [
+                {
+                  id: "fix-own",
+                  label: "Fix My Punch",
+                  icon: <Clock className="h-3.5 w-3.5" />,
+                  onClick: handleOpenOwnCorrection,
+                  variant: "mint",
+                },
+                {
+                  id: "review-next",
+                  label: "Approvals",
+                  icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                  badge: pendingTeam.length,
+                  onClick: () => {
+                    if (pendingTeam[0]) {
+                      handleOpenDetails(pendingTeam[0]);
+                    } else {
+                      document
+                        .getElementById("attendance-list-section")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  },
+                  variant: "forest",
+                },
+              ];
+              return leadActions;
+            }
+            const selfActions: MobileQuickAction[] = [
+              {
+                id: "fix-own",
+                label: "Fix My Punch",
+                icon: <Clock className="h-3.5 w-3.5" />,
+                onClick: handleOpenOwnCorrection,
+                variant: "mint",
+              },
+              {
+                id: "late-filter",
+                label: filterStatus === "Late" ? "All Logs" : "Late Only",
+                icon: <Filter className="h-3.5 w-3.5" />,
+                onClick: () => {
+                  setFilterStatus((prev) => (prev === "Late" ? "All" : "Late"));
+                  setCurrentPage(1);
+                },
+                variant: "sage",
+              },
+            ];
+            return selfActions;
+          })()}
+        />
+      )}
     </AppLayout>
   );
 }

@@ -367,14 +367,14 @@ export function AttendanceOverviewChart({
   }, [timeframe, appliedCustomLabel]);
 
   return (
-    <div className="lg:col-span-4 xl:col-span-5 bg-white rounded-[16px] h-[195px] p-4 shadow-2xs border border-[#EBECEB] flex items-center justify-between gap-4 relative">
-      {/* Left Column: Title, Picker, Legend */}
+    <div className="col-span-2 sm:col-span-2 lg:col-span-4 xl:col-span-5 bg-white rounded-[16px] h-auto sm:h-[195px] p-3.5 sm:p-4 shadow-2xs border border-[#EBECEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 relative">
+      {/* Left / Top Column: Title, Picker, Legend */}
       <div
-        className="flex flex-col justify-between h-full py-0.5 min-w-[140px] shrink-0"
+        className="flex flex-col justify-between sm:h-full py-0.5 w-full sm:w-auto sm:min-w-[140px] shrink-0 gap-2 sm:gap-0"
         data-chart-timeframe-dropdown
       >
-        <div>
-          <h3 className="text-[16px] font-semibold text-[#203430] leading-tight mb-2">
+        <div className="flex sm:block items-center justify-between gap-2">
+          <h3 className="text-[14px] sm:text-[16px] font-semibold text-[#203430] leading-tight sm:mb-2">
             Attendance Overview
           </h3>
 
@@ -383,14 +383,14 @@ export function AttendanceOverviewChart({
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="h-7 px-2.5 rounded-[8px] bg-[#F7F7F7] text-[#203430] text-[12px] font-medium flex items-center gap-1.5 hover:bg-[#EFEFEF] transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-[8px] bg-[#F7F7F7] text-[#203430] text-[11px] sm:text-[12px] font-medium flex items-center gap-1.5 hover:bg-[#EFEFEF] transition-colors cursor-pointer"
             >
               <span className="truncate max-w-[110px]">{displayTimeframeLabel}</span>
               <ChevronDown className="h-3 w-3 text-[#203430] shrink-0" />
             </button>
 
             {isDropdownOpen && (
-              <div className="absolute left-0 top-full mt-1 w-36 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in max-h-56 overflow-y-auto">
+              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-1 w-36 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in max-h-56 overflow-y-auto">
                 {PRESET_TIMEFRAMES.map((opt) => (
                   <button
                     key={opt}
@@ -420,7 +420,7 @@ export function AttendanceOverviewChart({
         </div>
 
         {/* Legend with Interactive Category Highlighting */}
-        <div className="space-y-1.5">
+        <div className="flex sm:block items-center gap-3 sm:space-y-1.5 flex-wrap">
           {/* Present Legend */}
           <div
             role="button"
@@ -436,12 +436,12 @@ export function AttendanceOverviewChart({
             }}
             title="Click to highlight Present attendance across chart"
             className={cn(
-              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
+              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
               highlightCategory === "Present" && "bg-[#E4F2D3]/60 ring-1 ring-[#0E4D41]/20 font-bold"
             )}
           >
             <div className="h-2.5 w-2.5 rounded-full bg-[#E4F2D3] shrink-0 border border-slate-300" />
-            <span className="text-[12px] text-[#63716E]">Present</span>
+            <span className="text-[11px] sm:text-[12px] text-[#63716E]">Present</span>
           </div>
 
           {/* On Leave Legend */}
@@ -459,12 +459,12 @@ export function AttendanceOverviewChart({
             }}
             title="Click to highlight On Leave attendance across chart"
             className={cn(
-              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
+              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
               highlightCategory === "On Leave" && "bg-[#35BFA3]/20 ring-1 ring-[#35BFA3] font-bold"
             )}
           >
             <div className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] shrink-0" />
-            <span className="text-[12px] text-[#63716E]">On Leave</span>
+            <span className="text-[11px] sm:text-[12px] text-[#63716E]">On Leave</span>
           </div>
 
           {/* Absent Legend */}
@@ -482,18 +482,18 @@ export function AttendanceOverviewChart({
             }}
             title="Click to highlight Absent attendance across chart"
             className={cn(
-              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
+              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
               highlightCategory === "Absent" && "bg-[#0E4D41]/15 ring-1 ring-[#0E4D41] font-bold"
             )}
           >
             <div className="h-2.5 w-2.5 rounded-full bg-[#0E4D41] shrink-0" />
-            <span className="text-[12px] text-[#63716E]">Absent</span>
+            <span className="text-[11px] sm:text-[12px] text-[#63716E]">Absent</span>
           </div>
         </div>
       </div>
 
-      {/* Right Column: 100% Stacked Bar Chart */}
-      <div className="flex-1 h-full flex items-end justify-end gap-1.5 sm:gap-2.5 pr-1 relative min-w-0">
+      {/* Right / Bottom Column: 100% Stacked Bar Chart */}
+      <div className="flex-1 w-full h-[146px] sm:h-full flex items-end justify-end gap-1.5 sm:gap-2.5 pr-1 relative min-w-0">
         {/* Empty State when no attendance records exist in the entire active view */}
         {totalRecordsInView === 0 ? (
           <div className="flex-1 h-[126px] mb-4 flex flex-col items-center justify-center text-center p-2 rounded-xl bg-[#F7F7F7]/60 border border-dashed border-slate-200">
@@ -707,8 +707,8 @@ export function AttendanceOverviewChart({
             </div>
 
             {customRangeError && (
-              <div className="mb-3 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0" />
+              <div className="mb-3 p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-1.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>{customRangeError}</span>
               </div>
             )}
@@ -717,7 +717,7 @@ export function AttendanceOverviewChart({
               {/* Start Date Field */}
               <div>
                 <label className="font-bold text-[#63716E] block mb-1">
-                  Start Date <span className="text-rose-500">*</span>
+                  Start Date <span className="text-[#0E4D41]">*</span>
                 </label>
                 <button
                   ref={startTriggerRef}
@@ -746,7 +746,7 @@ export function AttendanceOverviewChart({
               {/* End Date Field */}
               <div>
                 <label className="font-bold text-[#63716E] block mb-1">
-                  End Date <span className="text-rose-500">*</span>
+                  End Date <span className="text-[#0E4D41]">*</span>
                 </label>
                 <button
                   ref={endTriggerRef}

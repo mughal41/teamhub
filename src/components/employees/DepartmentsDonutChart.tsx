@@ -141,14 +141,12 @@ export function DepartmentsDonutChart({
           <span>No department records found</span>
         </div>
       ) : (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 px-1 py-1">
-          {/* Donut Chart (156x156) */}
-          <div className="relative w-[156px] h-[156px] shrink-0 flex items-center justify-center">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-8 px-1 py-1">
+          {/* Donut Chart (128px mobile -> 156px desktop) */}
+          <div className="relative w-[128px] h-[128px] sm:w-[156px] sm:h-[156px] shrink-0 flex items-center justify-center">
             <svg
-              width="156"
-              height="156"
               viewBox="0 0 156 156"
-              className="transform -rotate-90 select-none"
+              className="w-full h-full transform -rotate-90 select-none"
             >
               {(() => {
                 let accumulatedPercent = 0;
@@ -213,10 +211,10 @@ export function DepartmentsDonutChart({
             )}
           </div>
 
-          {/* Department Legend: 2 columns matching Figma design */}
-          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 w-full">
+          {/* Department Legend: 2 columns on both mobile and desktop */}
+          <div className="flex-1 grid grid-cols-2 gap-x-3 sm:gap-x-6 gap-y-2.5 sm:gap-y-3 w-full">
             {/* Left Column */}
-            <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex flex-col gap-2.5 sm:gap-3 min-w-0">
               {leftColItems.map((item) => {
                 const isHovered = hoveredDept === item.name;
                 const isSelected = selectedDept === item.name;
@@ -239,12 +237,12 @@ export function DepartmentsDonutChart({
                     />
                     <div className="min-w-0 flex-1">
                       <p
-                        className="text-[12px] text-[#203430] font-normal leading-[130%] truncate group-hover:text-[#0E4D41]"
+                        className="text-[11px] sm:text-[12px] text-[#203430] font-normal leading-[130%] truncate group-hover:text-[#0E4D41]"
                         title={item.name}
                       >
                         {item.name}
                       </p>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[12px]">
+                      <div className="flex items-center gap-1 sm:gap-1.5 mt-0.5 text-[11px] sm:text-[12px]">
                         {/* Users icon SVG matching Figma */}
                         <svg
                           width="14"
@@ -295,7 +293,7 @@ export function DepartmentsDonutChart({
             </div>
 
             {/* Right Column */}
-            <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex flex-col gap-2.5 sm:gap-3 min-w-0">
               {rightColItems.map((item) => {
                 const isHovered = hoveredDept === item.name;
                 const isSelected = selectedDept === item.name;
@@ -318,12 +316,12 @@ export function DepartmentsDonutChart({
                     />
                     <div className="min-w-0 flex-1">
                       <p
-                        className="text-[12px] text-[#203430] font-normal leading-[130%] truncate group-hover:text-[#0E4D41]"
+                        className="text-[11px] sm:text-[12px] text-[#203430] font-normal leading-[130%] truncate group-hover:text-[#0E4D41]"
                         title={item.name}
                       >
                         {item.name}
                       </p>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[12px]">
+                      <div className="flex items-center gap-1 sm:gap-1.5 mt-0.5 text-[11px] sm:text-[12px]">
                         <svg
                           width="14"
                           height="14"

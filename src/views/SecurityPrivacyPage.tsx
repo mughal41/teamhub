@@ -120,8 +120,11 @@ export default function SecurityPrivacyPage() {
   const [showNew, setShowNew] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
 
-  // Toast notifications feedback
+  // Toast & inline validation/confirmation feedback
   const [successMsg, setSuccessMsg] = useState("")
+  const [passwordError, setPasswordError] = useState("")
+  const [confirmFlush, setConfirmFlush] = useState(false)
+  const [confirmUnlinkId, setConfirmUnlinkId] = useState<number | null>(null)
 
   // Save general parameters changes
   const saveSecurityParameters = (updatedDevices = activeDevices, updatedHistory = loginHistory, tfa = isTwoFactorActive, vis = profileVisibility, ds = dataSharing) => {
@@ -161,7 +164,7 @@ export default function SecurityPrivacyPage() {
 
   const getStrengthColor = (index: number) => {
     if (index >= strengthScore) return "bg-slate-100"
-    if (strengthScore <= 1) return "bg-rose-500"
+    if (strengthScore <= 1) return "bg-amber-500"
     if (strengthScore === 2) return "bg-amber-400"
     if (strengthScore === 3) return "bg-teal-500"
     return "bg-emerald-500"
@@ -169,16 +172,17 @@ export default function SecurityPrivacyPage() {
 
   const handleUpdatePassword = (e: React.FormEvent) => {
     e.preventDefault()
+    setPasswordError("")
     if (!currentPass || !newPass || !confirmPass) {
-      alert("Please enter current, new and confirmed passwords.")
+      setPasswordError("Please enter current, new and confirmed passwords.")
       return
     }
     if (!(hasLength && hasUpper && hasSpecial)) {
-      alert("The entered password leaves out key security requirements.")
+      setPasswordError("The entered password leaves out key security requirements.")
       return
     }
     if (newPass !== confirmPass) {
-      alert("Passwords do not match. Please verify confirmed entry.")
+      setPasswordError("Passwords do not match. Please verify confirmed entry.")
       return
     }
     
@@ -194,13 +198,12 @@ export default function SecurityPrivacyPage() {
   }
 
   const unlinkDevice = (id: number, name: string) => {
-    if (confirm(`Are you sure you want to unlink and log out from ${name}?`)) {
-      const filtered = activeDevices.filter(d => d.id !== id)
-      setActiveDevices(filtered)
-      saveSecurityParameters(filtered)
-      setSuccessMsg(`Terminated session securely for ${name}.`)
-      setTimeout(() => setSuccessMsg(""), 3000)
-    }
+    const filtered = activeDevices.filter(d => d.id !== id)
+    setActiveDevices(filtered)
+    saveSecurityParameters(filtered)
+    setConfirmUnlinkId(null)
+    setSuccessMsg(`Terminated session securely for ${name}.`)
+    setTimeout(() => setSuccessMsg(""), 3000)
   }
 
   // Toggle Two-factor authentication security layer state
@@ -256,27 +259,27 @@ export default function SecurityPrivacyPage() {
         { label: "Security & Privacy" }
       ]}
     >
-      <div className="mx-auto w-full max-w-7xl space-y-8">
+      <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-8 pb-8">
         
         {/* Banner Alert Toast */}
         {successMsg && (
-          <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-100 text-emerald-800 p-4 rounded-xl shadow-sm transition-all duration-300">
+          <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-100 text-emerald-800 p-3.5 sm:p-4 rounded-xl shadow-sm transition-all duration-300">
             <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-            <p className="text-sm font-semibold">{successMsg}</p>
+            <p className="text-xs sm:text-sm font-semibold">{successMsg}</p>
           </div>
         )}
 
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-slate-500 font-medium font-sans">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium font-sans">
             Configure secure verification methods, terminal logging history, and active session devices parameters.
           </p>
         </div>
 
         {/* Grid split of details */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 items-start">
           
           {/* Column span 2: Authentication settings */}
-          <section className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 flex flex-col gap-6 shadow-sm">
+          <section className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 lg:p-8 flex flex-col gap-5 sm:gap-6 shadow-sm">
             <div className="flex items-center gap-3.5 pb-4 border-b border-slate-50">
               <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center shrink-0">
                 <Shield className="h-5.5 w-5.5 text-brand" />
@@ -287,11 +290,11 @@ export default function SecurityPrivacyPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               
               {/* Reset Password details */}
-              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col justify-between gap-4">
-                <div className="flex justify-between items-start">
+              <div className="p-4 sm:p-5 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Credentials</span>
                     <h4 className="text-sm font-bold text-slate-800 mt-0.5">Primary Password</h4>
@@ -312,8 +315,8 @@ export default function SecurityPrivacyPage() {
               </div>
 
               {/* 2FA Section */}
-              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col justify-between gap-4">
-                <div className="flex justify-between items-start font-sans">
+              <div className="p-4 sm:p-5 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5 font-sans">
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">TFA Option</span>
@@ -327,7 +330,7 @@ export default function SecurityPrivacyPage() {
                   <button 
                     type="button"
                     onClick={handleToggle2FA}
-                    className={`text-xs font-bold transition-all px-3 py-1.5 rounded-lg border shadow-xs cursor-pointer ${isTwoFactorActive ? "border-rose-100 text-rose-600 hover:bg-rose-50/50" : "border-teal-200 text-[#006b5f] bg-teal-50/20 hover:bg-teal-50"}`}
+                    className={`self-start text-xs font-bold transition-all px-3 py-1.5 rounded-lg border shadow-xs cursor-pointer ${isTwoFactorActive ? "border-[#DCE2E0] bg-white text-[#203430] hover:bg-slate-100" : "border-teal-200 text-[#006b5f] bg-teal-50/20 hover:bg-teal-50"}`}
                   >
                     {isTwoFactorActive ? "Disable" : "Enable"}
                   </button>
@@ -341,7 +344,7 @@ export default function SecurityPrivacyPage() {
           </section>
 
           {/* Privacy controls side panel */}
-          <section className="bg-white rounded-2xl border border-slate-100 p-6 flex flex-col gap-6 shadow-sm">
+          <section className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 flex flex-col gap-5 sm:gap-6 shadow-sm">
             <div className="flex items-center gap-3.5 pb-4 border-b border-slate-50">
               <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
                 <Shield className="h-5.5 w-5.5 text-indigo-650" />
@@ -391,7 +394,11 @@ export default function SecurityPrivacyPage() {
               <div className="pt-2 text-xs font-sans">
                 <a 
                   href="#gdpr" 
-                  onClick={(e) => { e.preventDefault(); alert("Rendering GDPR / Regulatory Legal frameworks statement."); }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSuccessMsg("GDPR & enterprise data privacy declarations are enforced and active.");
+                    setTimeout(() => setSuccessMsg(""), 3500);
+                  }}
                   className="flex items-center gap-1.5 font-bold text-[#006b5f] hover:text-[#005047] hover:underline"
                 >
                   <Shield className="h-4 w-4" />
@@ -405,8 +412,8 @@ export default function SecurityPrivacyPage() {
         </div>
 
         {/* Saved Session connected devices */}
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col gap-6">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-50 flex-col sm:flex-row gap-4">
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6 flex flex-col gap-5 sm:gap-6">
+          <div className="flex items-start sm:items-center justify-between pb-2 border-b border-slate-50 flex-col sm:flex-row gap-3 sm:gap-4">
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                 <Laptop className="h-5 w-5" />
@@ -427,11 +434,11 @@ export default function SecurityPrivacyPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             {activeDevices.length === 0 ? (
-              <div id="active-devices-empty-state" className="col-span-2 py-10 px-6 text-center border border-dashed border-slate-200 bg-slate-50/50 rounded-2xl flex flex-col items-center justify-center gap-3">
+              <div id="active-devices-empty-state" className="md:col-span-2 py-8 sm:py-10 px-4 sm:px-6 text-center border border-dashed border-slate-200 bg-slate-50/50 rounded-2xl flex flex-col items-center justify-center gap-3">
                 <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                  <Laptop className="w-5 L-5 hover:scale-105" />
+                  <Laptop className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
                   <h4 className="font-bold text-slate-700 text-sm">No connected computers found</h4>
@@ -444,24 +451,43 @@ export default function SecurityPrivacyPage() {
               activeDevices.map((dev) => (
                 <div 
                   key={dev.id} 
-                  className="flex items-center justify-between p-4.5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-all group"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-all group"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-11 h-11 bg-white rounded-xl border border-slate-100 flex items-center justify-center text-slate-500">
-                      {dev.type === "laptop" ? <Laptop className="h-5.5 w-5.5 text-indigo-600" /> : <Smartphone className="h-5.5 w-5.5 text-teal-600" />}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 bg-white rounded-xl border border-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+                      {dev.type === "laptop" ? <Laptop className="h-5 w-5 text-indigo-600" /> : <Smartphone className="h-5 w-5 text-teal-600" />}
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">{dev.name}</h4>
-                      <p className="text-[11px] text-slate-400 font-medium">Active: {dev.lastActive} • {dev.location} • {dev.os}</p>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-slate-800 truncate">{dev.name}</h4>
+                      <p className="text-[11px] text-slate-400 font-medium truncate">Active: {dev.lastActive} • {dev.location} • {dev.os}</p>
                     </div>
                   </div>
-                  <button 
-                    type="button"
-                    onClick={() => unlinkDevice(dev.id, dev.name)}
-                    className="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-transparent hover:border-rose-100 transition-all shrink-0 cursor-pointer"
-                  >
-                    UNLINK
-                  </button>
+                  {confirmUnlinkId === dev.id ? (
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => unlinkDevice(dev.id, dev.name)}
+                        className="text-[11px] font-bold bg-[#0E4D41] text-white px-2.5 py-1 rounded-lg cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnlinkId(null)}
+                        className="text-[11px] font-semibold text-slate-500 px-2 py-1 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      type="button"
+                      onClick={() => setConfirmUnlinkId(dev.id)}
+                      className="self-end sm:self-center text-xs font-bold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-all shrink-0 cursor-pointer"
+                    >
+                      Unlink
+                    </button>
+                  )}
                 </div>
               ))
             )}
@@ -470,10 +496,10 @@ export default function SecurityPrivacyPage() {
 
         {/* Security / Login logs grid history table */}
         <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col font-sans">
-          <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
-                <span className="font-bold text-sm">🕒</span>
+                <Shield className="h-5 w-5 text-[#0E4D41]" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 font-sans">Account Login Ledger Logs</h3>
@@ -483,7 +509,10 @@ export default function SecurityPrivacyPage() {
             {loginHistory.length > 0 && (
               <button 
                 type="button"
-                onClick={() => { alert("Exporting security CSV parameters. Transfer protocols are verified."); }}
+                onClick={() => {
+                  setSuccessMsg("Security CSV audit report exported successfully.");
+                  setTimeout(() => setSuccessMsg(""), 3500);
+                }}
                 className="text-xs font-bold text-slate-700 hover:text-brand-dark hover:bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 cursor-pointer transition-colors"
               >
                 Download Account Safety Reports
@@ -491,7 +520,43 @@ export default function SecurityPrivacyPage() {
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Card List */}
+          <div className="sm:hidden divide-y divide-slate-100">
+            {loginHistory.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-400 font-semibold">
+                No security login historical indicators saved.
+              </div>
+            ) : (
+              loginHistory.map((row, i) => (
+                <div key={i} className="p-4 flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {row.device.toLowerCase().includes("phone") ? (
+                        <Smartphone className="h-4 w-4 text-slate-400 shrink-0" />
+                      ) : (
+                        <Laptop className="h-4 w-4 text-slate-400 shrink-0" />
+                      )}
+                      <span className="text-xs font-bold text-slate-800 truncate">{row.device}</span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black border shrink-0 ${
+                      row.status === "SUCCESS"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+                        : "bg-amber-50 text-amber-800 border-amber-200"
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${row.status === "SUCCESS" ? "bg-emerald-500" : "bg-amber-500"}`} />
+                      {row.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{row.location}</span>
+                    <span className="text-slate-400">{row.time}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse whitespace-nowrap">
               <thead>
                 <tr className="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100">
@@ -525,9 +590,9 @@ export default function SecurityPrivacyPage() {
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black border ${
                           row.status === "SUCCESS" 
                             ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
-                            : "bg-rose-50 text-rose-700 border-rose-100 animate-pulse"
+                            : "bg-amber-50 text-amber-800 border-amber-200"
                         }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${row.status === "SUCCESS" ? "bg-emerald-500" : "bg-rose-500"}`}></span>
+                          <span className={`w-1.5 h-1.5 rounded-full ${row.status === "SUCCESS" ? "bg-emerald-500" : "bg-amber-500"}`}></span>
                           {row.status}
                         </span>
                       </td>
@@ -539,107 +604,136 @@ export default function SecurityPrivacyPage() {
           </div>
         </section>
 
-        {/* Dangerous state deactivation action trigger */}
-        <section className="bg-rose-50/45 rounded-2xl border border-rose-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        {/* Session & cache reset trigger */}
+        <section className="bg-[#F7F7F7] rounded-2xl border border-[#DCE2E0] p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-rose-950 flex items-center gap-1.5 font-sans">
-              <AlertTriangle className="h-4.5 w-4.5 text-rose-650" />
+            <h4 className="text-sm font-bold text-[#203430] flex items-center gap-1.5 font-sans">
+              <AlertTriangle className="h-4.5 w-4.5 text-[#0E4D41]" />
               Safety Parameter Zero-out
             </h4>
-            <p className="text-xs text-rose-800 opacity-90 font-semibold">
+            <p className="text-xs text-[#63716E] font-semibold">
               Force-wipe diagnostic cookies registry settings, terminate active tokens lists, and zero out local browser configurations profiles.
             </p>
           </div>
-          <button 
-            type="button"
-            onClick={() => {
-              if (confirm("This cycle will flush database session structures. Do you wish to continue?")) {
-                localStorage.removeItem("db_security_parameters")
-                setActiveDevices([])
-                setLoginHistory([])
-                setIsTwoFactorActive(false)
-                setSuccessMsg("System records wiped! Local data profiles reset.")
-                setTimeout(() => setSuccessMsg(""), 3500)
-              }
-            }}
-            className="text-white hover:bg-rose-700 bg-rose-600 shadow-sm p-2.5 rounded-xl font-bold font-sans text-xs cursor-pointer transition-all active:scale-95"
-          >
-            Flush Diagnostic Cache
-          </button>
+          {confirmFlush ? (
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem("db_security_parameters")
+                  setActiveDevices([])
+                  setLoginHistory([])
+                  setIsTwoFactorActive(false)
+                  setConfirmFlush(false)
+                  setSuccessMsg("System records wiped! Local data profiles reset.")
+                  setTimeout(() => setSuccessMsg(""), 3500)
+                }}
+                className="flex-1 sm:flex-none bg-[#0E4D41] hover:bg-[#165a4e] text-white px-4 py-2.5 rounded-xl font-bold text-xs cursor-pointer"
+              >
+                Confirm Flush
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmFlush(false)}
+                className="flex-1 sm:flex-none bg-white border border-[#DCE2E0] text-[#203430] px-4 py-2.5 rounded-xl font-bold text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button 
+              type="button"
+              onClick={() => setConfirmFlush(true)}
+              className="w-full sm:w-auto text-white hover:bg-[#0E4D41] bg-[#203430] shadow-sm px-4 py-2.5 rounded-xl font-bold font-sans text-xs cursor-pointer transition-all active:scale-95 shrink-0"
+            >
+              Flush Diagnostic Cache
+            </button>
+          )}
         </section>
 
       </div>
 
       {/* CHANGE PASSWORD DIALOG MODAL (SCREEN 1) */}
       {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 font-sans">
           
           <div 
             onClick={() => setIsPasswordModalOpen(false)}
             className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
           />
 
-          <div className="relative bg-white w-full max-w-lg rounded-2xl border border-slate-100 shadow-2xl overflow-hidden z-10 flex flex-col">
+          <div className="relative bg-white w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl border border-slate-100 shadow-2xl overflow-hidden z-10 flex flex-col">
+            <div className="sm:hidden flex justify-center pt-2 pb-1 bg-slate-50/50 shrink-0">
+              <div className="w-9 h-1 rounded-full bg-slate-300" />
+            </div>
             
-            <div className="px-6 py-4.5 border-b border-slate-150 flex justify-between items-center bg-slate-50/50">
+            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-150 flex justify-between items-center bg-slate-50/50 shrink-0">
               <div>
-                <h3 className="text-base font-bold text-slate-900 font-sans">Change Password</h3>
-                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Maintain profile privacy security</p>
+                <h3 className="text-[15px] sm:text-base font-bold text-slate-900 font-sans">Change Password</h3>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Maintain profile privacy security</p>
               </div>
               <button 
                 type="button"
-                onClick={() => setIsPasswordModalOpen(false)}
+                onClick={() => {
+                  setIsPasswordModalOpen(false)
+                  setPasswordError("")
+                }}
                 className="w-8 h-8 rounded-lg hover:bg-slate-200/50 text-slate-400 hover:text-slate-800 flex items-center justify-center transition-colors"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdatePassword} className="p-6 space-y-5">
+            <form onSubmit={handleUpdatePassword} className="p-3.5 sm:p-6 space-y-3 sm:space-y-5 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
+              {passwordError && (
+                <div className="p-2.5 sm:p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                  {passwordError}
+                </div>
+              )}
               
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-550 uppercase tracking-widest text-slate-400">Current Password</label>
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-slate-400">Current Password</label>
                 <div className="relative">
                   <input 
                     type={showCurrent ? "text" : "password"} 
                     value={currentPass}
                     onChange={(e) => setCurrentPass(e.target.value)}
                     placeholder="Enter current safety password"
-                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 outline-none pr-11 transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-3.5 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none pr-10 transition-all"
                     required
                   />
                   <button 
                     type="button"
                     onClick={() => setShowCurrent(!showCurrent)}
-                    className="absolute right-4.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
                   >
-                    {showCurrent ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+                    {showCurrent ? <EyeOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" /> : <Eye className="h-4 w-4 sm:h-4.5 sm:w-4.5" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-550 uppercase tracking-widest text-slate-400">New Password</label>
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-slate-400">New Password</label>
                 <div className="relative">
                   <input 
                     type={showNew ? "text" : "password"} 
                     value={newPass}
                     onChange={(e) => setNewPass(e.target.value)}
                     placeholder="Enter new complex password"
-                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 outline-none pr-11 transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-3.5 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none pr-10 transition-all"
                     required
                   />
                   <button 
                     type="button"
                     onClick={() => setShowNew(!showNew)}
-                    className="absolute right-4.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
                   >
-                    {showNew ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+                    {showNew ? <EyeOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" /> : <Eye className="h-4 w-4 sm:h-4.5 sm:w-4.5" />}
                   </button>
                 </div>
 
                 {newPass && (
-                  <div className="pt-2">
+                  <div className="pt-1.5">
                     <div className="flex gap-1.5 h-1">
                       <div className={`flex-1 rounded-full transition-colors duration-300 ${getStrengthColor(0)}`} />
                       <div className={`flex-1 rounded-full transition-colors duration-300 ${getStrengthColor(1)}`} />
@@ -648,7 +742,7 @@ export default function SecurityPrivacyPage() {
                     </div>
                     <p className="text-[11px] font-bold text-slate-700 mt-1.5 flex justify-between items-center">
                       <span>Verification index complexity rating:</span>
-                      <span className={`font-black ${strengthScore <= 1 ? "text-rose-500" : strengthScore === 2 ? "text-amber-500" : "text-emerald-600"}`}>
+                      <span className={`font-black ${strengthScore <= 1 ? "text-amber-600" : strengthScore === 2 ? "text-amber-500" : "text-emerald-600"}`}>
                         {getStrengthText()}
                       </span>
                     </p>
@@ -656,46 +750,46 @@ export default function SecurityPrivacyPage() {
                 )}
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-550 uppercase tracking-widest text-slate-400">Confirm New Password</label>
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-slate-400">Confirm New Password</label>
                 <div className="relative">
                   <input 
                     type={showConfirm ? "text" : "password"} 
                     value={confirmPass}
                     onChange={(e) => setConfirmPass(e.target.value)}
                     placeholder="Verify new complex password"
-                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 pr-11 transition-all outline-none"
+                    className="w-full bg-slate-50 border border-slate-200 hover:border-brand-dark focus:border-brand rounded-xl px-3.5 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-800 pr-10 transition-all outline-none"
                     required
                   />
                   <button 
                     type="button"
                     onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-4.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
                   >
-                    {showConfirm ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+                    {showConfirm ? <EyeOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" /> : <Eye className="h-4 w-4 sm:h-4.5 sm:w-4.5" />}
                   </button>
                 </div>
               </div>
 
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col gap-3">
+              <div className="bg-slate-50 rounded-xl p-3 sm:p-4 border border-slate-100 flex flex-col gap-2 sm:gap-3">
                 <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Complexity Parameters Check</h4>
-                <ul className="flex flex-col gap-2">
-                  <li className={`flex items-center gap-2.5 text-xs font-semibold ${hasLength ? "text-slate-600" : "text-slate-400"}`}>
-                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all ${hasLength ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
+                <ul className="flex flex-col gap-1.5 sm:gap-2">
+                  <li className={`flex items-center gap-2 text-[11px] sm:text-xs font-semibold ${hasLength ? "text-slate-600" : "text-slate-400"}`}>
+                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all shrink-0 ${hasLength ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
                       {hasLength ? <Check className="h-3 w-3 text-brand" /> : <span className="w-1.5 h-1.5 bg-slate-400 rounded-full" />}
                     </div>
                     <span>At least 8 parameters characters length</span>
                   </li>
 
-                  <li className={`flex items-center gap-2.5 text-xs font-semibold ${hasUpper ? "text-slate-600" : "text-slate-400"}`}>
-                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all ${hasUpper ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
+                  <li className={`flex items-center gap-2 text-[11px] sm:text-xs font-semibold ${hasUpper ? "text-slate-600" : "text-slate-400"}`}>
+                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all shrink-0 ${hasUpper ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
                       {hasUpper ? <Check className="h-3 w-3 text-brand" /> : <span className="w-1.5 h-1.5 bg-slate-400 rounded-full" />}
                     </div>
                     <span>At least one casing uppercase letter</span>
                   </li>
 
-                  <li className={`flex items-center gap-2.5 text-xs font-semibold ${hasSpecial ? "text-slate-600" : "text-slate-400"}`}>
-                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all ${hasSpecial ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
+                  <li className={`flex items-center gap-2 text-[11px] sm:text-xs font-semibold ${hasSpecial ? "text-slate-600" : "text-slate-400"}`}>
+                    <div className={`w-4 h-4 flex items-center justify-center rounded-full border transition-all shrink-0 ${hasSpecial ? "bg-teal-50 border-brand text-brand-dark" : "border-slate-300 text-transparent"}`}>
                       {hasSpecial ? <Check className="h-3 w-3 text-brand" /> : <span className="w-1.5 h-1.5 bg-slate-400 rounded-full" />}
                     </div>
                     <span>At least one numerical integer or special code mark</span>
@@ -703,19 +797,19 @@ export default function SecurityPrivacyPage() {
                 </ul>
               </div>
 
-              <div className="flex items-center justify-end gap-3.5 pt-5 border-t border-slate-100 bg-slate-50/50 -mx-6 -mb-6 px-6 py-4.5 rounded-b-2xl">
+              <div className="flex items-center justify-end gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-slate-100 bg-slate-50/50 -mx-3.5 sm:-mx-6 -mb-3.5 sm:-mb-6 px-3.5 sm:px-6 py-2.5 sm:py-4">
                 <button 
                   type="button" 
                   onClick={() => setIsPasswordModalOpen(false)}
-                  className="px-5 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
+                  className="h-9 px-3.5 sm:px-5 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
-                  className="px-6 py-2.5 text-sm font-bold bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+                  className="h-9 px-4 sm:px-6 text-xs sm:text-sm font-bold bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
                 >
-                  Update Profile Password
+                  Update Password
                 </button>
               </div>
 

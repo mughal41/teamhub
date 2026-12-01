@@ -1,5 +1,13 @@
 import * as React from "react";
-import { ChevronLeft, ChevronRight, ChevronDown, Calendar as CalendarIcon, Check } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Calendar as CalendarIcon,
+  Check,
+  Clock,
+} from "lucide-react";
 import { cn } from "@/src/lib/utils";
 
 const MONTH_NAMES = [
@@ -12,6 +20,18 @@ const MONTH_SHORT = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 ];
 
+const PRESET_HINTS: Record<string, string> = {
+  "This Week": "Jun 15 – Jun 21",
+  "Last Week": "Jun 8 – Jun 14",
+  "Last 7 Days": "Jun 13 – Jun 19",
+  "This Month": "Jun 1 – Jun 30, 2035",
+  "Last Month": "May 1 – May 31, 2035",
+  "Last 30 Days": "May 21 – Jun 19",
+  "Last 6 Months": "Jan – Jun 2035",
+  "This Year": "Jan – Dec 2035",
+  "All Time": "Complete history",
+};
+
 export interface TeamHubDatePickerProps {
   mode?: "month" | "date" | "hybrid";
   year?: number;
@@ -21,6 +41,8 @@ export interface TeamHubDatePickerProps {
   presets?: string[];
   onChange?: (val: { year: number; month: number; day: number; label: string }) => void;
   onPresetSelect?: (preset: string) => void;
+  customActionLabel?: string;
+  onCustomAction?: () => void;
   buttonClassName?: string;
   align?: "left" | "right";
   icon?: boolean;
@@ -28,17 +50,26 @@ export interface TeamHubDatePickerProps {
 
 export function TeamHubDatePicker({
   mode = "date",
-  year: initialYear = 2026,
-  month: initialMonth = 9, // Oct = 9
-  day: initialDay = 8,
+  year: initialYear = 2035,
+  month: initialMonth = 5, // June = 5
+  day: initialDay = 19,
   label,
-  presets = ["This Month", "Last Month", "This Week", "All Time"],
+  presets = ["This Week", "This Month", "Last Month", "All Time"],
   onChange,
   onPresetSelect,
+  customActionLabel,
+  onCustomAction,
   buttonClassName,
   align = "right",
   icon = true,
 }: TeamHubDatePickerProps) {
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const popoverRef = React.useRef<HTMLDivElement>(null);
+  const [popoverPos, setPopoverPos] = React.useState<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+
   const [isOpen, setIsOpen] = React.useState(false);
   const [view, setView] = React.useState<"presets" | "month" | "date">(
     mode === "hybrid" ? "presets" : mode === "month" ? "month" : "date"
@@ -47,13 +78,56 @@ export function TeamHubDatePicker({
   const [year, setYear] = React.useState(initialYear);
   const [month, setMonth] = React.useState(initialMonth);
   const [day, setDay] = React.useState(initialDay);
-  const [activePreset, setActivePreset] = React.useState<string | null>(null);
+  const [activePreset, setActivePreset] = React.useState<string | null>(
+    label && presets.includes(label) ? label : null
+  );
 
   React.useEffect(() => {
     setYear(initialYear);
     setMonth(initialMonth);
     setDay(initialDay);
   }, [initialYear, initialMonth, initialDay]);
+
+  React.useEffect(() => {
+    if (label !== undefined) {
+      setActivePreset(presets.includes(label) ? label : null);
+    }
+  }, [label, presets]);
+
+  const updatePopoverPosition = React.useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const popoverW = Math.min(view === "presets" ? 252 : 256, window.innerWidth - 24);
+    const popoverH = view === "date" ? 290 : view === "month" ? 220 : 280;
+    const margin = 12;
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openAbove = spaceBelow < popoverH && spaceAbove > spaceBelow;
+    const top = openAbove
+      ? Math.max(margin, rect.top - popoverH - 6)
+      : Math.min(window.innerHeight - popoverH - margin, rect.bottom + 6);
+
+    let left = align === "right" ? rect.right - popoverW : rect.left;
+    if (left + popoverW > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - popoverW - margin);
+    } else if (left < margin) {
+      left = margin;
+    }
+
+    setPopoverPos({ top: Math.round(top), left: Math.round(left) });
+  }, [align, view]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    updatePopoverPosition();
+    window.addEventListener("scroll", updatePopoverPosition, true);
+    window.addEventListener("resize", updatePopoverPosition);
+    return () => {
+      window.removeEventListener("scroll", updatePopoverPosition, true);
+      window.removeEventListener("resize", updatePopoverPosition);
+    };
+  }, [isOpen, updatePopoverPosition]);
 
   // Days in month calculation
   const daysInMonth = React.useMemo(() => {
@@ -65,12 +139,26 @@ export function TeamHubDatePicker({
     return new Date(year, month, 1).getDay();
   }, [year, month]);
 
+  const currentHighlight = label ?? activePreset;
+
   const displayLabel = label || (
     activePreset ? activePreset :
     mode === "month"
       ? `${MONTH_NAMES[month]} ${year}`
       : `${day} ${MONTH_SHORT[month]} ${year}`
   );
+
+  const handleToggleOpen = () => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        if (mode === "hybrid") setView("presets");
+        else if (mode === "month") setView("month");
+        else setView("date");
+      }
+      return next;
+    });
+  };
 
   const handleSelectDay = (selectedDay: number) => {
     setDay(selectedDay);
@@ -120,62 +208,129 @@ export function TeamHubDatePicker({
   return (
     <div className="relative inline-block text-left">
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggleOpen}
+        aria-expanded={isOpen}
         className={cn(
-          "flex items-center gap-1.5 bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors shadow-none outline-none",
+          "flex items-center gap-1.5 bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors shadow-none outline-none whitespace-nowrap",
+          isOpen && "ring-2 ring-[#35BFA3]/30 bg-[#d8ebc3]",
           buttonClassName
         )}
       >
-        {icon && <CalendarIcon className="h-3.5 w-3.5 text-[#0E4D41]" />}
-        <span>{displayLabel}</span>
-        <ChevronDown className="h-3.5 w-3.5 ml-0.5 text-[#0E4D41]" />
+        {icon && <CalendarIcon className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />}
+        <span className="truncate">{displayLabel}</span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 ml-0.5 text-[#0E4D41] shrink-0 transition-transform duration-150",
+            isOpen && "rotate-180"
+          )}
+        />
       </button>
 
-      {isOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-[199]"
-            onClick={() => setIsOpen(false)}
-          />
-          <div
-            className={cn(
-              "absolute top-9 z-[200] w-64 bg-white rounded-2xl shadow-xl border border-[#E5E6E6] p-3 text-left animate-in fade-in duration-100",
-              align === "right" ? "right-0" : "left-0"
-            )}
-          >
+      {isOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[1200]">
+            <div
+              className="fixed inset-0"
+              onClick={() => setIsOpen(false)}
+            />
+            <div
+              ref={popoverRef}
+              style={{
+                top: popoverPos.top,
+                left: popoverPos.left,
+                maxWidth: "calc(100vw - 24px)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                "fixed z-[1201] bg-white rounded-2xl shadow-2xl border border-[#EBECEB] text-left animate-in fade-in zoom-in-95 duration-100 overflow-hidden",
+                view === "presets" ? "w-[252px] p-2" : "w-64 p-2.5 sm:p-3"
+              )}
+            >
             {/* Hybrid Mode Presets View */}
             {mode === "hybrid" && view === "presets" && (
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider px-2 py-1">
-                  Timeframe Options
-                </p>
-                {presets.map((p) => (
+              <div>
+                <div className="flex items-center justify-between px-2.5 py-1.5 mb-1 border-b border-[#F2F3F2]">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                    <span className="text-[11px] font-bold text-[#203430] tracking-[-0.01em]">
+                      Select Timeframe
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-medium text-[#63716E] tabular-nums">
+                    Jun 2035
+                  </span>
+                </div>
+
+                <div className="space-y-0.5">
+                  {presets.map((p) => {
+                    const isSelected = currentHighlight === p;
+                    const hint = PRESET_HINTS[p];
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => {
+                          setActivePreset(p);
+                          if (onPresetSelect) onPresetSelect(p);
+                          if (onChange) onChange({ year, month, day, label: p });
+                          setIsOpen(false);
+                        }}
+                        className={cn(
+                          "w-full text-left px-2.5 py-2 rounded-xl cursor-pointer border-none transition-colors flex items-center justify-between gap-2",
+                          isSelected
+                            ? "bg-[#E4F2D3] text-[#0E4D41]"
+                            : "bg-transparent text-[#203430] hover:bg-[#F7F7F7]"
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className={cn(
+                              "text-[12px] leading-tight truncate",
+                              isSelected ? "font-bold text-[#0E4D41]" : "font-semibold text-[#203430]"
+                            )}
+                          >
+                            {p}
+                          </p>
+                          {hint && (
+                            <p
+                              className={cn(
+                                "text-[10px] leading-tight mt-0.5 tabular-nums truncate",
+                                isSelected ? "text-[#0E4D41]/75 font-medium" : "text-[#63716E]"
+                              )}
+                            >
+                              {hint}
+                            </p>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <Check className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[#EBECEB] mt-2 pt-2">
                   <button
-                    key={p}
                     type="button"
                     onClick={() => {
-                      setActivePreset(p);
-                      if (onPresetSelect) onPresetSelect(p);
-                      if (onChange) onChange({ year, month, day, label: p });
-                      setIsOpen(false);
+                      if (onCustomAction) {
+                        setIsOpen(false);
+                        onCustomAction();
+                      } else {
+                        setView("date");
+                      }
                     }}
-                    className={cn(
-                      "w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border-none transition-colors flex items-center justify-between",
-                      activePreset === p ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-slate-50"
-                    )}
+                    className="w-full text-left px-2.5 py-2 rounded-xl text-[11.5px] font-semibold text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#E4F2D3]/70 cursor-pointer border-none transition-colors flex items-center justify-between gap-2"
                   >
-                    <span>{p}</span>
-                    {activePreset === p && <Check className="h-3.5 w-3.5 text-white" />}
-                  </button>
-                ))}
-                <div className="border-t border-[#E5E6E6] my-1 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setView("date")}
-                    className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-bold text-[#35BFA3] hover:bg-emerald-50 cursor-pointer border-none bg-transparent transition-colors"
-                  >
-                    Custom Date & Month...
+                    <span className="flex items-center gap-2">
+                      <CalendarIcon className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                      <span>{customActionLabel || "Pick Specific Date"}</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
                   </button>
                 </div>
               </div>
@@ -194,7 +349,7 @@ export function TeamHubDatePicker({
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="text-[13px] font-bold text-[#203430]">{year}</span>
+                  <span className="text-[13px] font-bold text-[#203430] tabular-nums">{year}</span>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setYear((y) => y + 1); }}
@@ -225,13 +380,14 @@ export function TeamHubDatePicker({
                 </div>
 
                 {mode === "hybrid" && (
-                  <div className="border-t border-[#E5E6E6] mt-2 pt-1">
+                  <div className="border-t border-[#E5E6E6] mt-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setView("presets")}
-                      className="text-[11px] font-bold text-[#63716E] hover:underline bg-transparent border-none cursor-pointer"
+                      className="text-[11px] font-semibold text-[#0E4D41] hover:underline bg-transparent border-none cursor-pointer flex items-center gap-1"
                     >
-                      ← Back to Presets
+                      <ChevronLeft className="h-3 w-3" />
+                      Back to Timeframes
                     </button>
                   </div>
                 )}
@@ -335,9 +491,10 @@ export function TeamHubDatePicker({
                 )}
               </div>
             )}
-          </div>
-        </>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

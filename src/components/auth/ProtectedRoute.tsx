@@ -23,11 +23,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!canAccessPath(location.pathname)) {
     return (
       <AppLayout title="Access Denied" breadcrumbs={[{ label: "Restricted" }]}>
-        <div className="mx-auto max-w-lg mt-16 text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-rose-50 flex items-center justify-center">
-            <ShieldOff className="h-8 w-8 text-rose-500" />
+        <div className="mx-auto max-w-lg mt-10 sm:mt-16 px-4 text-center space-y-4">
+          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#F7F7F7] border border-[#DCE2E0] flex items-center justify-center">
+            <ShieldOff className="h-7 w-7 sm:h-8 sm:w-8 text-[#0E4D41]" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900">No access for this role</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">No access for this role</h2>
           <p className="text-sm text-slate-500">
             Your current role (<span className="font-semibold text-slate-700">{user?.roleLabel}</span>){" "}
             cannot open this page. Switch role from the profile menu or go back to the dashboard.

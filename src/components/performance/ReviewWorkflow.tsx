@@ -46,6 +46,7 @@ interface ReviewWorkflowProps {
 export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSuccess }: ReviewWorkflowProps) {
   const [activePhase, setActivePhase] = React.useState<1 | 2 | 3>(1); // 1: Lead, 2: Manager, 3: HR
   const [isPublishing, setIsPublishing] = React.useState(false);
+  const [draftSavedToast, setDraftSavedToast] = React.useState(false);
 
   // Phase 1 Form State
   const [techRating, setTechRating] = React.useState<number>(4);
@@ -97,7 +98,8 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
   const cyclePeriodLabel = selectedPeriod === "monthly" ? "May 2026" : selectedPeriod === "quarterly" ? "Q2 2026" : "H1 2026";
 
   const handleSaveDraft = () => {
-    alert("Draft successfully autosaved in memory.");
+    setDraftSavedToast(true);
+    setTimeout(() => setDraftSavedToast(false), 3000);
   };
 
   const handlePublish = () => {
@@ -124,7 +126,14 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn p-2 sm:p-4 max-w-7xl mx-auto" id="review-workflow-workspace">
+    <div className="space-y-5 sm:space-y-6 animate-fadeIn p-0 sm:p-4 max-w-7xl mx-auto relative" id="review-workflow-workspace">
+      {draftSavedToast && (
+        <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-auto z-50 bg-[#203430] text-white px-4 py-3 rounded-xl shadow-xl border border-[#0E4D41] flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+          <Check className="h-4 w-4 text-[#35BFA3] shrink-0" />
+          <span>Draft saved successfully in workspace memory.</span>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -134,14 +143,14 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
             <span className="uppercase">{selectedPeriod} REVIEW CYCLE</span>
           </nav>
           <div className="flex items-center gap-3">
-            <h2 className="font-sans text-2xl sm:text-3xl font-extrabold text-[#203430] tracking-tight">
+            <h2 className="font-sans text-xl sm:text-3xl font-extrabold text-[#203430] tracking-tight">
               {activePhase === 1 && "Team Lead Review: "}
               {activePhase === 2 && "Manager Review: "}
               {activePhase === 3 && "HR Final Review: "}
               {employee.name}
             </h2>
           </div>
-          <p className="text-sm text-[#63716E] font-medium mt-1">{employee.role} • {employee.subRole}</p>
+          <p className="text-xs sm:text-sm text-[#63716E] font-medium mt-1">{employee.role} • {employee.subRole}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -185,7 +194,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
       </div>
 
       {/* 1. Workflow Progress Tracker Card */}
-      <section className="bg-white border border-[#E5E6E6] p-6 rounded-2xl shadow-sm">
+      <section className="bg-white border border-[#E5E6E6] p-4 sm:p-6 rounded-2xl shadow-sm">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 relative">
           {/* Main Progress Line Underlay */}
           <div className="absolute left-[18px] right-[18px] top-[18px] h-1 bg-slate-100 -z-0 hidden sm:block" />
@@ -265,7 +274,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
         <div className="col-span-12 lg:col-span-8 flex flex-col gap-6">
           
           {/* Header Banner */}
-          <section className="bg-white rounded-2xl p-6 border border-[#E5E6E6] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
+          <section className="bg-white rounded-2xl p-4 sm:p-6 border border-[#E5E6E6] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
             <div className="flex items-center gap-4">
               <img 
                 alt={employee.name} 
@@ -297,7 +306,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 1: Technical Execution */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -340,7 +349,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 2: Collaboration */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -383,7 +392,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 3: Timeliness */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -468,7 +477,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 1: Strategic Leadership */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -507,7 +516,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 2: Stakeholder Management */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -546,7 +555,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
 
               {/* KPI 3: Budget Adherence */}
               <div className="bg-white border border-[#E5E6E6] rounded-2xl overflow-hidden shadow-sm">
-                <div className="p-6 flex flex-col gap-4">
+                <div className="p-4 sm:p-6 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006b5f] flex items-center justify-center shrink-0">
@@ -615,7 +624,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
               </div>
 
               {/* HR KPI 1: Org Alignment */}
-              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col gap-4">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                   <div>
                     <h4 className="font-bold text-sm text-[#203430]">Organizational Alignment</h4>
@@ -647,7 +656,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
               </div>
 
               {/* HR KPI 2: Ethics Assessment */}
-              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col gap-4">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                   <div>
                     <h4 className="font-bold text-sm text-[#203430]">Compliance & Ethical Adherence</h4>
@@ -679,7 +688,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
               </div>
 
               {/* Professional Development Panel */}
-              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
                 <div>
                   <h4 className="font-bold text-sm text-[#203430]">Compliance Development Checkpoints</h4>
                   <p className="text-xs text-[#63716E] mt-0.5">Review verified upskilling paths and certification logs.</p>
@@ -709,7 +718,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
               </div>
 
               {/* Overall Rating Selection Dropdown */}
-              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-6 shadow-sm">
+              <div className="bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-6 shadow-sm">
                 <label className="text-xs font-black text-[#203430] uppercase tracking-wider block mb-2">Final Overall performance Rating</label>
                 <select 
                   value={finalRatingDropdown} 
@@ -802,7 +811,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
           )}
 
           {activePhase === 3 && (
-            <div className="bg-[#006b5f] text-white p-6 rounded-2xl shadow-xl relative overflow-hidden space-y-6">
+            <div className="bg-[#006b5f] text-white p-5 sm:p-6 rounded-2xl shadow-xl relative overflow-hidden space-y-5 sm:space-y-6">
               <div className="absolute -right-10 -bottom-10 w-44 h-44 bg-[#0E4D41]/35 rounded-full blur-2xl pointer-events-none" />
 
               <h4 className="text-xs font-black uppercase tracking-wider text-[#E4F2D3] flex items-center gap-1.5 border-b border-[#0E4D41]/30 pb-3">
@@ -811,8 +820,8 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
               </h4>
 
               <div className="flex items-baseline gap-1">
-                <span className="text-6xl font-black tracking-tight">{finalConsolidatedScore}</span>
-                <span className="text-xl text-[#E4F2D3] opacity-70">/ 100</span>
+                <span className="text-4xl sm:text-6xl font-black tracking-tight">{finalConsolidatedScore}</span>
+                <span className="text-lg sm:text-xl text-[#E4F2D3] opacity-70">/ 100</span>
               </div>
 
               <div className="bg-[#0E4D41]/30 p-3 rounded-xl flex items-center gap-2 text-xs font-semibold border border-white/5">
@@ -944,7 +953,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
       </div>
 
       {/* Sticky footer actions with save/draft confirmations */}
-      <footer className="mt-8 bg-white border border-[#E5E6E6] rounded-2xl p-5 flex justify-between items-center shadow-sm">
+      <footer className="mt-6 sm:mt-8 bg-white border border-[#E5E6E6] rounded-2xl p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 shadow-sm">
         <span className="text-xs text-[#63716E] flex items-center gap-1.5 font-semibold">
           <Check className="h-4 w-4 text-[#006b5f]" />
           Review progress saved locally
@@ -953,7 +962,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
           <button 
             type="button" 
             onClick={handleSaveDraft}
-            className="border border-[#E5E6E6] hover:bg-slate-50 text-[#203430] font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
+            className="border border-[#E5E6E6] hover:bg-slate-50 text-[#203430] font-bold text-xs px-4 sm:px-5 py-2.5 rounded-xl cursor-pointer"
           >
             Save Draft
           </button>

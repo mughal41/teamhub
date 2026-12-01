@@ -224,7 +224,7 @@ export function InteractiveTimePicker({
         htmlFor={id}
         className="text-[10px] font-bold text-[#63716E] block mb-1 truncate"
       >
-        {label} {required && <span className="text-rose-500">*</span>}
+        {label} {required && <span className="text-amber-700">*</span>}
       </label>
 
       {/* Trigger Field */}

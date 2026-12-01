@@ -441,7 +441,7 @@ export default function PersonalDocumentsPage() {
   const getDocumentIcon = (name: string) => {
     const extension = name.split(".").pop()?.toLowerCase() || ""
     if (extension === "pdf") {
-      return <FileText className="h-6 w-6 text-rose-500" />
+      return <FileText className="h-6 w-6 text-[#0E4D41]" />
     } else if (["xlsx", "xls", "csv"].includes(extension)) {
       return <FileSpreadsheet className="h-6 w-6 text-teal-600" />
     } else if (["jpg", "jpeg", "png", "webp"].includes(extension)) {
@@ -459,11 +459,11 @@ export default function PersonalDocumentsPage() {
         ...(isUploadPageActive ? [{ label: "Upload" }] : [])
       ]}
     >
-      <div className="mx-auto w-full max-w-7xl pb-20 font-sans relative">
+      <div className="mx-auto w-full max-w-7xl pb-16 sm:pb-20 font-sans relative">
         
         {/* Banner Alert Toast container */}
-        <div className={`fixed top-8 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-800 text-white rounded-full px-6 py-3 flex items-center gap-3 shadow-2xl z-[150] transition-transform duration-500 ease-in-out ${showToast ? "translate-y-0" : "-translate-y-[200%]"}`}>
-          <CheckCircle2 className="h-4.5 w-4.5 text-teal-400 shrink-0" />
+        <div className={`fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] border border-[#0E4D41] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-[150] transition-transform duration-500 ease-in-out ${showToast ? "translate-y-0" : "-translate-y-[200%]"}`}>
+          <CheckCircle2 className="h-4.5 w-4.5 text-[#35BFA3] shrink-0" />
           <p className="text-xs font-bold tracking-wide">{toastMessage}</p>
         </div>
 
@@ -471,10 +471,10 @@ export default function PersonalDocumentsPage() {
         {/* SCREEN SECTION 1: UPLOAD PAGE WORKSPACE                       */}
         {/* ------------------------------------------------------------- */}
         {isUploadPageActive ? (
-          <div className="space-y-8 animate-in fade-in duration-300">
+          <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
             {/* Header section */}
             <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Upload &amp; Manage Documents</h2>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Upload &amp; Manage Documents</h2>
               <p className="text-xs text-slate-500 font-medium mt-1">Add new employee contracts, certifications, or legal documents to the secure portal.</p>
             </div>
 
@@ -482,7 +482,7 @@ export default function PersonalDocumentsPage() {
             <section>
               <label 
                 htmlFor="file-field-uploader"
-                className="block text-center rounded-2xl border-2 border-dashed border-[#006b5f]/40 hover:border-[#006b5f] bg-[#d4e7d8]/10 hover:bg-[#d4e7d8]/20 p-12 transition-all cursor-pointer group py-14"
+                className="block text-center rounded-2xl border-2 border-dashed border-[#006b5f]/40 hover:border-[#006b5f] bg-[#d4e7d8]/10 hover:bg-[#d4e7d8]/20 p-6 sm:p-12 py-8 sm:py-14 transition-all cursor-pointer group"
               >
                 <div className="mx-auto w-14 h-14 rounded-full bg-[#006b5f]/10 flex items-center justify-center text-[#006b5f] mb-4 group-hover:scale-105 transition-transform">
                   <Upload className="h-7 w-7" />
@@ -531,9 +531,9 @@ export default function PersonalDocumentsPage() {
                   {queuedFiles.map((qFile) => (
                     <div 
                       key={qFile.id}
-                      className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs hover:border-[#006b5f]/20 transition-all"
+                      className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-[#006b5f]/20 transition-all"
                     >
-                      <div className="flex flex-col md:flex-row gap-5">
+                      <div className="flex flex-col md:flex-row gap-4 sm:gap-5">
                         
                         {/* File Visual Icon Container */}
                         <div className="shrink-0 size-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center">
@@ -544,16 +544,16 @@ export default function PersonalDocumentsPage() {
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
                           
                           {/* Original Name & Actions row */}
-                          <div className="md:col-span-2 flex items-start justify-between">
-                            <div>
+                          <div className="md:col-span-2 flex items-start justify-between gap-2">
+                            <div className="min-w-0">
                               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Original Filename</p>
-                              <p className="text-xs font-semibold text-slate-700">{qFile.originalFilename}</p>
+                              <p className="text-xs font-semibold text-slate-700 truncate">{qFile.originalFilename}</p>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveFromQueue(qFile.id, qFile.originalFilename)}
-                              className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                              title="Delete from Queue"
+                              className="p-2 text-slate-400 hover:text-[#203430] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+                              title="Remove from Queue"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -823,15 +823,15 @@ export default function PersonalDocumentsPage() {
           /* ------------------------------------------------------------- */
           /* SCREEN SECTION 2: EXPLORER MAIN LIST                          */
           /* ------------------------------------------------------------- */
-          <div className="space-y-8 animate-in fade-in duration-300">
+          <div className="space-y-5 sm:space-y-8 animate-in fade-in duration-300">
             {/* Dashboard Title Panel styled precisely with Tailwind */}
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Personal Documents</h2>
-                <p className="text-sm text-slate-500 font-medium mt-1">Manage and access your official employee documentation securely.</p>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Personal Documents</h2>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Manage and access your official employee documentation securely.</p>
               </div>
               
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-2.5 sm:gap-3">
                 {/* Toggle Filters Dropdown click trigger */}
                 <div className="relative">
                   <button 
@@ -879,7 +879,7 @@ export default function PersonalDocumentsPage() {
                 <button 
                   type="button"
                   onClick={() => setIsUploadPageActive(true)}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl font-bold text-xs shadow-md shadow-[#006b5f]/10 transition-all select-none cursor-pointer animate-pulse"
+                  className="flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl font-bold text-xs shadow-md shadow-[#006b5f]/10 transition-all select-none cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Upload New</span>
@@ -961,7 +961,7 @@ export default function PersonalDocumentsPage() {
                     {filteredDocuments.map(doc => (
                       <div 
                         key={doc.id}
-                        className="bg-white border border-slate-100 rounded-2xl p-5 hover:border-[#006b5f]/40 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative group"
+                        className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-5 hover:border-[#006b5f]/40 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300 flex flex-col gap-3.5 sm:gap-4 relative group"
                       >
                         {/* Header Controls for each document card */}
                         <div className="flex items-start justify-between">
@@ -969,33 +969,33 @@ export default function PersonalDocumentsPage() {
                             {getDocumentIcon(doc.name)}
                           </div>
 
-                          <div className="flex items-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
                             {/* Status tag changer (Interactive verify toggle for testing) */}
                             <button
                               type="button"
                               onClick={() => handleVerifyToggle(doc.id, doc.name)}
                               title="Click to toggle verification status"
-                              className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-405 hover:text-[#006b5f] transition-all cursor-pointer"
+                              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-[#006b5f] transition-all cursor-pointer"
                             >
-                              <RefreshCw className="h-4 w-4 text-slate-400" />
+                              <RefreshCw className="h-4 w-4" />
                             </button>
                             
                             <button
                               type="button"
                               onClick={() => handleDownload(doc.name)}
-                              className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-405 hover:text-slate-800 transition-all cursor-pointer"
+                              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-800 transition-all cursor-pointer"
                               title="Download"
                             >
-                              <Download className="h-4 w-4 text-slate-400" />
+                              <Download className="h-4 w-4" />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleDeleteDocument(doc.id, doc.name)}
-                              className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-405 hover:text-rose-650 transition-all cursor-pointer"
+                              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-[#203430] transition-all cursor-pointer"
                               title="Delete"
                             >
-                              <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-500" />
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
@@ -1034,9 +1034,9 @@ export default function PersonalDocumentsPage() {
                           )}
 
                           {doc.status === "Expiring Soon" && (
-                            <div className="flex items-center gap-1.5 text-rose-600">
-                              <AlertTriangle className="h-4 w-4 text-rose-500" />
-                              <span className="text-[10px] font-extrabold tracking-wide uppercase">Expiring Is Imminent</span>
+                            <div className="flex items-center gap-1.5 text-amber-700">
+                              <AlertTriangle className="h-4 w-4 text-amber-600" />
+                              <span className="text-[10px] font-extrabold tracking-wide uppercase">Expiring Soon</span>
                             </div>
                           )}
                         </div>
@@ -1047,10 +1047,10 @@ export default function PersonalDocumentsPage() {
               </div>
 
               {/* Right Col-Span 4 Sidebar Stats & Info */}
-              <div className="lg:col-span-4 space-y-6">
+              <div className="lg:col-span-4 space-y-5 sm:space-y-6">
                 
                 {/* Storage Progress Card Panel */}
-                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm space-y-6">
+                <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 sm:space-y-6">
                   <div className="flex justify-between items-center pb-3 border-b border-slate-50">
                     <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-2">
                       <Database className="h-4 w-4 text-[#006b5f]" />
@@ -1142,7 +1142,7 @@ export default function PersonalDocumentsPage() {
                 </div>
 
                 {/* Recent activity timeline */}
-                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm space-y-4">
+                <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
                   <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider">
                     Recent Activity
                   </h3>
@@ -1154,7 +1154,7 @@ export default function PersonalDocumentsPage() {
                           {act.icon === "verified" ? (
                             <CheckCircle2 className="h-4 w-4 text-[#006b5f]" />
                           ) : act.icon === "trash" ? (
-                            <Trash2 className="h-4 w-4 text-rose-500" />
+                            <Trash2 className="h-4 w-4 text-[#63716E]" />
                           ) : (
                             <Upload className="h-4 w-4 text-amber-500" />
                           )}
