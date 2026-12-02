@@ -45,7 +45,7 @@ export function AuthLayout({
         className="relative w-full lg:w-1/2 min-h-[560px] lg:min-h-screen flex flex-col items-center justify-start p-8 sm:p-12 lg:p-[80px_64px] gap-8 lg:gap-[64px] overflow-hidden select-none"
         style={{
           backgroundColor: "#198765",
-          backgroundImage: `linear-gradient(360deg, rgba(32, 52, 48, 0) 0%, rgba(32, 52, 48, 0.24) 81.49%, rgba(32, 52, 48, 0.6) 100%), url(${loginHeroBg}), url('/3e957e8b4d8a70a13e6ccfa1cf07c91b09675d3b-1-1.webp'), url('/login-bg.webp'), url('/mans-hand-is-pointing-small-figure-green-background.jpg')`,
+          backgroundImage: `linear-gradient(360deg, rgba(32, 52, 48, 0) 0%, rgba(32, 52, 48, 0.24) 81.49%, rgba(32, 52, 48, 0.6) 100%), url(${loginHeroBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center center",
           backgroundRepeat: "no-repeat",

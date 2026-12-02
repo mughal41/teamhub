@@ -3,6 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches:
+      - feature/new-ui
       - feature/admin-workspace
   workflow_dispatch:
 
@@ -36,6 +37,7 @@ jobs:
       - name: Build
         env:
           VITE_BASE_PATH: /teamhub/
+          VITE_DEMO_MODE: "true"
         run: bun run build
 
       - name: Add SPA fallback and .nojekyll
