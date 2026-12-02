@@ -145,7 +145,7 @@ export function EmployeeOverrideModal({
                   {baseSalary.toLocaleString()}
                 </span>
                 <Link
-                  to="/increments"
+                  to="/compensation/increments"
                   onClick={onClose}
                   className="text-[11px] font-bold text-[#0E4D41] hover:underline whitespace-nowrap"
                 >

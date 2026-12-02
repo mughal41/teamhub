@@ -65,7 +65,7 @@ export function FinanceStatCard({
 
 const STATUS_STYLES: Record<string, string> = {
   Approved: "bg-[#35BFA3] text-white",
-  Reimbursed: "bg-[#0E4D41] text-white",
+  Reimbursed: "bg-[#35BFA3] text-white",
   Pending: "bg-[#F8C947] text-[#203430]",
   Rejected: "bg-[#E63D4B] text-white",
   Active: "bg-[#35BFA3] text-white",

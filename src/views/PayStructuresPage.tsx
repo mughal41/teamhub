@@ -36,7 +36,7 @@ import { getOwnEmployeeId } from "../lib/finance";
 import { logAudit } from "../lib/audit";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
-export default function PayStructuresPage() {
+export default function PayStructuresPage({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const ownEmployeeId = getOwnEmployeeId(user?.roleId);
@@ -213,43 +213,41 @@ export default function PayStructuresPage() {
     showToast(`Pay structure "${updatedStructure.name}" updated successfully.`);
   };
 
-  return (
-    <AppLayout
-      title="Pay Structures"
-      breadcrumbs={[
-        { label: "Dashboard", href: "/" },
-        { label: "Payroll", href: "/payroll" },
-        { label: "Pay Structures" },
-      ]}
-    >
+  const body = (
+    <>
       <div className="space-y-4 sm:space-y-5 pb-16 sm:pb-0 text-left relative">
-        {/* Real-time Interactive Toast Indicator */}
         {toast && (
           <div className="fixed bottom-16 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center justify-center sm:justify-start gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
             <CheckCircle className="h-4 w-4 text-[#35BFA3] shrink-0" />
             <span className="text-[12px] sm:text-[13px] font-semibold">{toast}</span>
           </div>
         )}
-        {/* Top Back / Action Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/payroll")}
-              className="p-1.5 rounded-lg border border-[#EBECEB] bg-white text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
-              title="Return to Payroll Dashboard"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div>
-              <h2 className="font-display text-[18px] sm:text-[20px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
-                Pay Structures
-              </h2>
-              <p className="text-xs text-[#63716E]">
-                Manage reusable salary and benefit structures.
-              </p>
+        <div
+          className={cn(
+            "flex flex-col sm:flex-row sm:items-center gap-3",
+            embedded ? "justify-end" : "justify-between"
+          )}
+        >
+          {!embedded && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate("/compensation/payroll")}
+                className="p-1.5 rounded-lg border border-[#EBECEB] bg-white text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+                title="Return to Payroll"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <div>
+                <h2 className="font-display text-[18px] sm:text-[20px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
+                  Pay Structures
+                </h2>
+                <p className="text-xs text-[#63716E]">
+                  Manage reusable salary and benefit structures.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="hidden sm:flex items-center gap-2">
             <button
@@ -670,7 +668,7 @@ export default function PayStructuresPage() {
             id: "payroll",
             label: "Payroll",
             icon: <ArrowLeft className="h-3.5 w-3.5" />,
-            onClick: () => navigate("/payroll"),
+            onClick: () => navigate("/compensation/payroll"),
             variant: "neutral",
           },
           ...(selectedStructure
@@ -696,6 +694,21 @@ export default function PayStructuresPage() {
           },
         ]}
       />
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <AppLayout
+      title="Pay Structures"
+      breadcrumbs={[
+        { label: "Dashboard", href: "/" },
+        { label: "Compensation", href: "/compensation/payroll" },
+        { label: "Pay Structures" },
+      ]}
+    >
+      {body}
     </AppLayout>
   );
 }

@@ -49,7 +49,8 @@ import {
   Clock,
   Copy,
   FileDown,
-  CheckCheck
+  CheckCheck,
+  Mail,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { getCollection, saveCollection } from "../lib/db";
@@ -733,7 +734,7 @@ export default function InboxPage() {
             <button
               type="button"
               onClick={handleOpenNewMessage}
-              className="h-9 px-3 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-xs cursor-pointer"
+              className="h-9 px-3 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-2xs cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>New</span>
@@ -750,10 +751,10 @@ export default function InboxPage() {
                     setActiveEmailId(null);
                   }}
                   className={cn(
-                    "h-9 px-3 rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap border transition-colors cursor-pointer",
+                    "h-9 px-3 rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer",
                     isActive
-                      ? "bg-white text-[#0E4D41] border-[#0E4D41] font-bold shadow-xs"
-                      : "bg-[#F2F4F3] text-[#63716E] border-transparent hover:text-[#203430]"
+                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                      : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#E4F2D3] hover:text-[#0E4D41]"
                   )}
                 >
                   <cat.icon className="h-3.5 w-3.5 shrink-0" />
@@ -762,7 +763,7 @@ export default function InboxPage() {
                     <span
                       className={cn(
                         "px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none",
-                        isActive ? "bg-[#E4F2D3] text-[#0E4D41]" : "bg-white text-[#63716E]"
+                        isActive ? "bg-white text-[#0E4D41]" : "bg-white text-[#63716E]"
                       )}
                     >
                       {cat.count}
@@ -784,10 +785,10 @@ export default function InboxPage() {
                     setActiveEmailId(null);
                   }}
                   className={cn(
-                    "h-7 px-2.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap border transition-colors cursor-pointer",
+                    "h-[34px] px-3 rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer",
                     isActive
-                      ? "bg-white text-[#0E4D41] border-[#0E4D41] font-bold shadow-xs"
-                      : "bg-white text-[#63716E] border-[#E5E6E6]"
+                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                      : "bg-white text-[#63716E] border border-[#E5E6E6] hover:bg-[#F7F7F7]"
                   )}
                 >
                   <span className={cn("h-2 w-2 rounded-full shrink-0", l.color)} />
@@ -799,41 +800,42 @@ export default function InboxPage() {
         </div>
 
         {/* Page Internal Sidebar */}
-        <div className={cn(
-          "hidden lg:flex flex-col gap-3 transition-all duration-300 ease-in-out shrink-0",
-          isSidebarCollapsed ? "w-[60px]" : "w-[195px]"
-        )}>
-           {/* Sidebar Collapse/Expand Header Toggle */}
-           <div className="flex items-center justify-between px-1.5 py-0.5">
+        <div
+          className={cn(
+            "hidden lg:flex flex-col gap-3 transition-all duration-300 ease-in-out shrink-0 bg-white rounded-[16px] border border-[#EBECEB] shadow-2xs p-3",
+            isSidebarCollapsed ? "w-[72px]" : "w-[210px]"
+          )}
+        >
+           <div className="flex items-center justify-between px-1 py-0.5">
              {!isSidebarCollapsed && (
-               <span className="text-[11px] font-bold text-[#63716E] uppercase tracking-wider">Mailboxes</span>
+               <span className="text-[10px] font-black text-[#63716E] uppercase tracking-[0.07em]">Mailboxes</span>
              )}
              <button
                type="button"
                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                className={cn(
-                 "p-1.5 rounded-lg text-[#63716E] hover:text-[#203430] hover:bg-white/70 transition-all cursor-pointer",
+                 "h-7 w-7 flex items-center justify-center rounded-[8px] bg-white border border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7] hover:text-[#203430] transition-all cursor-pointer",
                  isSidebarCollapsed && "mx-auto"
                )}
                title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
              >
-               {isSidebarCollapsed ? <PanelLeftOpen className="h-5 w-5 text-[#0E4D41]" /> : <PanelLeftClose className="h-5 w-5" />}
+               {isSidebarCollapsed ? <PanelLeftOpen className="h-4 w-4 text-[#35BFA3]" /> : <PanelLeftClose className="h-4 w-4" />}
              </button>
            </div>
 
            <button 
              onClick={handleOpenNewMessage}
              className={cn(
-               "bg-[#0E4D41] h-[44px] rounded-[12px] flex items-center justify-center text-white font-semibold hover:bg-[#0B3C32] transition-all shadow-sm duration-150 overflow-hidden cursor-pointer",
-               isSidebarCollapsed ? "w-[44px] self-center p-0" : "w-full gap-2 px-3.5"
+               "h-10 rounded-xl flex items-center justify-center text-white text-xs font-bold bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs overflow-hidden cursor-pointer",
+               isSidebarCollapsed ? "w-10 self-center p-0" : "w-full gap-2 px-3.5"
              )}
              title={isSidebarCollapsed ? "New Message" : undefined}
            >
-              <Plus className="h-5 w-5 shrink-0" /> 
+              <Plus className="h-4 w-4 shrink-0" /> 
               {!isSidebarCollapsed && <span className="truncate">New Message</span>}
            </button>
 
-           <div className="space-y-1">
+           <div className="space-y-0.5">
               {dynamicInboxCategories.map(cat => {
                  const isActive = cat.label === currentCategory && !selectedLabel;
                  return (
@@ -845,24 +847,26 @@ export default function InboxPage() {
                      }}
                      title={isSidebarCollapsed ? `${cat.label}${cat.count ? ` (${cat.count})` : ''}` : undefined}
                      className={cn(
-                       "h-11 flex items-center gap-2.5 rounded-[12px] transition-all group text-left relative cursor-pointer",
-                       isSidebarCollapsed ? "w-[44px] justify-center px-0 mx-auto" : "w-full px-3.5",
-                       isActive ? "bg-white text-[#203430] shadow-sm font-bold" : "text-[#63716E] hover:bg-white/50"
+                       "h-10 flex items-center gap-2.5 rounded-xl transition-all group text-left relative cursor-pointer",
+                       isSidebarCollapsed ? "w-10 justify-center px-0 mx-auto" : "w-full px-3",
+                       isActive
+                         ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                         : "text-[#63716E] hover:bg-[#F8FCF3] hover:text-[#203430]"
                      )}
                     >
-                       <cat.icon className={cn("h-5 w-5 transition-colors shrink-0", isActive ? "text-[#0E4D41]" : "text-[#63716E] group-hover:text-[#203430]")} />
+                       <cat.icon className={cn("h-4.5 w-4.5 transition-colors shrink-0", isActive ? "text-[#006B5F]" : "text-[#63716E] group-hover:text-[#203430]")} />
                        {!isSidebarCollapsed && (
                          <>
-                           <span className="text-[14px] font-medium flex-1 truncate">{cat.label}</span>
+                           <span className="text-[13px] font-medium flex-1 truncate">{cat.label}</span>
                            {!!cat.count && (
-                             <div className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 tabular-nums", isActive ? "bg-[#0E4D41]" : "bg-white border border-[#E5E6E6]")}>
-                                <span className={cn("text-[11px] font-bold", isActive ? "text-white" : "text-[#63716E]")}>{cat.count}</span>
+                             <div className={cn("h-5 min-w-[20px] px-1 rounded-full flex items-center justify-center shrink-0 tabular-nums", isActive ? "bg-white text-[#0E4D41]" : "bg-[#F7F7F7] border border-[#E5E6E6]")}>
+                                <span className={cn("text-[10px] font-bold", isActive ? "text-[#0E4D41]" : "text-[#63716E]")}>{cat.count}</span>
                              </div>
                            )}
                          </>
                        )}
                        {isSidebarCollapsed && !!cat.count && (
-                         <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-[#0E4D41] text-white text-[10px] font-bold tabular-nums rounded-full flex items-center justify-center border-2 border-[#F7F7F7]">
+                         <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-[#35BFA3] text-white text-[10px] font-bold tabular-nums rounded-full flex items-center justify-center border-2 border-white">
                            {cat.count}
                          </span>
                        )}
@@ -871,13 +875,13 @@ export default function InboxPage() {
               })}
            </div>
 
-           <div className={cn("pt-3 mt-auto", isSidebarCollapsed && "flex flex-col items-center")}>
+           <div className={cn("pt-3 mt-auto border-t border-[#E5E6E6]", isSidebarCollapsed && "flex flex-col items-center")}>
               {!isSidebarCollapsed ? (
-                <h4 className="text-[14px] font-bold text-[#203430] mb-3 px-1">Label</h4>
+                <h4 className="text-[10px] font-black text-[#63716E] uppercase tracking-[0.07em] mb-2 px-1">Labels</h4>
               ) : (
-                <div className="h-px w-8 bg-[#bbc9c5]/40 mb-3" />
+                <div className="h-px w-8 bg-[#E5E6E6] mb-3" />
               )}
-              <div className="space-y-1 w-full">
+              <div className="space-y-0.5 w-full">
                  {labels.map(l => {
                     const isActive = selectedLabel === l.label;
                     return (
@@ -888,14 +892,14 @@ export default function InboxPage() {
                          }}
                          title={isSidebarCollapsed ? l.label : undefined}
                          className={cn(
-                           "h-11 flex items-center gap-2.5 rounded-[12px] hover:bg-white/50 group transition-all text-left cursor-pointer",
-                           isSidebarCollapsed ? "w-[44px] justify-center px-0 mx-auto" : "w-full px-3.5",
-                           isActive ? "bg-white text-[#203430] font-bold shadow-sm" : ""
+                           "h-10 flex items-center gap-2.5 rounded-xl group transition-all text-left cursor-pointer",
+                           isSidebarCollapsed ? "w-10 justify-center px-0 mx-auto" : "w-full px-3",
+                           isActive ? "bg-[#E4F2D3] font-bold" : "hover:bg-[#F8FCF3]"
                          )}
                        >
-                          <Tag className={cn("h-5 w-5 fill-current shrink-0", l.color.replace('bg-', 'text-'))} />
+                          <Tag className={cn("h-4 w-4 fill-current shrink-0", l.color.replace('bg-', 'text-'))} />
                           {!isSidebarCollapsed && (
-                            <span className="text-[14px] font-medium text-[#63716E] group-hover:text-[#203430] truncate flex-1">{l.label}</span>
+                            <span className={cn("text-[13px] font-medium truncate flex-1", isActive ? "text-[#0E4D41]" : "text-[#63716E] group-hover:text-[#203430]")}>{l.label}</span>
                           )}
                        </button>
                     );
@@ -906,18 +910,18 @@ export default function InboxPage() {
 
         {/* Email List Column */}
         <Card className={cn(
-          "w-full lg:flex-1 lg:w-[385px] lg:min-w-[320px] min-w-0 border-none rounded-[16px] bg-white shadow-sm flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-[420px] lg:min-h-0",
+          "w-full lg:flex-1 lg:w-[385px] lg:min-w-[320px] min-w-0 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-[420px] lg:min-h-0",
           activeEmail ? "hidden lg:flex" : "flex"
         )}>
             <div className="flex gap-2">
               <div className="relative flex-1 min-w-0">
-                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#203430]" />
+                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#A4ACAB]" />
                  <input 
                   type="text" 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search email" 
-                  className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 bg-[#F7F7F7] rounded-[10px] outline-none text-[13px] sm:text-[14px] text-[#63716E] focus:bg-white focus:ring-1 focus:ring-[#006b5f]/30 transition-all"
+                  className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] outline-none text-[12px] sm:text-[13px] text-[#203430] placeholder:text-[#A4ACAB] focus:bg-white focus:border-[#35BFA3] transition-all"
                  />
               </div>
 
@@ -927,10 +931,10 @@ export default function InboxPage() {
                   type="button"
                   onClick={() => setShowFilterPopover(!showFilterPopover)}
                   className={cn(
-                    "h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-[10px] transition-all cursor-pointer border shadow-xs",
+                    "h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-[8px] transition-all cursor-pointer border shadow-2xs",
                     showFilterPopover || filterReadStatus !== "all" || selectedLabel
-                      ? "bg-[#0E4D41] border-[#0E4D41] text-white shadow-sm"
-                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
+                      ? "bg-[#E4F2D3] border-[#D8ECBE] text-[#0E4D41]"
+                      : "bg-white border-[#E5E6E6] text-[#203430] hover:bg-[#F7F7F7]"
                   )}
                   title="Filter Messages"
                 >
@@ -1063,7 +1067,7 @@ export default function InboxPage() {
                             setShowFilterPopover(false);
                             showToast("Filters applied");
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold shadow-xs cursor-pointer transition-all"
+                          className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold shadow-2xs cursor-pointer transition-colors"
                         >
                           Apply Filters
                         </button>
@@ -1076,15 +1080,15 @@ export default function InboxPage() {
 
            <div className="flex-1 overflow-y-auto space-y-0.5 pr-2 custom-scrollbar">
               {filteredEmails.length === 0 ? (
-                <div className="py-12 px-4 text-center flex flex-col items-center justify-center h-full gap-3">
-                  <div className="h-12 w-12 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400">
+                <div className="py-12 px-4 text-center flex flex-col items-center justify-center h-full gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center">
                     <InboxIcon className="h-6 w-6" />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-bold text-[#203430]">No emails found</h4>
-                    <p className="text-[11px] text-[#63716E] max-w-[210px] mt-1 leading-normal mx-auto">
+                    <h4 className="text-[14px] font-bold text-[#203430]">No emails found</h4>
+                    <p className="text-[12px] text-[#63716E] max-w-[220px] mt-1 leading-relaxed mx-auto">
                       {emailsStore.length === 0 
-                        ? "This mailbox has no messages yet. Compose a message or load sample emails."
+                        ? "This mailbox is empty. Compose a message or load sample emails to preview the inbox."
                         : "No messages match your search or active filters."}
                     </p>
                   </div>
@@ -1097,7 +1101,7 @@ export default function InboxPage() {
                         setFilterReadStatus("all");
                         setCurrentCategory("Inbox");
                       }}
-                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                      className="h-9 px-4 rounded-xl bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] text-xs font-bold shadow-2xs cursor-pointer"
                     >
                       Reset Filters
                     </button>
@@ -1105,7 +1109,7 @@ export default function InboxPage() {
                     <button
                       type="button"
                       onClick={handleSeedDemo}
-                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                      className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold shadow-2xs cursor-pointer"
                     >
                       Load Sample Emails
                     </button>
@@ -1125,15 +1129,17 @@ export default function InboxPage() {
                       }
                     }}
                     className={cn(
-                      "w-full p-3 sm:p-4 flex gap-3 sm:gap-4 rounded-[10px] transition-all text-left relative",
-                      e.id === activeEmailId ? "bg-[#F8FCF3]" : "bg-white border-b border-[#E5E6E6] last:border-none",
-                      e.unread && "border-l-[3px] border-l-[#0E4D41]"
+                      "w-full p-3 sm:p-4 flex gap-3 sm:gap-4 rounded-[12px] transition-all text-left relative border border-transparent",
+                      e.id === activeEmailId
+                        ? "bg-[#F8FCF3] border-[#E4F2D3]"
+                        : "bg-white hover:bg-[#F8FCF3] border-b border-[#E5E6E6] last:border-b-0 rounded-none last:rounded-b-[12px] first:rounded-t-[12px]",
+                      e.unread && e.id !== activeEmailId && "border-l-[3px] border-l-[#35BFA3]"
                     )}
                    >
                       {e.avatar ? (
                         <img src={e.avatar} className="h-10 w-10 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
                       ) : (
-                        <div className="h-10 w-10 rounded-full bg-[#0E4D41] flex items-center justify-center shrink-0 text-white font-medium">
+                        <div className="h-10 w-10 rounded-full bg-[#D4E7D8] flex items-center justify-center shrink-0 text-[#0E4D41] text-[12px] font-bold">
                            {e.initials || (e.sender ? e.sender.substring(0, 2).toUpperCase() : "EM")}
                         </div>
                       )}
@@ -1174,15 +1180,17 @@ export default function InboxPage() {
 
         {/* Email Detail View Column */}
         <div className={cn(
-          "w-full lg:flex-[1.5] lg:w-[543px] lg:border-l border-[#E5E6E6] bg-white rounded-[16px] lg:rounded-l-none lg:rounded-r-[16px] shadow-sm flex-col p-3 sm:p-4 min-w-0",
+          "w-full lg:flex-[1.5] lg:w-[543px] bg-white rounded-[16px] border border-[#EBECEB] shadow-2xs flex-col p-3 sm:p-4 min-w-0",
           activeEmail ? "flex" : "hidden lg:flex"
         )}>
            {!activeEmail ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-slate-50/40 border border-dashed border-slate-200 rounded-[12px]">
-                 <FileText className="h-10 w-10 text-slate-300 mb-3" />
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#F8FCF3] border border-[#EBECEB] rounded-[16px]">
+                 <div className="w-12 h-12 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center mb-3">
+                   <FileText className="h-6 w-6" />
+                 </div>
                  <h3 className="text-[14px] font-bold text-[#203430]">No Message Selected</h3>
-                 <p className="text-[11px] text-[#63716E] max-w-[245px] mt-1.5 leading-relaxed mx-auto">
-                    Select a correspondence log from the feeds to explore attachments, read message threads, and reply in real time.
+                 <p className="text-[12px] text-[#63716E] max-w-[260px] mt-1.5 leading-relaxed mx-auto">
+                    Pick a message from the list to read the thread, check attachments, and reply.
                  </p>
               </div>
            ) : (
@@ -1339,7 +1347,7 @@ export default function InboxPage() {
                            <button 
                              type="button"
                              onClick={handleReplyClick}
-                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#0E4D41] hover:border-[#0E4D41] transition-all cursor-pointer shadow-2xs"
+                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#35BFA3] hover:border-[#35BFA3] transition-all cursor-pointer shadow-2xs"
                              title="Reply to message"
                            >
                               <Reply className="h-3 w-3 text-[#203430] group-hover:text-white transition-colors" />
@@ -1348,7 +1356,7 @@ export default function InboxPage() {
                            <button 
                              type="button"
                              onClick={handleForwardClick}
-                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#0E4D41] hover:border-[#0E4D41] transition-all cursor-pointer shadow-2xs"
+                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#35BFA3] hover:border-[#35BFA3] transition-all cursor-pointer shadow-2xs"
                              title="Forward message"
                            >
                               <Forward className="h-3 w-3 text-[#203430] group-hover:text-white transition-colors" />
@@ -1400,7 +1408,7 @@ export default function InboxPage() {
                                 <p className="text-[10px] text-[#63716E] mt-0.5">{reply.date || "Today"} at {reply.time}</p>
                               </div>
                             </div>
-                            <span className="text-[10px] font-bold text-[#006b5f] bg-[#006b5f]/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-[#35BFA3] bg-[#006b5f]/10 px-2 py-0.5 rounded-full flex items-center gap-1">
                               <CheckCheck className="h-3 w-3" /> Sent
                             </span>
                           </div>
@@ -1411,7 +1419,7 @@ export default function InboxPage() {
                             <div className="flex flex-wrap gap-2 pl-9 pt-1">
                               {reply.attachments.map((att: any, aIdx: number) => (
                                 <span key={aIdx} className="text-[11px] bg-white border border-[#E5E6E6] rounded-md px-2 py-1 flex items-center gap-1.5 text-slate-700">
-                                  <Paperclip className="h-3 w-3 text-[#006b5f]" />
+                                  <Paperclip className="h-3 w-3 text-[#35BFA3]" />
                                   <span className="font-medium truncate max-w-[120px]">{att.name}</span>
                                   <span className="text-[10px] text-slate-400">({att.size})</span>
                                 </span>
@@ -1454,7 +1462,7 @@ export default function InboxPage() {
                              onClick={() => setShowReplyCc(!showReplyCc)}
                              className={cn(
                                "text-[13px] font-semibold transition-colors cursor-pointer",
-                               showReplyCc ? "text-[#006b5f] font-bold underline" : "text-[#63716E] hover:text-[#203430]"
+                               showReplyCc ? "text-[#35BFA3] font-bold underline" : "text-[#63716E] hover:text-[#203430]"
                              )}
                            >
                              Cc
@@ -1464,7 +1472,7 @@ export default function InboxPage() {
                              onClick={() => setShowReplyBcc(!showReplyBcc)}
                              className={cn(
                                "text-[13px] font-semibold transition-colors cursor-pointer",
-                               showReplyBcc ? "text-[#006b5f] font-bold underline" : "text-[#63716E] hover:text-[#203430]"
+                               showReplyBcc ? "text-[#35BFA3] font-bold underline" : "text-[#63716E] hover:text-[#203430]"
                              )}
                            >
                              Bcc
@@ -1472,7 +1480,7 @@ export default function InboxPage() {
                            <button
                              type="button"
                              onClick={handleExpandReplyToCompose}
-                             className="text-[#63716E] hover:text-[#006b5f] p-1 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+                             className="text-[#63716E] hover:text-[#35BFA3] p-1 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
                              title="Expand into full composer"
                            >
                              <Maximize2 className="h-4 w-4" />
@@ -1586,7 +1594,7 @@ export default function InboxPage() {
                                     }}
                                     className={cn(
                                       "w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-slate-50",
-                                      replyFontFamily === font ? "font-bold text-[#006b5f]" : "text-slate-700"
+                                      replyFontFamily === font ? "font-bold text-[#35BFA3]" : "text-slate-700"
                                     )}
                                   >
                                     {font}
@@ -1625,7 +1633,7 @@ export default function InboxPage() {
                                     }}
                                     className={cn(
                                       "w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-slate-50",
-                                      replyFontSize === sz ? "font-bold text-[#006b5f]" : "text-slate-700"
+                                      replyFontSize === sz ? "font-bold text-[#35BFA3]" : "text-slate-700"
                                     )}
                                   >
                                     {sz}
@@ -1645,7 +1653,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyBold(!isReplyBold)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyBold ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyBold ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Bold"
                            >
@@ -1656,7 +1664,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyItalic(!isReplyItalic)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyItalic ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyItalic ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Italic"
                            >
@@ -1667,7 +1675,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyUnderline(!isReplyUnderline)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyUnderline ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyUnderline ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Underline"
                            >
@@ -1797,7 +1805,7 @@ export default function InboxPage() {
                        <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E6E6]/60">
                          {replyAttachments.map((att, aIdx) => (
                            <div key={att.id || aIdx} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 flex items-center gap-2 text-xs">
-                             <Paperclip className="h-3.5 w-3.5 text-[#006b5f]" />
+                             <Paperclip className="h-3.5 w-3.5 text-[#35BFA3]" />
                              <span className="font-medium text-slate-800 truncate max-w-[130px]">{att.name}</span>
                              <span className="text-[10px] text-slate-400">({att.size})</span>
                              <button
@@ -1825,8 +1833,8 @@ export default function InboxPage() {
                              className={cn(
                                "px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-2 transition-all cursor-pointer",
                                replySendStatus === "sending" && "bg-slate-400 text-white cursor-not-allowed",
-                               replySendStatus === "sent" && "bg-[#0E4D41] text-white",
-                               replySendStatus === "idle" && "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
+                               replySendStatus === "sent" && "bg-[#35BFA3] text-white",
+                               replySendStatus === "idle" && "bg-[#35BFA3] hover:bg-[#28C2A9] text-white"
                              )}
                            >
                               {replySendStatus === "sending" ? (
@@ -1848,7 +1856,7 @@ export default function InboxPage() {
                              type="button"
                              disabled={replySendStatus !== "idle"}
                              onClick={() => setShowReplyScheduleMenu(!showReplyScheduleMenu)}
-                             className="bg-[#0E4D41] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#0B3C32] transition-colors cursor-pointer"
+                             className="bg-[#28C2A9] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#35BFA3] transition-colors cursor-pointer"
                              title="Schedule Send"
                            >
                               <ChevronDown className="h-4 w-4" />
@@ -1860,7 +1868,7 @@ export default function InboxPage() {
                                <div className="fixed inset-0 z-20" onClick={() => setShowReplyScheduleMenu(false)} />
                                <div className="absolute left-0 bottom-11 z-30 bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-2 w-56 animate-in fade-in zoom-in-95 duration-150 text-left">
                                  <div className="px-3 py-1.5 border-b border-[#E5E6E6] flex items-center gap-2 text-[11px] font-bold text-[#63716E] uppercase tracking-wider">
-                                   <Clock className="h-3.5 w-3.5 text-[#006b5f]" /> Schedule Send
+                                   <Clock className="h-3.5 w-3.5 text-[#35BFA3]" /> Schedule Send
                                  </div>
                                  {[
                                    { label: "Tomorrow morning", time: "8:00 AM" },
@@ -1893,7 +1901,7 @@ export default function InboxPage() {
                            <button
                              type="button"
                              onClick={() => replyFileInputRef.current?.click()}
-                             className="text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white"
+                             className="text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white"
                              title="Attach File"
                            >
                              <Paperclip className="h-5 w-5 shrink-0" />
@@ -1902,8 +1910,8 @@ export default function InboxPage() {
                              type="button"
                              onClick={() => setShowReplyEmojiPicker(!showReplyEmojiPicker)}
                              className={cn(
-                               "text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white",
-                               showReplyEmojiPicker && "text-[#006b5f] bg-white"
+                               "text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white",
+                               showReplyEmojiPicker && "text-[#35BFA3] bg-white"
                              )}
                              title="Insert Emoji"
                            >
@@ -1912,7 +1920,7 @@ export default function InboxPage() {
                            <button
                              type="button"
                              onClick={() => replyImageInputRef.current?.click()}
-                             className="text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white"
+                             className="text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white"
                              title="Attach Image"
                            >
                              <Image className="h-5 w-5 shrink-0" />
@@ -2027,59 +2035,57 @@ export default function InboxPage() {
         multiple
       />
 
-      {/* High Fidelity Interactive Compose Modal Overlay */}
+      {/* Compose Modal */}
       {isComposeOpen && (
         <div 
           id="compose-modal-overlay"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-md bg-black/60 transition-all cursor-default"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#203430]/60 backdrop-blur-xs cursor-default"
         >
-          {/* Main Modal Box */}
           <div 
             id="compose-modal-card"
-            className="bg-white w-full max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] md:max-h-[85vh] border border-[#bbc9c5]/30 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            className="bg-white w-full max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] md:max-h-[88vh] border border-[#EBECEB] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#f8f9fa] shrink-0">
-              <div className="w-9 h-1 rounded-full bg-slate-300" />
+            <div className="sm:hidden flex justify-center pt-2 pb-1 bg-white shrink-0">
+              <div className="w-9 h-1 rounded-full bg-[#E5E6E6]" />
             </div>
-            {/* Header */}
             <header 
               id="compose-modal-header"
-              className="flex items-center justify-between px-3.5 py-2.5 sm:px-6 sm:py-4 border-b border-[#edeeef] bg-[#f8f9fa] shrink-0"
+              className="flex items-center justify-between px-3.5 py-3 sm:px-5 sm:py-4 border-b border-[#E5E6E6] bg-[#F8FCF3] shrink-0"
             >
-              <div className="flex items-center gap-2.5 sm:gap-3">
-                <div className="h-8 w-8 sm:h-9 sm:w-9 bg-[#006b5f]/10 text-[#006b5f] rounded-lg flex items-center justify-center shrink-0">
-                  <span className="font-bold text-[16px] sm:text-[18px]">💬</span>
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="h-10 w-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                  <Mail className="h-5 w-5" />
                 </div>
-                <div>
-                  <h2 className="font-display text-[15px] sm:text-base font-bold text-[#191c1d] leading-none">
+                <div className="min-w-0">
+                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#203430] leading-tight truncate">
                     {composeModalMode === "reply" ? "Reply to Message" : composeModalMode === "forward" ? "Forward Message" : "New Message"}
                   </h2>
-                  <p className="text-[10.5px] sm:text-[11px] text-[#3d4946] font-medium uppercase tracking-wider mt-1">
+                  <p className="text-[10px] font-black uppercase tracking-[0.07em] text-[#63716E] mt-0.5">
                     {composeModalMode === "reply" ? "Direct Reply" : composeModalMode === "forward" ? "Forward Correspondence" : "Direct Message"}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button 
                   id="compose-header-minimize"
                   onClick={() => {
                     setIsComposeOpen(false);
                     showToast("Draft minimized. Click New Message to resume.");
                   }}
-                  className="text-[#3d4946] hover:bg-[#e7e8e9] hover:text-[#191c1d] h-8 w-8 sm:h-10 sm:w-10 rounded-xl transition-all flex items-center justify-center border-none bg-transparent cursor-pointer" 
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:bg-[#F7F7F7] hover:text-[#203430] transition-colors flex items-center justify-center cursor-pointer" 
                   title="Minimize"
                   type="button"
                 >
-                  <ChevronLeft className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button 
                   id="compose-header-close"
                   onClick={() => handleCloseComposeModal(false)}
-                  className="text-[#3d4946] hover:bg-slate-200/70 hover:text-[#191c1d] h-8 w-8 sm:h-10 sm:w-10 rounded-xl transition-all flex items-center justify-center border-none bg-transparent cursor-pointer" 
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:bg-[#F7F7F7] hover:text-[#203430] transition-colors flex items-center justify-center cursor-pointer" 
                   title="Close & Discard"
                   type="button"
                 >
-                  <X className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             </header>
@@ -2087,19 +2093,19 @@ export default function InboxPage() {
             {/* Scrollable Input and Editor Canvas */}
             <div 
               id="compose-modal-body"
-              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-3.5 sm:p-6 space-y-3 sm:space-y-6"
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-3.5 sm:p-5 space-y-4 sm:space-y-5"
             >
               {/* Recipients Row */}
               <div id="compose-recipient-block" className="space-y-2 relative">
-                <div className="flex items-center justify-between">
-                  <label id="compose-field-to" className="text-[13px] font-bold text-slate-500">To</label>
-                  <div className="flex gap-3 text-[11px] font-semibold text-[#006b5f] uppercase tracking-wider select-none">
+                <div className="flex items-center justify-between gap-2">
+                  <label id="compose-field-to" className="text-[12px] font-bold text-[#63716E]">To</label>
+                  <div className="flex gap-2.5 text-[11px] font-bold select-none">
                     <button
                       type="button"
                       onClick={() => setShowCc(!showCc)}
                       className={cn(
-                        "hover:underline border-none bg-transparent cursor-pointer font-bold transition-colors",
-                        showCc ? "text-[#006b5f] underline" : "text-slate-500 hover:text-[#006b5f]"
+                        "border-none bg-transparent cursor-pointer transition-colors",
+                        showCc ? "text-[#35BFA3]" : "text-[#63716E] hover:text-[#35BFA3]"
                       )}
                     >
                       {showCc ? "— Hide Cc" : "+ Add Cc"}
@@ -2108,8 +2114,8 @@ export default function InboxPage() {
                       type="button"
                       onClick={() => setShowBcc(!showBcc)}
                       className={cn(
-                        "hover:underline border-none bg-transparent cursor-pointer font-bold transition-colors",
-                        showBcc ? "text-[#006b5f] underline" : "text-slate-500 hover:text-[#006b5f]"
+                        "border-none bg-transparent cursor-pointer transition-colors",
+                        showBcc ? "text-[#35BFA3]" : "text-[#63716E] hover:text-[#35BFA3]"
                       )}
                     >
                       {showBcc ? "— Hide Bcc" : "+ Add Bcc"}
@@ -2118,16 +2124,16 @@ export default function InboxPage() {
                 </div>
 
                 {/* To input field with chips */}
-                <div className="flex flex-wrap items-center gap-2 p-2 border-b border-[#bbc9c5]/60 focus-within:border-[#006b5f] transition-all min-h-[48px]">
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2 min-h-[42px] bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] focus-within:border-[#35BFA3] focus-within:bg-white transition-all">
                   {composeTo.map((rec, i) => (
                     <div 
                       key={i} 
                       id={`compose-chip-${rec.name.replace(/\s+/g, '-').toLowerCase()}`}
                       className={cn(
-                        "group flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all select-none",
+                        "group flex items-center gap-1.5 px-2 py-1 rounded-[8px] text-[11px] font-bold transition-all select-none",
                         rec.type === "department" 
-                          ? "bg-[#006b5f]/5 border border-[#006b5f]/20 text-[#006b5f]" 
-                          : "bg-[#e7e8e9] text-[#191c1d]"
+                          ? "bg-[#E4F2D3] text-[#0E4D41]" 
+                          : "bg-white border border-[#E5E6E6] text-[#203430]"
                       )}
                     >
                       {rec.type === "department" ? (
@@ -2175,26 +2181,25 @@ export default function InboxPage() {
                         showToast(`Added: ${recipientInput.trim()}`);
                       }
                     }}
-                    className="flex-1 min-w-[120px] bg-transparent border-none focus:ring-0 text-sm placeholder:text-slate-400 p-0 outline-none" 
+                    className="flex-1 min-w-[120px] bg-transparent border-none text-[12px] text-[#203430] placeholder:text-[#A4ACAB] p-0 outline-none" 
                     placeholder="Type a name or email address..."
                   />
                 </div>
 
-                {/* Intelligent dropdown matches popup */}
                 {showRecipientSuggestions && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setShowRecipientSuggestions(false)} />
                     <div 
                       id="compose-suggestions-list"
-                      className="absolute left-0 right-0 top-full mt-1.5 z-20 max-h-[220px] overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 custom-scrollbar animate-in slide-in-from-top-2 duration-150"
+                      className="absolute left-0 right-0 top-full mt-1.5 z-20 max-h-[220px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1.5 custom-scrollbar animate-in fade-in slide-in-from-top-1 duration-150"
                     >
                       {filteredSuggestions.length === 0 ? (
-                        <div className="px-4 py-3 text-xs text-slate-400 text-center select-none font-medium">
+                        <div className="px-4 py-3 text-xs text-[#A4ACAB] text-center select-none font-medium">
                           No team members found for &quot;{recipientInput}&quot;
                         </div>
                       ) : (
                         <div className="px-2 py-1 space-y-0.5">
-                          <span className="block px-2 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider select-none">Suggested Contacts</span>
+                          <span className="block px-2 pb-1 text-[10px] font-black text-[#63716E] uppercase tracking-[0.07em] select-none">Suggested Contacts</span>
                           {filteredSuggestions.map((opt, idx) => (
                             <button
                               key={idx}
@@ -2205,22 +2210,22 @@ export default function InboxPage() {
                                 setShowRecipientSuggestions(false);
                                 showToast(`Added recipient: ${opt.name}`);
                               }}
-                              className="w-full flex items-center gap-3 px-2.5 py-1.5 hover:bg-[#006b5f]/5 rounded-lg transition-colors text-left border-none bg-transparent cursor-pointer"
+                              className="w-full flex items-center gap-3 px-2.5 py-1.5 hover:bg-[#F8FCF3] rounded-xl transition-colors text-left border-none bg-transparent cursor-pointer"
                             >
                               {opt.type === "department" ? (
-                                <div className="h-7 w-7 rounded-lg bg-[#006b5f]/10 text-[#006b5f] flex items-center justify-center shrink-0">
+                                <div className="h-8 w-8 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
                                   <Users className="h-4 w-4" />
                                 </div>
                               ) : opt.avatar ? (
-                                <img src={opt.avatar} className="h-7 w-7 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
+                                <img src={opt.avatar} className="h-8 w-8 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
                               ) : (
-                                <div className="h-7 w-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-500 shrink-0 text-xs">
+                                <div className="h-8 w-8 rounded-full bg-[#D4E7D8] flex items-center justify-center font-bold text-[#0E4D41] shrink-0 text-xs">
                                   {opt.name.substring(0, 1)}
                                 </div>
                               )}
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-bold text-slate-800 leading-tight">{opt.name}</p>
-                                <p className="text-[10px] text-slate-400 truncate leading-none mt-0.5">{opt.type === "department" ? "All Team Members" : opt.email}</p>
+                                <p className="text-xs font-bold text-[#203430] leading-tight">{opt.name}</p>
+                                <p className="text-[10px] text-[#63716E] truncate leading-none mt-0.5">{opt.type === "department" ? "All Team Members" : opt.email}</p>
                               </div>
                             </button>
                           ))}
@@ -2233,10 +2238,10 @@ export default function InboxPage() {
                 {/* CC Input Row */}
                 {showCc && (
                   <div className="space-y-1 pt-1 animate-in fade-in duration-150">
-                    <label className="text-[12px] font-bold text-slate-500">Cc</label>
-                    <div className="flex flex-wrap items-center gap-2 p-2 border-b border-[#bbc9c5]/60 focus-within:border-[#006b5f] transition-all min-h-[40px] bg-slate-50/50 rounded-lg">
+                    <label className="text-[12px] font-bold text-[#63716E]">Cc</label>
+                    <div className="flex flex-wrap items-center gap-2 px-3 py-2 min-h-[38px] bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] focus-within:border-[#35BFA3] focus-within:bg-white transition-all">
                       {composeCc.map((rec, i) => (
-                        <div key={i} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-xs font-semibold text-slate-700">
+                        <div key={i} className="flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-white border border-[#E5E6E6] text-[11px] font-bold text-[#203430]">
                           <span>{rec.name}</span>
                           <button
                             type="button"
@@ -2268,10 +2273,10 @@ export default function InboxPage() {
                 {/* BCC Input Row */}
                 {showBcc && (
                   <div className="space-y-1 pt-1 animate-in fade-in duration-150">
-                    <label className="text-[12px] font-bold text-slate-500">Bcc</label>
-                    <div className="flex flex-wrap items-center gap-2 p-2 border-b border-[#bbc9c5]/60 focus-within:border-[#006b5f] transition-all min-h-[40px] bg-slate-50/50 rounded-lg">
+                    <label className="text-[12px] font-bold text-[#63716E]">Bcc</label>
+                    <div className="flex flex-wrap items-center gap-2 px-3 py-2 min-h-[38px] bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] focus-within:border-[#35BFA3] focus-within:bg-white transition-all">
                       {composeBcc.map((rec, i) => (
-                        <div key={i} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-xs font-semibold text-slate-700">
+                        <div key={i} className="flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-white border border-[#E5E6E6] text-[11px] font-bold text-[#203430]">
                           <span>{rec.name}</span>
                           <button
                             type="button"
@@ -2304,10 +2309,10 @@ export default function InboxPage() {
               {/* Subject Row */}
               <div id="compose-subject-block" className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label id="compose-field-subject" className="text-[13px] font-bold text-slate-500">Subject</label>
+                  <label id="compose-field-subject" className="text-[12px] font-bold text-[#63716E]">Subject</label>
                   {isHighPriority && (
-                    <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <AlertOctagon className="h-3 w-3" /> High Priority
+                    <span className="text-[10px] font-bold bg-[#FFF8E7] text-[#203430] px-2 py-0.5 rounded-[12px] flex items-center gap-1">
+                      <AlertOctagon className="h-3 w-3 text-[#F8C947]" /> High Priority
                     </span>
                   )}
                 </div>
@@ -2316,14 +2321,13 @@ export default function InboxPage() {
                   id="compose-subject-input"
                   value={composeSubject}
                   onChange={(e) => setComposeSubject(e.target.value)}
-                  className="w-full py-2 border-b border-[#bbc9c5]/60 focus:border-[#006b5f] focus:ring-0 bg-transparent outline-none transition-all text-sm font-bold text-[#191c1d]" 
+                  className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] outline-none focus:border-[#35BFA3] focus:bg-white transition-all text-[12px] font-bold text-[#203430] placeholder:text-[#A4ACAB]" 
                   placeholder="Enter subject..." 
                 />
               </div>
 
-              {/* Advanced Editor Window with Custom Rich Formatting Bar - Matching Inline Reply */}
-              <div id="compose-editor-box" className="border border-[#bbc9c5]/50 rounded-xl overflow-hidden flex flex-col bg-white ring-1 ring-black/5 shadow-2xs">
-                {/* Formatting Bar */}
+              {/* Editor */}
+              <div id="compose-editor-box" className="border border-[#EBECEB] rounded-[16px] overflow-hidden flex flex-col bg-white shadow-2xs">
                 <div className="bg-[#F7F7F7] h-[38px] border-b border-[#E5E6E6] flex items-center px-3 gap-2 sm:gap-3 overflow-x-auto min-w-0 relative">
                   <button 
                     type="button"
@@ -2367,7 +2371,7 @@ export default function InboxPage() {
                               }}
                               className={cn(
                                 "w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-slate-50 cursor-pointer",
-                                composeFontFamily === font ? "font-bold text-[#006b5f]" : "text-slate-700"
+                                composeFontFamily === font ? "font-bold text-[#35BFA3]" : "text-[#203430]"
                               )}
                             >
                               {font}
@@ -2406,7 +2410,7 @@ export default function InboxPage() {
                               }}
                               className={cn(
                                 "w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-slate-50 cursor-pointer",
-                                composeFontSize === sz ? "font-bold text-[#006b5f]" : "text-slate-700"
+                                composeFontSize === sz ? "font-bold text-[#35BFA3]" : "text-slate-700"
                               )}
                             >
                               {sz}
@@ -2426,7 +2430,7 @@ export default function InboxPage() {
                       onClick={() => setIsBold(!isBold)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isBold ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                        isBold ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Bold"
                     >
@@ -2437,7 +2441,7 @@ export default function InboxPage() {
                       onClick={() => setIsItalic(!isItalic)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isItalic ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                        isItalic ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Italic"
                     >
@@ -2448,7 +2452,7 @@ export default function InboxPage() {
                       onClick={() => setIsUnderline(!isUnderline)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isUnderline ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
+                        isUnderline ? "bg-[#35BFA3] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Underline"
                     >
@@ -2585,20 +2589,19 @@ export default function InboxPage() {
                     textAlign: textAlign,
                     color: selectedTextColor
                   }}
-                  className="w-full h-36 md:h-44 p-4 bg-white text-xs leading-relaxed border-none focus:ring-0 resize-none placeholder:text-[#bbc9c5] tracking-wide outline-none" 
+                  className="w-full h-40 md:h-48 p-4 bg-white text-[13px] leading-relaxed border-none resize-none placeholder:text-[#A4ACAB] outline-none text-[#203430]" 
                   placeholder="Write your message here..."
                 />
               </div>
 
-              {/* Attachments List */}
               {composeAttachments.length > 0 && (
                 <div id="compose-attachments-list" className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-[13px] font-bold text-[#191c1d]/75">Attachments ({composeAttachments.length})</label>
+                    <label className="text-[12px] font-bold text-[#63716E]">Attachments ({composeAttachments.length})</label>
                     <button 
                       id="compose-add-attachment-btn"
                       onClick={() => composeFileInputRef.current?.click()}
-                      className="text-xs font-semibold text-[#006b5f] hover:text-[#004941] transition-colors flex items-center gap-1 border-none bg-transparent outline-none cursor-pointer"
+                      className="text-xs font-bold text-[#35BFA3] hover:text-[#28C2A9] transition-colors flex items-center gap-1 border-none bg-transparent outline-none cursor-pointer"
                       type="button"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -2606,32 +2609,32 @@ export default function InboxPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[140px] overflow-y-auto custom-scrollbar pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[140px] overflow-y-auto custom-scrollbar pr-1">
                     {composeAttachments.map((fRecord) => (
                       <div 
                         key={fRecord.id} 
                         id={`compose-file-${fRecord.id}`}
-                        className="flex items-center gap-3 p-3 border border-slate-200 rounded-xl bg-white hover:border-[#bbc9c5] transition-all group"
+                        className="flex items-center gap-3 p-3 border border-[#EBECEB] rounded-xl bg-white hover:border-[#35BFA3]/40 transition-all group"
                       >
                         {fRecord.avatar ? (
-                          <div className="size-9 bg-slate-100 rounded-lg overflow-hidden shrink-0 border border-[#bbc9c5]/30">
+                          <div className="size-9 bg-[#F7F7F7] rounded-xl overflow-hidden shrink-0 border border-[#EBECEB]">
                             <img src={fRecord.avatar} alt={fRecord.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           </div>
                         ) : (
-                          <div className="size-9 bg-[#E4F2D3] text-[#0E4D41] rounded-lg flex items-center justify-center shrink-0 font-bold text-xs">
+                          <div className="size-9 bg-[#E4F2D3] text-[#0E4D41] rounded-xl flex items-center justify-center shrink-0 font-bold text-[10px]">
                             DOC
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-[#191c1d] truncate">{fRecord.name}</p>
-                          <p className="text-[10px] text-slate-400 font-semibold">{fRecord.size} • {fRecord.type}</p>
+                          <p className="text-xs font-bold text-[#203430] truncate">{fRecord.name}</p>
+                          <p className="text-[10px] text-[#63716E] font-medium">{fRecord.size} • {fRecord.type}</p>
                         </div>
                         <button 
                           onClick={() => {
                             setComposeAttachments(prev => prev.filter(a => a.id !== fRecord.id));
                             showToast(`Removed attachment: ${fRecord.name}`);
                           }}
-                          className="text-slate-400 hover:text-[#203430] hover:bg-slate-100 h-7 w-7 rounded-lg flex items-center justify-center transition-all border-none bg-transparent cursor-pointer"
+                          className="h-7 w-7 rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] flex items-center justify-center transition-all cursor-pointer"
                           type="button"
                           title="Remove attachment"
                         >
@@ -2644,24 +2647,22 @@ export default function InboxPage() {
               )}
             </div>
 
-            {/* Actions Footer - Matching Inline Reply Styling */}
             <footer 
               id="compose-modal-footer"
-              className="bg-[#F7F7F7] p-3 sm:p-4 flex items-center justify-between border-t border-[#E5E6E6] relative rounded-b-2xl shrink-0"
+              className="bg-white p-3 sm:px-5 sm:py-4 flex items-center justify-between border-t border-[#E5E6E6] relative shrink-0"
             >
-              <div className="flex gap-3 sm:gap-4 items-center">
-                {/* Send Button Group */}
-                <div className="flex overflow-hidden rounded-[8px] shrink-0 shadow-2xs relative">
+              <div className="flex gap-2.5 sm:gap-3 items-center">
+                <div className="flex overflow-hidden rounded-xl shrink-0 shadow-2xs relative">
                   <button 
                     id="compose-action-send"
                     type="button"
                     disabled={composeSendStatus !== "idle"}
                     onClick={handleComposeSend}
                     className={cn(
-                      "px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-2 transition-all cursor-pointer select-none",
-                      composeSendStatus === "sending" && "bg-slate-400 text-white cursor-not-allowed",
-                      composeSendStatus === "sent" && "bg-[#0E4D41] text-white",
-                      composeSendStatus === "idle" && "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
+                      "h-9 px-4 text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer select-none",
+                      composeSendStatus === "sending" && "bg-[#A4ACAB] text-white cursor-not-allowed",
+                      composeSendStatus === "sent" && "bg-[#35BFA3] text-white",
+                      composeSendStatus === "idle" && "bg-[#35BFA3] hover:bg-[#28C2A9] text-white"
                     )}
                   >
                     {composeSendStatus === "sending" ? (
@@ -2683,7 +2684,7 @@ export default function InboxPage() {
                     type="button"
                     disabled={composeSendStatus !== "idle"}
                     onClick={() => setShowScheduleMenu(!showScheduleMenu)}
-                    className="bg-[#0E4D41] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#0B3C32] transition-colors cursor-pointer"
+                    className="bg-[#28C2A9] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#35BFA3] transition-colors cursor-pointer"
                     title="Schedule Send"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -2695,7 +2696,7 @@ export default function InboxPage() {
                       <div className="fixed inset-0 z-20" onClick={() => setShowScheduleMenu(false)} />
                       <div className="absolute left-0 bottom-11 z-30 bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-2 w-56 animate-in fade-in zoom-in-95 duration-150 text-left">
                         <div className="px-3 py-1.5 border-b border-[#E5E6E6] flex items-center gap-2 text-[11px] font-bold text-[#63716E] uppercase tracking-wider">
-                          <Clock className="h-3.5 w-3.5 text-[#006b5f]" /> Schedule Send
+                          <Clock className="h-3.5 w-3.5 text-[#35BFA3]" /> Schedule Send
                         </div>
                         {[
                           { label: "Tomorrow morning", time: "8:00 AM" },
@@ -2728,7 +2729,7 @@ export default function InboxPage() {
                     id="compose-attach-bottom"
                     type="button"
                     onClick={() => composeFileInputRef.current?.click()}
-                    className="text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white"
+                    className="text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white"
                     title="Attach File"
                   >
                     <Paperclip className="h-5 w-5 shrink-0" />
@@ -2738,8 +2739,8 @@ export default function InboxPage() {
                     type="button"
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                     className={cn(
-                      "text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white",
-                      showEmojiPicker && "text-[#006b5f] bg-white"
+                      "text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white",
+                      showEmojiPicker && "text-[#35BFA3] bg-white"
                     )}
                     title="Insert Emoji"
                   >
@@ -2749,7 +2750,7 @@ export default function InboxPage() {
                     id="compose-image-bottom"
                     type="button"
                     onClick={() => composeImageInputRef.current?.click()}
-                    className="text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white"
+                    className="text-[#63716E] hover:text-[#35BFA3] transition-colors cursor-pointer p-1 rounded hover:bg-white"
                     title="Attach Image"
                   >
                     <Image className="h-5 w-5 shrink-0" />
@@ -2765,8 +2766,8 @@ export default function InboxPage() {
                     desktopAlign="left"
                     desktopMenuWidthClass="w-52"
                     triggerClassName={cn(
-                      "text-[#63716E] hover:text-[#006b5f] p-1 rounded hover:bg-white",
-                      showMoreOptions && "text-[#006b5f] bg-white"
+                      "text-[#63716E] hover:text-[#35BFA3] p-1 rounded hover:bg-white",
+                      showMoreOptions && "text-[#35BFA3] bg-white"
                     )}
                     iconClassName="h-5 w-5 text-[#63716E]"
                     actions={[

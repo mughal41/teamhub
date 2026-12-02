@@ -60,7 +60,7 @@ import {
 type Tab = "All" | "Pending" | "Approved" | "Reimbursed" | "Rejected";
 const TABS: Tab[] = ["All", "Pending", "Approved", "Reimbursed", "Rejected"];
 
-export default function MedicalBenefitsPage() {
+export default function MedicalBenefitsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, canManage, isOwnOnly } = useAuth();
   const canDecide = canManage("benefits");
   const ownOnly = isOwnOnly("benefits");
@@ -120,11 +120,8 @@ export default function MedicalBenefitsPage() {
     [employees, allClaims]
   );
 
-  return (
-    <AppLayout
-      title="Medical & Benefits"
-      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Medical & Benefits" }]}
-    >
+  const body = (
+    <>
       <div className="space-y-5">
         {toastNode}
         <RoleScopeBanner module="benefits" />
@@ -521,6 +518,21 @@ export default function MedicalBenefitsPage() {
           },
         ]}
       />
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <AppLayout
+      title="Medical & Benefits"
+      breadcrumbs={[
+        { label: "Dashboard", href: "/" },
+        { label: "Compensation", href: "/compensation/benefits" },
+        { label: "Medical & Benefits" },
+      ]}
+    >
+      {body}
     </AppLayout>
   );
 }

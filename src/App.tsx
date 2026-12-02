@@ -10,8 +10,7 @@ import RecruitmentPage from "./views/RecruitmentPage";
 import EmployeeListPage from "./views/EmployeeListPage";
 import EmployeeDetailsPage from "./views/EmployeeDetailsPage";
 import LeaveManagementPage from "./views/LeaveManagementPage";
-import PayrollPage from "./views/PayrollPage";
-import PayStructuresPage from "./views/PayStructuresPage";
+import CompensationPage from "./views/CompensationPage";
 import AttendancePage from "./views/AttendancePage";
 import PerformancePage from "./views/PerformancePage";
 import InboxPage from "./views/InboxPage";
@@ -28,9 +27,6 @@ import RolesPermissionsPage from "./views/RolesPermissionsPage";
 import OrganizationProfilePage from "./views/OrganizationProfilePage";
 import BillingPage from "./views/BillingPage";
 import FinanceDashboardPage from "./views/FinanceDashboardPage";
-import IncrementsPage from "./views/IncrementsPage";
-import MedicalBenefitsPage from "./views/MedicalBenefitsPage";
-import LoansPage from "./views/LoansPage";
 import FinanceReportsPage from "./views/FinanceReportsPage";
 import AuditLogPage from "./views/AuditLogPage";
 import MyPayPage from "./views/MyPayPage";
@@ -201,50 +197,24 @@ export default function App() {
             }
           />
           <Route
-            path="/payroll"
+            path="/compensation/:tab?"
             element={
               <ProtectedRoute>
-                <PayrollPage />
+                <CompensationPage />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/payroll/pay-structures"
-            element={
-              <ProtectedRoute>
-                <PayStructuresPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/increments"
-            element={
-              <ProtectedRoute>
-                <IncrementsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/benefits"
-            element={
-              <ProtectedRoute>
-                <MedicalBenefitsPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* Legacy compensation routes → hub tabs */}
+          <Route path="/payroll/pay-structures" element={<Navigate to="/compensation/structures" replace />} />
+          <Route path="/payroll" element={<Navigate to="/compensation/payroll" replace />} />
+          <Route path="/increments" element={<Navigate to="/compensation/increments" replace />} />
+          <Route path="/benefits" element={<Navigate to="/compensation/benefits" replace />} />
+          <Route path="/loans" element={<Navigate to="/compensation/loans" replace />} />
           <Route
             path="/my-pay"
             element={
               <ProtectedRoute>
                 <MyPayPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/loans"
-            element={
-              <ProtectedRoute>
-                <LoansPage />
               </ProtectedRoute>
             }
           />

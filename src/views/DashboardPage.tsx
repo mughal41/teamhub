@@ -903,8 +903,8 @@ export default function DashboardPage() {
               unit: "Cycle Active",
               sub: "Review & disburse monthly payroll",
               actions: [
-                { label: "Open Payroll Ledger", act: () => navigate("/payroll") },
-                { label: "Manage Pay Structures", act: () => navigate("/payroll/pay-structures") },
+                { label: "Open Payroll Ledger", act: () => navigate("/compensation/payroll") },
+                { label: "Manage Pay Structures", act: () => navigate("/compensation/structures") },
               ],
             },
             canManage("roles") && {
@@ -2636,7 +2636,7 @@ export default function DashboardPage() {
                 id: "payroll",
                 label: "Payroll",
                 icon: <Wallet className="h-3.5 w-3.5" />,
-                onClick: () => navigate("/payroll"),
+                onClick: () => navigate("/compensation/payroll"),
                 variant: "forest",
               },
               {

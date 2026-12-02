@@ -97,21 +97,21 @@ export default function FinanceDashboardPage() {
         ? "Approved — download bank file and disburse"
         : `${payroll.notProcessed + payroll.pending} payslip(s) to finalize, then submit`,
       done: payrollDone,
-      href: "/payroll",
+      href: "/compensation/payroll",
       icon: CircleDollarSign,
     },
     {
       title: "Approve salary increments",
       detail: pendingInc.length ? `${pendingInc.length} request(s) waiting` : "No requests waiting",
       done: pendingInc.length === 0,
-      href: "/increments",
+      href: "/compensation/increments",
       icon: TrendingUp,
     },
     {
       title: "Review medical claims",
       detail: pendingClaims.length ? `${pendingClaims.length} claim(s) to check` : "No claims waiting",
       done: pendingClaims.length === 0,
-      href: "/benefits",
+      href: "/compensation/benefits",
       icon: HeartPulse,
     },
     {
@@ -120,7 +120,7 @@ export default function FinanceDashboardPage() {
         ? `${toPay.length} claim(s) · ${format(toPay.reduce((s, c) => s + (c.approvedAmount ?? c.amount), 0))}`
         : "No approved claims waiting",
       done: toPay.length === 0,
-      href: "/payroll",
+      href: "/compensation/payroll",
       icon: Wallet,
     },
     {
@@ -129,14 +129,14 @@ export default function FinanceDashboardPage() {
         ? `${activeLoans.length} active · ${format(activeLoans.reduce((s, l) => s + outstanding(l), 0))} outstanding`
         : "No active loans",
       done: null,
-      href: "/loans",
+      href: "/compensation/loans",
       icon: HandCoins,
     },
     {
       title: "Maintain pay structures",
       detail: "Allowances, deductions and overrides",
       done: null,
-      href: "/payroll/pay-structures",
+      href: "/compensation/structures",
       icon: Layers,
     },
     {
@@ -166,7 +166,7 @@ export default function FinanceDashboardPage() {
       kind: "Increment",
       summary: `${r.type} · +${incrementPercent(r).toFixed(1)}% → ${format(r.proposedSalary)}`,
       date: r.submittedOn,
-      href: "/increments",
+      href: "/compensation/increments",
     })),
     ...pendingClaims.map((c) => ({
       key: c.id,
@@ -174,7 +174,7 @@ export default function FinanceDashboardPage() {
       kind: "Medical",
       summary: `${c.category} · ${format(c.amount)} · ${c.provider}`,
       date: c.submittedOn,
-      href: "/benefits",
+      href: "/compensation/benefits",
     })),
   ];
 
@@ -202,7 +202,7 @@ export default function FinanceDashboardPage() {
           </div>
           <div className="hidden sm:flex items-center gap-2">
             <Link
-              to="/increments"
+              to="/compensation/increments"
               className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               Approval Queue
@@ -213,8 +213,8 @@ export default function FinanceDashboardPage() {
               )}
             </Link>
             <Link
-              to="/payroll"
-              className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+              to="/compensation/payroll"
+              className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <CircleDollarSign className="h-3.5 w-3.5" />
               {payrollDone ? "View Payroll" : "Open Payroll Run"}
@@ -266,7 +266,7 @@ export default function FinanceDashboardPage() {
                   to={r.href}
                   className="group flex items-center gap-3 p-2.5 rounded-xl border border-[#EBECEB] hover:bg-[#F8FAF9] transition-colors"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
                     <r.icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -274,7 +274,7 @@ export default function FinanceDashboardPage() {
                     <p className="text-[10px] text-[#63716E] truncate">{r.detail}</p>
                   </div>
                   {r.done === true ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[#35BFA3] shrink-0" />
                   ) : r.done === false ? (
                     <Circle className="h-4 w-4 text-[#F8C947] shrink-0" />
                   ) : (
@@ -361,7 +361,7 @@ export default function FinanceDashboardPage() {
                       </div>
                       <Link
                         to={q.href}
-                        className="h-7 px-3 rounded-[8px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-bold flex items-center shrink-0 transition-colors"
+                        className="h-7 px-3 rounded-[8px] bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-bold flex items-center shrink-0 transition-colors"
                       >
                         Review
                       </Link>
@@ -406,7 +406,7 @@ export default function FinanceDashboardPage() {
             label: payrollDone ? "Payroll" : "Run Payroll",
             icon: <CircleDollarSign className="h-3.5 w-3.5" />,
             variant: "forest",
-            onClick: () => navigate("/payroll"),
+            onClick: () => navigate("/compensation/payroll"),
           },
           {
             id: "fin-inc",
@@ -414,7 +414,7 @@ export default function FinanceDashboardPage() {
             icon: <TrendingUp className="h-3.5 w-3.5" />,
             badge: pendingInc.length,
             variant: "neutral",
-            onClick: () => navigate("/increments"),
+            onClick: () => navigate("/compensation/increments"),
           },
           {
             id: "fin-claims",
@@ -422,7 +422,7 @@ export default function FinanceDashboardPage() {
             icon: <HeartPulse className="h-3.5 w-3.5" />,
             badge: pendingClaims.length,
             variant: "neutral",
-            onClick: () => navigate("/benefits"),
+            onClick: () => navigate("/compensation/benefits"),
           },
         ]}
       />

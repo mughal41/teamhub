@@ -14,9 +14,6 @@ import {
   Building2,
   Lock,
   CreditCard,
-  TrendingUp,
-  HeartPulse,
-  HandCoins,
   FileBarChart,
   ScrollText,
   Wallet,
@@ -46,11 +43,8 @@ const navItems: NavItemDef[] = [
   { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave", section: "People & Time" },
   { icon: LineChart, label: "Performance", id: "performance", path: "/performance", section: "People & Time" },
 
-  { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll", section: "Compensation" },
+  { icon: CircleDollarSign, label: "Compensation", id: "compensation", path: "/compensation", section: "Compensation" },
   { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay", section: "Compensation" },
-  { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments", section: "Compensation" },
-  { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits", section: "Compensation" },
-  { icon: HandCoins, label: "Loans & Advances", id: "loans", path: "/loans", section: "Compensation" },
 
   { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports", section: "Reports & Audit" },
   { icon: ScrollText, label: "Audit Log", id: "audit", path: "/audit", section: "Reports & Audit" },
@@ -79,6 +73,8 @@ export function Sidebar({
   const location = useLocation();
   const { canAccessNav, user } = useAuth();
   const isSystemAdmin = user?.roleId === "system_admin";
+  const desktopNavRef = React.useRef<HTMLDivElement>(null);
+  const mobileNavRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!mobileOpen) return;
@@ -88,6 +84,28 @@ export function Sidebar({
       document.body.style.overflow = prevOverflow;
     };
   }, [mobileOpen]);
+
+  /** Keep the active nav item visible inside the sidebar scroll area (not the page) */
+  React.useEffect(() => {
+    const scrollActiveIntoView = (container: HTMLElement | null) => {
+      if (!container) return;
+      const active = container.querySelector<HTMLElement>('[data-active-nav="true"]');
+      if (!active) return;
+      const cRect = container.getBoundingClientRect();
+      const aRect = active.getBoundingClientRect();
+      const fullyVisible = aRect.top >= cRect.top + 4 && aRect.bottom <= cRect.bottom - 4;
+      if (fullyVisible) return;
+      const relativeTop = aRect.top - cRect.top + container.scrollTop;
+      const target = relativeTop - container.clientHeight / 2 + aRect.height / 2;
+      container.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    };
+
+    const id = window.requestAnimationFrame(() => {
+      scrollActiveIntoView(desktopNavRef.current);
+      if (mobileOpen) scrollActiveIntoView(mobileNavRef.current);
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [location.pathname, mobileOpen, user?.roleId]);
 
   const visibleItems = (isSystemAdmin ? adminNavItems : navItems).filter((item) =>
     canAccessNav(item.id)
@@ -120,9 +138,9 @@ export function Sidebar({
       return {
         title: "Payroll Cycle Ready",
         description: "Run monthly payroll, check increments, and settle approved claims in one flow.",
-        ctaLabel: "Open Payroll Run",
-        to: "/payroll",
-        dark: true,
+        ctaLabel: "Open Compensation",
+        to: "/compensation/payroll",
+        dark: false,
       };
     }
     if (user?.roleId === "hr_manager") {
@@ -175,11 +193,12 @@ export function Sidebar({
                 key={item.id}
                 to={item.path}
                 onClick={onItemClick}
+                data-active-nav={isActive ? "true" : undefined}
                 className={cn(
                   "group flex items-center justify-between rounded-xl px-3.5 sm:px-4 text-[13.5px] font-medium transition-all",
                   compact ? "py-2 min-h-[38px]" : "py-2.5 min-h-[40px]",
                   isActive
-                    ? "bg-[#0E4D41] text-white shadow-xs font-semibold"
+                    ? "bg-[#28C2A9] text-white shadow-sm font-semibold"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 )}
               >
@@ -223,23 +242,33 @@ export function Sidebar({
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Active role
               </p>
-              <p className="text-xs font-bold text-[#0E4D41] truncate">{user.roleLabel}</p>
+              <p className="text-xs font-bold text-[#28C2A9] truncate">{user.roleLabel}</p>
             </div>
           )}
 
           {/* Scrolls when a role has many modules, keeping the card below visible */}
-          <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar [scrollbar-gutter:stable]">{renderNavLinks()}</div>
+          <div
+            ref={desktopNavRef}
+            className="min-h-0 flex-1 overflow-y-auto custom-scrollbar [scrollbar-gutter:stable]"
+          >
+            {renderNavLinks()}
+          </div>
         </div>
 
         <div className="shrink-0 p-4 mb-4">
-          <div className="rounded-[16px] bg-[#F7F9F8] border border-[#EBECEB] p-4">
+          <div className="rounded-[16px] bg-[#E4F2D3] p-4">
             <h4 className="font-display mb-1 text-sm font-bold text-[#0E4D41]">{roleHelperCard.title}</h4>
             <p className="mb-3.5 text-xs leading-relaxed text-[#63716E]">
               {roleHelperCard.description}
             </p>
             <Link
               to={roleHelperCard.to}
-              className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-xs font-bold text-white transition-colors"
+              className={cn(
+                "flex h-9 w-full items-center justify-center rounded-lg text-xs font-bold text-white transition-colors",
+                roleHelperCard.dark
+                  ? "bg-[#0E4D41] hover:bg-[#0B3C32]"
+                  : "bg-[#28C2A9] hover:bg-[#209f8a]"
+              )}
             >
               {roleHelperCard.ctaLabel}
             </Link>
@@ -282,27 +311,34 @@ export function Sidebar({
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Active role
                   </p>
-                  <p className="text-xs font-bold text-[#0E4D41] truncate">{user.roleLabel}</p>
+                  <p className="text-xs font-bold text-[#28C2A9] truncate">{user.roleLabel}</p>
                 </div>
               )}
 
-              {renderNavLinks(onCloseMobile, true)}
+              <div ref={mobileNavRef} className="min-h-0 flex-1 overflow-y-auto">
+                {renderNavLinks(onCloseMobile, true)}
+              </div>
             </div>
 
             <div className="p-3">
-              <div className="rounded-[14px] bg-[#F7F9F8] border border-[#EBECEB] p-3.5">
+              <div className="rounded-[14px] bg-[#E4F2D3] p-3.5">
                 <h4 className="font-display mb-1 text-xs font-bold text-[#0E4D41]">{roleHelperCard.title}</h4>
-                <p className="mb-2.5 text-[11px] leading-snug text-[#63716E]">
-                  {roleHelperCard.description}
-                </p>
-                <Link
-                  to={roleHelperCard.to}
-                  onClick={onCloseMobile}
-                  className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-xs font-bold text-white transition-colors"
-                >
-                  {roleHelperCard.ctaLabel}
-                </Link>
-              </div>
+                  <p className="mb-2.5 text-[11px] leading-snug text-[#63716E]">
+                    {roleHelperCard.description}
+                  </p>
+                  <Link
+                    to={roleHelperCard.to}
+                    onClick={onCloseMobile}
+                    className={cn(
+                      "flex h-9 w-full items-center justify-center rounded-lg text-xs font-bold text-white transition-colors",
+                      roleHelperCard.dark
+                        ? "bg-[#0E4D41] hover:bg-[#0B3C32]"
+                        : "bg-[#28C2A9] hover:bg-[#209f8a]"
+                    )}
+                  >
+                    {roleHelperCard.ctaLabel}
+                  </Link>
+                </div>
             </div>
           </aside>
         </div>

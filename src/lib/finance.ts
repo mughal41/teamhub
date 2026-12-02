@@ -520,7 +520,7 @@ export function approveIncrement(
     notifyEmployee(requesterId, {
       title: `Increment ${req.id} approved`,
       description: `${employee.name}'s ${req.type.toLowerCase()} increment was approved, effective ${effectiveDate}.`,
-      link: "/increments",
+      link: "/compensation/increments",
       category: "requests",
     });
   }
@@ -551,7 +551,7 @@ export function rejectIncrement(id: string, reviewer: string, comment: string): 
     notifyEmployee(requesterId, {
       title: `Increment ${list[idx].id} rejected`,
       description: `Reason: ${comment}`,
-      link: "/increments",
+      link: "/compensation/increments",
       category: "requests",
     });
   }
@@ -598,7 +598,7 @@ export function requestIncrement(input: {
   notify({
     title: "New increment request",
     description: `${input.requestedBy} requested ${/^[aeiou]/i.test(req.type) ? "an" : "a"} ${req.type.toLowerCase()} increment for ${employee.name}.`,
-    link: "/increments",
+    link: "/compensation/increments",
     actionText: "Review",
     category: "requests",
     recipientRole: deciderRole(employee.id),
@@ -713,7 +713,7 @@ export function approveClaim(id: string, approvedAmount: number, reviewer: strin
         approvedAmount < res.amount
           ? `Partly approved (${approvedAmount} of ${res.amount}). Paid with your next payslip.`
           : "Approved in full. It will be paid with your next payslip.",
-      link: "/benefits",
+      link: "/compensation/benefits",
       category: "requests",
     });
   }
@@ -737,7 +737,7 @@ export function rejectClaim(id: string, reviewer: string, comment: string) {
     notifyEmployee(res.employeeId, {
       title: `Medical claim ${res.id} rejected`,
       description: `Reason: ${comment}`,
-      link: "/benefits",
+      link: "/compensation/benefits",
       category: "requests",
     });
   }
@@ -820,7 +820,7 @@ export function submitClaim(input: {
   notify({
     title: "New medical claim",
     description: `${findEmployee(claim.employeeId)?.name || claim.employeeId} submitted a ${claim.category} claim.`,
-    link: "/benefits",
+    link: "/compensation/benefits",
     actionText: "Review",
     category: "requests",
     recipientRole: deciderRole(claim.employeeId),

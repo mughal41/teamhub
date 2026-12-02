@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { AppLayout } from "../components/layout/AppLayout";
 import {
   Search,
@@ -334,18 +335,18 @@ export const getEventTheme = (category: string) => {
   }
   if (norm.includes("develop") || norm.includes("growth") || norm.includes("coaching") || norm.includes("training") || norm.includes("review") || norm.includes("upskilling")) {
     return {
-      cardBg: "bg-[#FDF5DF]",
+      cardBg: "bg-[#FFF8E7]",
       tagBg: "bg-white",
-      dotColor: "bg-[#0E4D41]",
-      borderHighlight: "border-[#0E4D41]",
+      dotColor: "bg-[#F8C947]",
+      borderHighlight: "border-[#F8C947]",
       textColor: "text-[#203430]",
     };
   }
   return {
-    cardBg: "bg-[#E5E6E6]",
+    cardBg: "bg-[#D4E7D8]",
     tagBg: "bg-white",
-    dotColor: "bg-[#A4ACAB]",
-    borderHighlight: "border-[#A4ACAB]",
+    dotColor: "bg-[#006B5F]",
+    borderHighlight: "border-[#35BFA3]",
     textColor: "text-[#203430]",
   };
 };
@@ -446,8 +447,8 @@ function CustomDayPicker({ value, onChange, daysInMonth, month, year, events = [
                   className={cn(
                     "h-7 w-7 rounded-lg text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer relative",
                     isSelected
-                      ? "bg-[#0E4D41] text-white shadow-2xs font-bold"
-                      : "text-[#203430] hover:bg-[#F7F9F8] hover:text-[#0E4D41]"
+                      ? "bg-[#35BFA3] text-white shadow-2xs font-bold"
+                      : "text-[#203430] hover:bg-[#F8FCF3] hover:text-[#0E4D41]"
                   )}
                 >
                   <span className="leading-none">{day}</span>
@@ -767,7 +768,7 @@ function CustomTimeRangePicker({
                         }}
                         className={cn(
                           "flex-1 text-[11px] font-bold py-1.5 transition-colors cursor-pointer",
-                          isSelected ? "bg-[#0E4D41] text-white" : "text-[#63716E] hover:bg-slate-50"
+                          isSelected ? "bg-[#35BFA3] text-white" : "text-[#63716E] hover:bg-[#F7F7F7]"
                         )}
                       >
                         {p}
@@ -850,7 +851,7 @@ function CustomTimeRangePicker({
               <button
                 type="button"
                 onClick={handleApply}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0E4D41] hover:bg-[#0B3C32] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <span>Apply Time</span>
               </button>
@@ -980,7 +981,7 @@ function InlineAttendeePicker({ employees, selectedAttendees, onChange }: Inline
               onClick={() => setSelectedDept(dept)}
               className={cn(
                 "px-2 py-0.5 rounded text-[9px] font-semibold shrink-0 transition-colors cursor-pointer",
-                selectedDept === dept ? "bg-[#0E4D41] text-white" : "bg-[#F7F7F7] text-[#63716E] hover:bg-slate-200"
+                selectedDept === dept ? "bg-[#35BFA3] text-white" : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#E5E6E6]"
               )}
             >
               {dept}
@@ -1022,7 +1023,7 @@ function InlineAttendeePicker({ employees, selectedAttendees, onChange }: Inline
                   onClick={() => toggleAttendee(att)}
                   className={cn(
                     "flex items-center justify-between p-1.5 rounded-lg border text-xs cursor-pointer select-none transition-colors",
-                    isSelected ? "bg-[#F7F9F8] border-[#0E4D41]" : "border-transparent hover:bg-[#F7F7F7]"
+                    isSelected ? "bg-[#F8FCF3] border-[#35BFA3]" : "border-transparent hover:bg-[#F7F7F7]"
                   )}
                 >
                   <div className="flex items-center gap-2">
@@ -1035,7 +1036,7 @@ function InlineAttendeePicker({ employees, selectedAttendees, onChange }: Inline
                   <div
                     className={cn(
                       "h-4 w-4 rounded flex items-center justify-center border transition-colors shrink-0",
-                      isSelected ? "bg-[#0E4D41] border-[#0E4D41] text-white" : "border-slate-300"
+                      isSelected ? "bg-[#35BFA3] border-[#35BFA3] text-white" : "border-[#A4ACAB]"
                     )}
                   >
                     {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -1274,6 +1275,23 @@ export default function CalendarPage() {
     };
   }, [loadCalendarData]);
 
+  const isAnyModalOpen = isNewAgendaOpen || isEditAgendaOpen || !!detailEvent;
+
+  React.useEffect(() => {
+    if (!isAnyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarGap = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    if (scrollbarGap > 0) {
+      document.body.style.paddingRight = `${scrollbarGap}px`;
+    }
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+    };
+  }, [isAnyModalOpen]);
+
   // Calendar Date Math
   const daysInMonth = React.useMemo(() => {
     return new Date(calendarYear, calendarMonth + 1, 0).getDate();
@@ -1458,7 +1476,7 @@ export default function CalendarPage() {
       <div className="space-y-4 sm:space-y-5 text-left pb-16 sm:pb-0">
         {/* TOAST NOTIFICATION */}
         {toastMessage && (
-          <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 z-[300] bg-[#0E4D41] text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 border border-[#35BFA3] text-xs font-semibold">
+          <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 z-[300] bg-slate-900 text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs font-semibold">
             <CheckCircle2 className="h-4 w-4 text-[#35BFA3]" />
             <span>{toastMessage}</span>
           </div>
@@ -1466,13 +1484,12 @@ export default function CalendarPage() {
 
         {/* 1. TOP SUMMARY CARDS ROW */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          {/* Card 1: Total All Schedules */}
-          <div className="bg-white border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#0E4D41] flex items-center justify-center text-white shrink-0">
-                <CalendarIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                <CalendarIcon className="h-5 w-5" />
               </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
                 Total
                 <br />
                 Schedules
@@ -1483,13 +1500,12 @@ export default function CalendarPage() {
             </span>
           </div>
 
-          {/* Card 2: Talent Acquisition */}
-          <div className="bg-white border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F9F8] flex items-center justify-center text-[#0E4D41] shrink-0">
-                <Handshake className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                <Handshake className="h-5 w-5" />
               </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
                 Talent
                 <br />
                 Acquisition
@@ -1500,13 +1516,12 @@ export default function CalendarPage() {
             </span>
           </div>
 
-          {/* Card 3: Employee Development */}
-          <div className="bg-white border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F9F8] flex items-center justify-center text-[#0E4D41] shrink-0">
-                <UserCog className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF8E7] text-[#203430] flex items-center justify-center shrink-0">
+                <UserCog className="h-5 w-5" />
               </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
                 Employee
                 <br />
                 Development
@@ -1517,13 +1532,12 @@ export default function CalendarPage() {
             </span>
           </div>
 
-          {/* Card 4: Workplace Engagement */}
-          <div className="bg-white border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] p-3 sm:p-4 flex items-center justify-between h-[58px] sm:h-[68px]">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#F7F9F8] flex items-center justify-center text-[#0E4D41] shrink-0">
-                <Users className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#D4E7D8] text-[#006B5F] flex items-center justify-center shrink-0">
+                <Users className="h-5 w-5" />
               </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[120%] font-normal truncate">
+              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
                 Workplace
                 <br />
                 Engagement
@@ -1536,22 +1550,21 @@ export default function CalendarPage() {
         </div>
 
         {/* 2. MAIN CALENDAR CONTAINER CARD */}
-        <div className="bg-white rounded-[16px] border border-[#E5E6E6] flex flex-col lg:flex-row overflow-hidden lg:min-h-[800px]">
+        <div className="bg-white rounded-[16px] border border-[#EBECEB] shadow-2xs flex flex-col lg:flex-row overflow-hidden lg:min-h-[800px]">
           {/* SECTION 1: FILTER SIDEBAR */}
           {!isFilterCollapsed ? (
-            <div className="w-full lg:w-[175px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6] p-3.5 sm:p-4 flex flex-col gap-3 sm:gap-4 text-left bg-[#FAFAFA] lg:bg-white">
-              {/* Filter Header with Close/Collapse Icon */}
+            <div className="w-full lg:w-[190px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6] p-3.5 sm:p-4 flex flex-col gap-3 sm:gap-4 text-left bg-[#F8FCF3] lg:bg-white">
               <div className="flex items-center justify-between pb-1">
-                <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em]">
+                <h3 className="text-[14px] font-bold text-[#203430]">
                   Filter
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsFilterCollapsed(true)}
-                  className="p-1 rounded text-[#203430] hover:bg-[#F7F7F7] cursor-pointer"
+                  className="h-7 w-7 flex items-center justify-center rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:bg-[#F7F7F7] cursor-pointer"
                   title="Collapse Filter"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
@@ -1578,9 +1591,9 @@ export default function CalendarPage() {
                             }
                           }}
                           className={cn(
-                            "w-3 h-3 rounded-[3px] flex items-center justify-center shrink-0 border transition-colors",
+                            "w-3.5 h-3.5 rounded-[4px] flex items-center justify-center shrink-0 border transition-colors",
                             isChecked
-                              ? "bg-[#0E4D41] border-[#0E4D41] text-white"
+                              ? "bg-[#35BFA3] border-[#35BFA3] text-white"
                               : "border-[#A4ACAB] bg-white"
                           )}
                         >
@@ -1603,8 +1616,8 @@ export default function CalendarPage() {
                 <div className="space-y-2.5">
                   {[
                     { name: "Talent Acquisition", color: "bg-[#E4F2D3]" },
-                    { name: "Employee Development", color: "bg-[#FDF5DF]" },
-                    { name: "Workplace Engagement", color: "bg-[#E5E6E6]" },
+                    { name: "Employee Development", color: "bg-[#FFF8E7]" },
+                    { name: "Workplace Engagement", color: "bg-[#D4E7D8]" },
                   ].map((cat) => {
                     const isChecked = selectedCategories.includes(cat.name);
                     return (
@@ -1669,17 +1682,17 @@ export default function CalendarPage() {
                         <button
                           type="button"
                           onClick={() => setCalendarYear((y) => y - 1)}
-                          className="p-1 rounded hover:bg-slate-100"
+                          className="h-7 w-7 flex items-center justify-center rounded-[8px] hover:bg-[#F7F7F7] cursor-pointer"
                         >
-                          <ChevronLeft className="h-4 w-4" />
+                          <ChevronLeft className="h-4 w-4 text-[#63716E]" />
                         </button>
                         <span className="text-xs font-bold text-[#203430]">{calendarYear}</span>
                         <button
                           type="button"
                           onClick={() => setCalendarYear((y) => y + 1)}
-                          className="p-1 rounded hover:bg-slate-100"
+                          className="h-7 w-7 flex items-center justify-center rounded-[8px] hover:bg-[#F7F7F7] cursor-pointer"
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="h-4 w-4 text-[#63716E]" />
                         </button>
                       </div>
                       <div className="grid grid-cols-3 gap-1">
@@ -1692,8 +1705,10 @@ export default function CalendarPage() {
                               setShowMonthMenu(false);
                             }}
                             className={cn(
-                              "py-1 text-[11px] rounded font-medium",
-                              calendarMonth === idx ? "bg-[#0E4D41] text-white font-bold" : "hover:bg-slate-100 text-[#203430]"
+                              "py-1.5 text-[11px] rounded-[8px] font-medium cursor-pointer transition-colors",
+                              calendarMonth === idx
+                                ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                                : "hover:bg-[#F7F7F7] text-[#203430]"
                             )}
                           >
                             {m.slice(0, 3)}
@@ -1711,32 +1726,30 @@ export default function CalendarPage() {
                 <button
                   type="button"
                   onClick={() => setIsFilterCollapsed(!isFilterCollapsed)}
-                  className="h-8 sm:h-[34px] px-2.5 sm:px-3 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-[8px] text-[11px] sm:text-[12px] font-semibold text-[#203430] flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <FilterIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#203430]" />
+                  <FilterIcon className="h-3.5 w-3.5" />
                   <span>Filter</span>
-                  <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#63716E]" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 </button>
 
-                {/* 2. Month Button */}
                 <button
                   type="button"
                   onClick={() => setShowMonthMenu(!showMonthMenu)}
-                  className="h-8 sm:h-[34px] px-2.5 sm:px-3 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-[8px] text-[11px] sm:text-[12px] font-semibold text-[#203430] flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-[34px] px-3 bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
                 >
-                  <CalendarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#203430]" />
+                  <CalendarIcon className="h-3.5 w-3.5 text-[#006B5F]" />
                   <span>Month</span>
-                  <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#63716E]" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
                 </button>
 
-                {/* 3. + New Agenda Button */}
                 <button
                   type="button"
                   onClick={() => {
                     setNewDay(selectedDay);
                     setIsNewAgendaOpen(true);
                   }}
-                  className="hidden sm:flex h-[34px] px-3.5 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-[8px] text-[12px] font-semibold items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                  className="hidden sm:flex h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#28C2A9] text-white rounded-xl text-[12px] font-bold items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4 text-white" />
                   <span>New Agenda</span>
@@ -1786,17 +1799,16 @@ export default function CalendarPage() {
                     className={cn(
                       "min-h-[52px] sm:min-h-[110px] p-1 sm:p-1.5 border-r border-b border-[#E5E6E6] flex flex-col transition-all cursor-pointer relative",
                       isSelected
-                        ? "bg-[#F7F9F8] border border-[#0E4D41] rounded-[6px] z-10"
-                        : "bg-white hover:bg-slate-50/50"
+                        ? "bg-[#F8FCF3] ring-2 ring-inset ring-[#35BFA3] z-10"
+                        : "bg-white hover:bg-[#F8FCF3]/70"
                     )}
                   >
-                    {/* Date Number */}
                     <div className="flex justify-center sm:justify-end mb-0.5 sm:mb-1">
                       <span
                         className={cn(
                           "text-[11px] sm:text-[12px] w-6 h-6 sm:w-auto sm:h-auto flex items-center justify-center rounded-full tabular-nums",
                           isSelected
-                            ? "bg-[#0E4D41] sm:bg-transparent text-white sm:text-[#0E4D41] font-bold"
+                            ? "bg-[#35BFA3] sm:bg-transparent text-white sm:text-[#0E4D41] font-bold"
                             : "text-[#203430] font-medium"
                         )}
                       >
@@ -1866,7 +1878,7 @@ export default function CalendarPage() {
                             e.stopPropagation();
                             setSelectedDay(day);
                           }}
-                          className="text-[9px] font-medium text-[#0E4D41] bg-[#F7F9F8] border border-[#DCE2E0] hover:bg-white rounded px-1.5 py-0.5 text-center cursor-pointer transition-colors shadow-2xs"
+                          className="text-[9px] font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#D8ECBE] rounded-[8px] px-1.5 py-0.5 text-center cursor-pointer transition-colors"
                         >
                           +{dayEvents.length - 2} more
                         </div>
@@ -1903,7 +1915,7 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDay(0)}
-                className="p-1 rounded text-[#363B3F] hover:bg-slate-100 cursor-pointer"
+                className="h-7 w-7 flex items-center justify-center rounded-[8px] border border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7] cursor-pointer"
                 title="Dismiss"
               >
                 <X className="h-5 w-5" />
@@ -1913,8 +1925,11 @@ export default function CalendarPage() {
             {/* List of Details Schedule Cards */}
             <div className="space-y-4 overflow-y-auto max-h-[660px] custom-scrollbar pr-0.5 flex-1">
               {selectedDayEvents.length === 0 ? (
-                <div className="py-12 px-3 text-center rounded-xl border border-dashed border-[#E5E6E6] bg-[#F7F7F7]/60">
-                  <p className="text-[12px] font-medium text-[#203430]">
+                <div className="py-10 px-3 text-center rounded-[16px] border border-[#EBECEB] bg-[#F8FCF3]">
+                  <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center mx-auto mb-2.5">
+                    <CalendarIcon className="h-5 w-5" />
+                  </div>
+                  <p className="text-[12px] font-bold text-[#203430]">
                     No events on {selectedDay} {MONTH_NAMES[calendarMonth].slice(0, 3)}
                   </p>
                   <button
@@ -1923,7 +1938,7 @@ export default function CalendarPage() {
                       setNewDay(selectedDay);
                       setIsNewAgendaOpen(true);
                     }}
-                    className="text-[11px] font-semibold text-[#0E4D41] hover:underline mt-2 block mx-auto cursor-pointer"
+                    className="mt-3 h-8 px-3 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-bold shadow-2xs cursor-pointer"
                   >
                     + Add New Agenda
                   </button>
@@ -1936,7 +1951,7 @@ export default function CalendarPage() {
                       key={evt.id}
                       onClick={() => setDetailEvent(evt)}
                       className={cn(
-                        "rounded-[8px] p-4 flex flex-col gap-4 shadow-2xs transition-all hover:shadow-xs cursor-pointer text-left relative",
+                        "rounded-[16px] p-4 flex flex-col gap-4 border border-black/5 shadow-2xs transition-all hover:shadow-sm cursor-pointer text-left relative",
                         theme.cardBg
                       )}
                     >
@@ -1945,14 +1960,14 @@ export default function CalendarPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={cn(
-                              "inline-block px-1.5 py-0.5 rounded-[4px] text-[12px] font-medium text-[#63716E]",
+                              "inline-block px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold text-[#63716E]",
                               theme.tagBg
                             )}
                           >
                             {evt.category}
                           </span>
                           {evt.meetingType && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold bg-white/80 text-[#0E4D41] border border-black/5">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/80 text-[#0E4D41] border border-[#E5E6E6]">
                               {evt.meetingType.includes("Zoom") ? (
                                 <Video className="h-3 w-3 text-[#35BFA3]" />
                               ) : evt.meetingType.includes("Google") ? (
@@ -2024,7 +2039,7 @@ export default function CalendarPage() {
                             e.stopPropagation();
                             handleOpenEdit(evt);
                           }}
-                          className="text-[11px] font-semibold text-[#0E4D41] hover:underline cursor-pointer"
+                          className="text-[11px] font-bold text-[#006B5F] hover:text-[#005047] hover:underline cursor-pointer"
                         >
                           Edit Details →
                         </button>
@@ -2037,358 +2052,457 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        {/* 3. NEW AGENDA MODAL - ENHANCED DETAILS, INLINE ATTENDEES & BESPOKE PICKERS */}
-        {isNewAgendaOpen && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
-              {/* Mobile drag handle */}
-              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FAF9] shrink-0">
-                <div className="w-9 h-1 rounded-full bg-slate-300" />
+        {/* 3. NEW AGENDA MODAL — XXL premium */}
+        {isNewAgendaOpen && createPortal(
+          <div
+            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center overflow-hidden overscroll-none bg-[#203430]/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
+            onClick={() => setIsNewAgendaOpen(false)}
+          >
+            <div
+              className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-5xl shadow-2xl border border-[#EBECEB] overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] animate-in fade-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FCF3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#E5E6E6]" />
               </div>
-              {/* Header */}
-              <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#F8FAF9] border-b border-[#EBECEB] flex items-center justify-between shrink-0">
-                <div>
-                  <h3 className="font-display text-[15px] sm:text-base font-bold text-[#203430]">Create New Agenda</h3>
-                  <p className="text-[11px] text-[#63716E]">Schedule team meetings, 1-on-1s, or interviews</p>
+
+              <header className="px-3.5 sm:px-6 py-3 sm:py-4 bg-[#F8FCF3] border-b border-[#E5E6E6] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                    <CalendarIcon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430] leading-tight truncate">
+                      Create New Agenda
+                    </h3>
+                    <p className="text-[10px] font-black uppercase tracking-[0.07em] text-[#63716E] mt-0.5">
+                      Schedule · Meetings · Interviews
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsNewAgendaOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer shrink-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:bg-[#F7F7F7] hover:text-[#203430] transition-colors flex items-center justify-center cursor-pointer shrink-0"
+                  title="Close"
                 >
-                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  <X className="h-4 w-4" />
                 </button>
-              </div>
+              </header>
 
-              <form onSubmit={handleCreateAgenda} className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
-                {/* Title */}
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Agenda Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="e.g. Q3 Performance Review or Tech Lead Interview"
-                    className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                  />
+              <form onSubmit={handleCreateAgenda} className="flex flex-col flex-1 min-h-0">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-3.5 sm:p-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+                    {/* Left: schedule essentials */}
+                    <div className="space-y-4">
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Basics</h4>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Agenda Title *</label>
+                          <input
+                            type="text"
+                            required
+                            value={newTitle}
+                            onChange={(e) => setNewTitle(e.target.value)}
+                            placeholder="e.g. Q3 Performance Review or Tech Lead Interview"
+                            className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="text-[12px] font-bold text-[#63716E]">Category</label>
+                            <button
+                              type="button"
+                              onClick={() => setIsCustomCategoryMode(!isCustomCategoryMode)}
+                              className="text-[10px] font-bold text-[#006B5F] hover:text-[#005047] hover:underline cursor-pointer"
+                            >
+                              {isCustomCategoryMode ? "← Choose Standard" : "+ Custom One-Time Category"}
+                            </button>
+                          </div>
+                          {isCustomCategoryMode ? (
+                            <input
+                              type="text"
+                              autoFocus
+                              required
+                              placeholder="Type custom category name (e.g. Executive Sync)..."
+                              value={customCatName}
+                              onChange={(e) => setCustomCatName(e.target.value)}
+                              className="w-full h-[38px] px-3 bg-[#F8FCF3] border border-[#35BFA3] rounded-[8px] text-[12px] text-[#203430] outline-none"
+                            />
+                          ) : (
+                            <select
+                              value={newCategory}
+                              onChange={(e) => setNewCategory(e.target.value)}
+                              className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] cursor-pointer"
+                            >
+                              <option value="Talent Acquisition">Talent Acquisition</option>
+                              <option value="Employee Development">Employee Development</option>
+                              <option value="Workplace Engagement">Workplace Engagement</option>
+                            </select>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Format & Venue</h4>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Meeting Format & Platform</label>
+                          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                            {MEETING_FORMAT_OPTIONS.map((opt) => {
+                              const Icon = opt.icon;
+                              const isSelected = newMeetingType === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setNewMeetingType(opt.id);
+                                    if (opt.id.includes("Zoom") && !newLocation.trim()) {
+                                      setNewLocation("Zoom Virtual");
+                                    } else if (opt.id.includes("Google") && !newLocation.trim()) {
+                                      setNewLocation("Google Meet");
+                                    } else if (opt.id.includes("Office") && !newLocation.trim()) {
+                                      setNewLocation("Conference Room 1A");
+                                    }
+                                  }}
+                                  className={cn(
+                                    "flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer min-h-[64px]",
+                                    isSelected
+                                      ? "bg-[#F8FCF3] border-[#35BFA3] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#35BFA3]"
+                                      : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
+                                  )}
+                                >
+                                  <Icon className={cn("h-4 w-4 mb-1", isSelected ? "text-[#35BFA3]" : "text-[#63716E]")} />
+                                  <span className="text-[11px] leading-tight font-medium">{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {(newMeetingType.includes("Zoom") || newMeetingType.includes("Google") || newMeetingType.includes("Virtual")) && (
+                          <div className="space-y-1.5 animate-in fade-in">
+                            <label className="text-[12px] font-bold text-[#63716E] flex items-center gap-1.5">
+                              <LinkIcon className="h-3.5 w-3.5 text-[#35BFA3]" />
+                              Virtual Meeting Link / URL
+                            </label>
+                            <input
+                              type="url"
+                              value={newMeetingLink}
+                              onChange={(e) => setNewMeetingLink(e.target.value)}
+                              placeholder="e.g. https://zoom.us/j/9384729103 or meet.google.com/xyz"
+                              className="w-full h-[38px] px-3 bg-[#F8FCF3] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                            />
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Location / Room</label>
+                          <input
+                            type="text"
+                            value={newLocation}
+                            onChange={(e) => setNewLocation(e.target.value)}
+                            placeholder="e.g. HR Room 2B / Zoom Virtual / Executive Suite"
+                            className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">When</h4>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <CustomDayPicker
+                            value={newDay}
+                            onChange={setNewDay}
+                            daysInMonth={daysInMonth}
+                            month={calendarMonth}
+                            year={calendarYear}
+                            events={events}
+                          />
+                          <CustomTimeRangePicker
+                            startTime={newTime}
+                            endTime={newEndTime}
+                            onChange={(st, et) => {
+                              setNewTime(st);
+                              setNewEndTime(et);
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: people & briefing */}
+                    <div className="space-y-4">
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">People</h4>
+                        </div>
+                        <InlineAttendeePicker
+                          employees={employees}
+                          selectedAttendees={newAttendees}
+                          onChange={(atts) => setNewAttendees(atts)}
+                        />
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#F8C947]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Agenda Points</h4>
+                        </div>
+                        <KeyPointsEditor
+                          keyPoints={newKeyPoints}
+                          onChange={setNewKeyPoints}
+                        />
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-1.5 shadow-2xs">
+                        <label className="text-[12px] font-bold text-[#63716E]">Notes & Briefing Instructions</label>
+                        <textarea
+                          rows={4}
+                          value={newNote}
+                          onChange={(e) => setNewNote(e.target.value)}
+                          placeholder="Provide meeting summary, preparation notes..."
+                          className="w-full min-h-[100px] p-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] resize-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Category Selector with Custom One-Time Option */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[12px] font-semibold text-[#203430]">Category</label>
+                <footer className="px-3.5 sm:px-6 py-3 sm:py-3.5 border-t border-[#E5E6E6] bg-white flex items-center justify-between gap-3 shrink-0">
+                  <p className="hidden sm:block text-[11px] text-[#A4ACAB]">
+                    Fields marked * are required
+                  </p>
+                  <div className="flex justify-end gap-2 w-full sm:w-auto">
                     <button
                       type="button"
-                      onClick={() => setIsCustomCategoryMode(!isCustomCategoryMode)}
-                      className="text-[10px] font-semibold text-[#0E4D41] hover:underline cursor-pointer"
+                      onClick={() => setIsNewAgendaOpen(false)}
+                      className="h-9 px-4 text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] rounded-xl shadow-2xs cursor-pointer"
                     >
-                      {isCustomCategoryMode ? "← Choose Standard" : "+ Custom One-Time Category"}
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs transition-colors cursor-pointer"
+                    >
+                      Schedule Agenda
                     </button>
                   </div>
-
-                  {isCustomCategoryMode ? (
-                    <input
-                      type="text"
-                      autoFocus
-                      required
-                      placeholder="Type custom category name (e.g. Executive Sync)..."
-                      value={customCatName}
-                      onChange={(e) => setCustomCatName(e.target.value)}
-                      className="w-full text-xs h-9 px-3 border border-[#35BFA3] rounded-xl focus:outline-none bg-[#F8FCF3]"
-                    />
-                  ) : (
-                    <select
-                      value={newCategory}
-                      onChange={(e) => setNewCategory(e.target.value)}
-                      className="w-full text-xs h-9 px-2 bg-white border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                    >
-                      <option value="Talent Acquisition">Talent Acquisition</option>
-                      <option value="Employee Development">Employee Development</option>
-                      <option value="Workplace Engagement">Workplace Engagement</option>
-                    </select>
-                  )}
-                </div>
-
-                {/* Meeting Format / Type Selector */}
-                <div className="space-y-1.5">
-                  <label className="text-[12px] font-semibold text-[#203430]">Meeting Format & Platform</label>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
-                    {MEETING_FORMAT_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      const isSelected = newMeetingType === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setNewMeetingType(opt.id);
-                            if (opt.id.includes("Zoom") && !newLocation.trim()) {
-                              setNewLocation("Zoom Virtual");
-                            } else if (opt.id.includes("Google") && !newLocation.trim()) {
-                              setNewLocation("Google Meet");
-                            } else if (opt.id.includes("Office") && !newLocation.trim()) {
-                              setNewLocation("Conference Room 1A");
-                            }
-                          }}
-                          className={cn(
-                            "flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-xl border text-center transition-all cursor-pointer",
-                            isSelected
-                              ? "bg-[#F7F9F8] border-[#0E4D41] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#0E4D41]"
-                              : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
-                          )}
-                        >
-                          <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5 sm:mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
-                          <span className="text-[10.5px] sm:text-[11px] leading-tight">{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Virtual Meeting Link (Conditional) */}
-                {(newMeetingType.includes("Zoom") || newMeetingType.includes("Google") || newMeetingType.includes("Virtual")) && (
-                  <div className="space-y-1 animate-fade-in">
-                    <label className="text-[12px] font-semibold text-[#203430] flex items-center gap-1.5">
-                      <LinkIcon className="h-3.5 w-3.5 text-[#35BFA3]" />
-                      <span>Virtual Meeting Link / URL</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={newMeetingLink}
-                      onChange={(e) => setNewMeetingLink(e.target.value)}
-                      placeholder="e.g. https://zoom.us/j/9384729103 or meet.google.com/xyz"
-                      className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3] bg-[#F8FCF3]/50"
-                    />
-                  </div>
-                )}
-
-                {/* Custom Date & Time Range Selectors */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <CustomDayPicker
-                    value={newDay}
-                    onChange={setNewDay}
-                    daysInMonth={daysInMonth}
-                    month={calendarMonth}
-                    year={calendarYear}
-                    events={events}
-                  />
-                  <CustomTimeRangePicker
-                    startTime={newTime}
-                    endTime={newEndTime}
-                    onChange={(st, et) => {
-                      setNewTime(st);
-                      setNewEndTime(et);
-                    }}
-                  />
-                </div>
-
-                {/* Location */}
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Location / Room</label>
-                  <input
-                    type="text"
-                    value={newLocation}
-                    onChange={(e) => setNewLocation(e.target.value)}
-                    placeholder="e.g. HR Room 2B / Zoom Virtual / Executive Suite"
-                    className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                  />
-                </div>
-
-                {/* Scalable & Inline Attendee Picker (Always In Display) */}
-                <InlineAttendeePicker
-                  employees={employees}
-                  selectedAttendees={newAttendees}
-                  onChange={(atts) => setNewAttendees(atts)}
-                />
-
-                {/* Enhanced Details: Key Discussion Points & Agenda Items */}
-                <KeyPointsEditor
-                  keyPoints={newKeyPoints}
-                  onChange={setNewKeyPoints}
-                />
-
-                {/* Note */}
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Notes & Briefing Instructions</label>
-                  <textarea
-                    rows={2}
-                    value={newNote}
-                    onChange={(e) => setNewNote(e.target.value)}
-                    placeholder="Provide meeting summary, preparation notes..."
-                    className="w-full text-xs p-2.5 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3] resize-none"
-                  />
-                </div>
-
-                {/* Footer Buttons */}
-                <div className="flex justify-end gap-2 pt-2.5 border-t border-[#E5E6E6]">
-                  <button
-                    type="button"
-                    onClick={() => setIsNewAgendaOpen(false)}
-                    className="h-9 px-3.5 sm:px-4 text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-xl cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="h-9 px-4 text-xs font-semibold bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl shadow-2xs cursor-pointer"
-                  >
-                    Schedule Agenda
-                  </button>
-                </div>
+                </footer>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
-        {/* 4. EDIT AGENDA MODAL */}
-        {isEditAgendaOpen && editingEvent && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
-              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FAF9] shrink-0">
-                <div className="w-9 h-1 rounded-full bg-slate-300" />
+        {/* 4. EDIT AGENDA MODAL — XXL premium */}
+        {isEditAgendaOpen && editingEvent && createPortal(
+          <div
+            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center overflow-hidden overscroll-none bg-[#203430]/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
+            onClick={() => setIsEditAgendaOpen(false)}
+          >
+            <div
+              className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-5xl shadow-2xl border border-[#EBECEB] overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] animate-in fade-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FCF3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#E5E6E6]" />
               </div>
-              <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#F8FAF9] border-b border-[#EBECEB] flex items-center justify-between shrink-0">
-                <div>
-                  <h3 className="font-display text-[15px] sm:text-base font-bold text-[#203430]">Edit Calendar Agenda</h3>
-                  <p className="text-[11px] text-[#63716E]">Modify agenda schedule, format, and details</p>
+
+              <header className="px-3.5 sm:px-6 py-3 sm:py-4 bg-[#F8FCF3] border-b border-[#E5E6E6] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                    <Edit3 className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430] leading-tight truncate">
+                      Edit Calendar Agenda
+                    </h3>
+                    <p className="text-[10px] font-black uppercase tracking-[0.07em] text-[#63716E] mt-0.5">
+                      Update · Schedule · Details
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsEditAgendaOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:bg-white/60 cursor-pointer shrink-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-[8px] border border-[#E5E6E6] bg-white text-[#63716E] hover:bg-[#F7F7F7] hover:text-[#203430] transition-colors flex items-center justify-center cursor-pointer shrink-0"
+                  title="Close"
                 >
-                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  <X className="h-4 w-4" />
                 </button>
-              </div>
+              </header>
 
-              <form onSubmit={handleSaveEdit} className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                  />
-                </div>
+              <form onSubmit={handleSaveEdit} className="flex flex-col flex-1 min-h-0">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-3.5 sm:p-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+                    <div className="space-y-4">
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Basics</h4>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Title *</label>
+                          <input
+                            type="text"
+                            required
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Category</label>
+                          <select
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value)}
+                            className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] cursor-pointer"
+                          >
+                            <option value="Talent Acquisition">Talent Acquisition</option>
+                            <option value="Employee Development">Employee Development</option>
+                            <option value="Workplace Engagement">Workplace Engagement</option>
+                          </select>
+                        </div>
+                      </div>
 
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Category</label>
-                  <select
-                    value={editCategory}
-                    onChange={(e) => setEditCategory(e.target.value)}
-                    className="w-full text-xs h-9 px-2 bg-white border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                  >
-                    <option value="Talent Acquisition">Talent Acquisition</option>
-                    <option value="Employee Development">Employee Development</option>
-                    <option value="Workplace Engagement">Workplace Engagement</option>
-                  </select>
-                </div>
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Format & Venue</h4>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Meeting Format & Platform</label>
+                          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                            {MEETING_FORMAT_OPTIONS.map((opt) => {
+                              const Icon = opt.icon;
+                              const isSelected = editMeetingType === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => setEditMeetingType(opt.id)}
+                                  className={cn(
+                                    "flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer min-h-[64px]",
+                                    isSelected
+                                      ? "bg-[#F8FCF3] border-[#35BFA3] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#35BFA3]"
+                                      : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
+                                  )}
+                                >
+                                  <Icon className={cn("h-4 w-4 mb-1", isSelected ? "text-[#35BFA3]" : "text-[#63716E]")} />
+                                  <span className="text-[11px] leading-tight font-medium">{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        {(editMeetingType.includes("Zoom") || editMeetingType.includes("Google") || editMeetingType.includes("Virtual")) && (
+                          <div className="space-y-1.5 animate-in fade-in">
+                            <label className="text-[12px] font-bold text-[#63716E] flex items-center gap-1.5">
+                              <LinkIcon className="h-3.5 w-3.5 text-[#35BFA3]" />
+                              Virtual Meeting Link / URL
+                            </label>
+                            <input
+                              type="url"
+                              value={editMeetingLink}
+                              onChange={(e) => setEditMeetingLink(e.target.value)}
+                              placeholder="e.g. https://zoom.us/j/9384729103"
+                              className="w-full h-[38px] px-3 bg-[#F8FCF3] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                            />
+                          </div>
+                        )}
+                        <div className="space-y-1.5">
+                          <label className="text-[12px] font-bold text-[#63716E]">Location</label>
+                          <input
+                            type="text"
+                            value={editLocation}
+                            onChange={(e) => setEditLocation(e.target.value)}
+                            className="w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
+                          />
+                        </div>
+                      </div>
 
-                {/* Meeting Format / Type Selector */}
-                <div className="space-y-1.5">
-                  <label className="text-[12px] font-semibold text-[#203430]">Meeting Format & Platform</label>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
-                    {MEETING_FORMAT_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      const isSelected = editMeetingType === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setEditMeetingType(opt.id)}
-                          className={cn(
-                            "flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-xl border text-center transition-all cursor-pointer",
-                            isSelected
-                              ? "bg-[#F7F9F8] border-[#0E4D41] text-[#0E4D41] shadow-2xs font-semibold ring-1 ring-[#0E4D41]"
-                              : "bg-white border-[#E5E6E6] text-[#63716E] hover:bg-[#F7F7F7]"
-                          )}
-                        >
-                          <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5 sm:mb-1", isSelected ? "text-[#0E4D41]" : "text-[#63716E]")} />
-                          <span className="text-[10.5px] sm:text-[11px] leading-tight">{opt.label}</span>
-                        </button>
-                      );
-                    })}
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">When</h4>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <CustomDayPicker
+                            value={editDay}
+                            onChange={setEditDay}
+                            daysInMonth={daysInMonth}
+                            month={calendarMonth}
+                            year={calendarYear}
+                            events={events}
+                          />
+                          <CustomTimeRangePicker
+                            startTime={editTime}
+                            endTime={editEndTime}
+                            onChange={(st, et) => {
+                              setEditTime(st);
+                              setEditEndTime(et);
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">People</h4>
+                        </div>
+                        <InlineAttendeePicker
+                          employees={employees}
+                          selectedAttendees={editAttendees}
+                          onChange={setEditAttendees}
+                        />
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-3 shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#F8C947]" />
+                          <h4 className="text-[12px] font-bold text-[#203430] uppercase tracking-wider">Agenda Points</h4>
+                        </div>
+                        <KeyPointsEditor
+                          keyPoints={editKeyPoints}
+                          onChange={setEditKeyPoints}
+                        />
+                      </div>
+
+                      <div className="rounded-[16px] border border-[#EBECEB] bg-white p-3.5 sm:p-4 space-y-1.5 shadow-2xs">
+                        <label className="text-[12px] font-bold text-[#63716E]">Notes & Instructions</label>
+                        <textarea
+                          rows={4}
+                          value={editNote}
+                          onChange={(e) => setEditNote(e.target.value)}
+                          className="w-full min-h-[100px] p-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] resize-none"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Virtual Meeting Link */}
-                {(editMeetingType.includes("Zoom") || editMeetingType.includes("Google") || editMeetingType.includes("Virtual")) && (
-                  <div className="space-y-1 animate-fade-in">
-                    <label className="text-[12px] font-semibold text-[#203430] flex items-center gap-1.5">
-                      <LinkIcon className="h-3.5 w-3.5 text-[#35BFA3]" />
-                      <span>Virtual Meeting Link / URL</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={editMeetingLink}
-                      onChange={(e) => setEditMeetingLink(e.target.value)}
-                      placeholder="e.g. https://zoom.us/j/9384729103"
-                      className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3] bg-[#F8FCF3]/50"
-                    />
-                  </div>
-                )}
-
-                {/* Custom Pickers for Day & Unified Time Range */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <CustomDayPicker
-                    value={editDay}
-                    onChange={setEditDay}
-                    daysInMonth={daysInMonth}
-                    month={calendarMonth}
-                    year={calendarYear}
-                    events={events}
-                  />
-                  <CustomTimeRangePicker
-                    startTime={editTime}
-                    endTime={editEndTime}
-                    onChange={(st, et) => {
-                      setEditTime(st);
-                      setEditEndTime(et);
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Location</label>
-                  <input
-                    type="text"
-                    value={editLocation}
-                    onChange={(e) => setEditLocation(e.target.value)}
-                    className="w-full text-xs h-9 px-3 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3]"
-                  />
-                </div>
-
-                {/* Inline Attendee Picker in Edit Modal */}
-                <InlineAttendeePicker
-                  employees={employees}
-                  selectedAttendees={editAttendees}
-                  onChange={setEditAttendees}
-                />
-
-                {/* Key Points in Edit Modal */}
-                <KeyPointsEditor
-                  keyPoints={editKeyPoints}
-                  onChange={setEditKeyPoints}
-                />
-
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#203430]">Notes & Instructions</label>
-                  <textarea
-                    rows={2}
-                    value={editNote}
-                    onChange={(e) => setEditNote(e.target.value)}
-                    className="w-full text-xs p-2.5 border border-[#E5E6E6] rounded-xl focus:outline-none focus:border-[#35BFA3] resize-none"
-                  />
-                </div>
-
-                <div className="flex justify-between items-center pt-2.5 border-t border-[#E5E6E6] gap-2">
+                <footer className="px-3.5 sm:px-6 py-3 sm:py-3.5 border-t border-[#E5E6E6] bg-white flex items-center justify-between gap-3 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleDeleteAgenda(editingEvent.id)}
-                    className="h-9 px-3 text-xs font-semibold text-[#475569] hover:text-[#203430] hover:bg-slate-100 rounded-xl border border-[#DCE2E0] cursor-pointer"
+                    className="h-9 px-3.5 text-xs font-bold text-[#E63D4B] bg-white border border-[#E5E6E6] hover:bg-red-50 rounded-xl shadow-2xs cursor-pointer"
                   >
                     Delete
                   </button>
@@ -2396,29 +2510,36 @@ export default function CalendarPage() {
                     <button
                       type="button"
                       onClick={() => setIsEditAgendaOpen(false)}
-                      className="h-9 px-3.5 sm:px-4 text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-xl cursor-pointer"
+                      className="h-9 px-4 text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] rounded-xl shadow-2xs cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="h-9 px-3.5 sm:px-4 text-xs font-semibold bg-[#0E4D41] text-white rounded-xl shadow-2xs hover:bg-[#0B3C32] cursor-pointer"
+                      className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs transition-colors cursor-pointer"
                     >
                       Save Changes
                     </button>
                   </div>
-                </div>
+                </footer>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* 5. CLICKUP DETAIL MODAL (WHEN EVENT IS CLICKED) */}
-        {detailEvent && (
-          <div className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in">
-            <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
-              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FAF9] shrink-0">
-                <div className="w-9 h-1 rounded-full bg-slate-300" />
+        {detailEvent && createPortal(
+          <div
+            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center overflow-hidden overscroll-none bg-[#203430]/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
+            onClick={() => setDetailEvent(null)}
+          >
+            <div
+              className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl border border-[#EBECEB] overflow-hidden text-left flex flex-col max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] animate-in fade-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sm:hidden flex justify-center pt-2 pb-1 bg-[#F8FCF3] shrink-0">
+                <div className="w-9 h-1 rounded-full bg-[#E5E6E6]" />
               </div>
               {/* Header */}
               <div className="px-3.5 sm:px-5 py-2.5 sm:py-4 bg-[#F8FAF9] border-b border-[#EBECEB] flex items-center justify-between shrink-0 gap-2">
@@ -2476,7 +2597,7 @@ export default function CalendarPage() {
                       href={detailEvent.meetingLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0E4D41] hover:bg-[#166534] text-white rounded-lg text-[11px] font-semibold transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#35BFA3] hover:bg-[#28C2A9] text-white rounded-lg text-[11px] font-bold transition-colors shadow-2xs"
                     >
                       <Video className="h-3.5 w-3.5" />
                       <span>Join Meeting</span>
@@ -2557,7 +2678,7 @@ export default function CalendarPage() {
                     <button
                       type="button"
                       onClick={() => setDetailEvent(null)}
-                      className="h-9 px-4 text-xs font-semibold bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl cursor-pointer"
+                      className="h-9 px-4 text-xs font-semibold bg-[#35BFA3] hover:bg-[#28C2A9] text-white rounded-xl cursor-pointer"
                     >
                       Close
                     </button>
@@ -2565,7 +2686,8 @@ export default function CalendarPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* 4. FOOTER - EXACT FIGMA MATCH */}
@@ -2600,6 +2722,7 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {!isAnyModalOpen && (
       <MobileQuickActionBar
         actions={[
           {
@@ -2632,6 +2755,7 @@ export default function CalendarPage() {
           },
         ]}
       />
+      )}
     </AppLayout>
   );
 }

@@ -95,7 +95,7 @@ function SegmentedProgressBar({
   );
 }
 
-export default function PayrollPage() {
+export default function PayrollPage({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
   const { canManage, isOwnOnly, user } = useAuth();
   const canRunPayroll = canManage("payroll");
@@ -519,11 +519,8 @@ export default function PayrollPage() {
     setIsPayslipModalOpen(true);
   };
 
-  return (
-    <AppLayout
-      title="Payroll"
-      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Payroll" }]}
-    >
+  const body = (
+    <>
       <div className="space-y-5 relative pb-16 sm:pb-0">
         <RoleScopeBanner module="payroll" />
         {/* Real-time Interactive Toast Indicator */}
@@ -1001,7 +998,10 @@ export default function PayrollPage() {
         {/* =========================================================================
             ROW 3: PAYROLL LIST (TABLE) WITH CONTROLS & PERIOD SELECTOR
             ========================================================================= */}
-        <Card className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[708px]">
+        <Card
+          id="payroll-list"
+          className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[708px] scroll-mt-24"
+        >
           {/* Table Header Controls */}
           <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EBECEB]">
             <div className="flex items-center gap-3">
@@ -1044,7 +1044,7 @@ export default function PayrollPage() {
                           className={cn(
                             "px-1.5 py-1 text-[11px] font-semibold rounded-md text-center transition-colors cursor-pointer",
                             selectedMonth === m
-                              ? "bg-[#0E4D41] text-white"
+                              ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
                               : "text-[#203430] hover:bg-[#E4F2D3]"
                           )}
                         >
@@ -1068,7 +1068,7 @@ export default function PayrollPage() {
                           className={cn(
                             "px-1.5 py-1 text-[11px] font-semibold rounded-md text-center transition-colors cursor-pointer",
                             selectedYear === y
-                              ? "bg-[#0E4D41] text-white"
+                              ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
                               : "text-[#203430] hover:bg-[#E4F2D3]"
                           )}
                         >
@@ -1229,7 +1229,7 @@ export default function PayrollPage() {
               {canRunPayroll && (
                 <button
                   type="button"
-                  onClick={() => navigate("/payroll/pay-structures")}
+                  onClick={() => navigate("/compensation/structures")}
                   className="flex items-center gap-1.5 bg-white border border-[#EBECEB] hover:bg-[#F7F7F7] hover:border-[#35BFA3] text-[#203430] h-[34px] px-3 rounded-[8px] text-[12px] font-semibold transition-all cursor-pointer shadow-2xs"
                   title="Manage reusable salary and benefit structures"
                 >
@@ -1741,21 +1741,19 @@ export default function PayrollPage() {
         </Card>
       </div>
 
-      {/* Footer Section */}
-      <footer className="mt-12 py-6 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#63716E]">
-        <p className="font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
-        <div className="flex gap-6">
-          {["Privacy Policy", "Term and conditions", "Contact"].map((l) => (
-            <a key={l} href="#" className="hover:text-[#35BFA3] transition-colors">
-              {l}
-            </a>
-          ))}
-        </div>
-      </footer>
+      {!embedded && (
+        <footer className="mt-12 py-6 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#63716E]">
+          <p className="font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
+          <div className="flex gap-6">
+            {["Privacy Policy", "Term and conditions", "Contact"].map((l) => (
+              <a key={l} href="#" className="hover:text-[#35BFA3] transition-colors">
+                {l}
+              </a>
+            ))}
+          </div>
+        </footer>
+      )}
 
-      {/* =========================================================================
-          REUSABLE EMPLOYEE PAYROLL MODAL (Review & Edit vs Processed Details)
-          ========================================================================= */}
       <EmployeePayrollModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -1767,9 +1765,6 @@ export default function PayrollPage() {
         onDownloadPayslip={handleDownloadPayslip}
       />
 
-      {/* =========================================================================
-          OFFICIAL SALARY PAYSLIP MODAL
-          ========================================================================= */}
       <PayslipModal
         isOpen={isPayslipModalOpen}
         onClose={() => setIsPayslipModalOpen(false)}
@@ -1777,7 +1772,6 @@ export default function PayrollPage() {
         period={activePeriodLabel}
       />
 
-      {/* Mobile Bottom Quick Action Bar */}
       <MobileQuickActionBar
         actions={(() => {
           const pendingCount = payrolls.filter((p) => p.status === "Pending").length;
@@ -1789,7 +1783,7 @@ export default function PayrollPage() {
               label: "Pay Structures",
               icon: <Layers className="h-3.5 w-3.5" />,
               variant: "forest",
-              onClick: () => navigate("/payroll/pay-structures"),
+              onClick: () => navigate("/compensation/structures"),
             });
             actions.push({
               id: "payroll-pending",
@@ -1823,6 +1817,17 @@ export default function PayrollPage() {
           return actions;
         })()}
       />
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <AppLayout
+      title="Payroll"
+      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Payroll" }]}
+    >
+      {body}
     </AppLayout>
   );
 }

@@ -48,7 +48,7 @@ const MAX_INSTALLMENT_SHARE = 0.3; // of monthly base salary
 const MAX_LOAN_MULTIPLE = 6; // × monthly base
 const MAX_ADVANCE_MULTIPLE = 1; // × monthly base
 
-export default function LoansPage() {
+export default function LoansPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, canManage } = useAuth();
   const canIssue = canManage("payroll");
   const ownId = getOwnEmployeeId(user?.roleId);
@@ -82,8 +82,8 @@ export default function LoansPage() {
     return l.id.toLowerCase().includes(q) || (empById.get(l.employeeId)?.name || "").toLowerCase().includes(q);
   });
 
-  return (
-    <AppLayout title="Loans & Advances" breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Loans & Advances" }]}>
+  const body = (
+    <>
       <div className="space-y-5">
         {toastNode}
         <RoleScopeBanner module="payroll" />
@@ -371,6 +371,21 @@ export default function LoansPage() {
           },
         ]}
       />
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <AppLayout
+      title="Loans & Advances"
+      breadcrumbs={[
+        { label: "Dashboard", href: "/" },
+        { label: "Compensation", href: "/compensation/loans" },
+        { label: "Loans & Advances" },
+      ]}
+    >
+      {body}
     </AppLayout>
   );
 }

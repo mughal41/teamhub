@@ -69,7 +69,7 @@ import {
 type Tab = "All" | "Pending" | "Approved" | "Rejected";
 const TABS: Tab[] = ["All", "Pending", "Approved", "Rejected"];
 
-export default function IncrementsPage() {
+export default function IncrementsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, canManage } = useAuth();
   // Finance (full access) creates increments; per-row decisions also block self-approval
   // and let HR act as second signatory on the Finance manager's own increment.
@@ -133,11 +133,8 @@ export default function IncrementsPage() {
     );
   });
 
-  return (
-    <AppLayout
-      title="Increments"
-      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Increments" }]}
-    >
+  const body = (
+    <>
       <div className="space-y-5">
         {toastNode}
         <RoleScopeBanner module="compensation" />
@@ -494,6 +491,21 @@ export default function IncrementsPage() {
           },
         ]}
       />
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <AppLayout
+      title="Increments"
+      breadcrumbs={[
+        { label: "Dashboard", href: "/" },
+        { label: "Compensation", href: "/compensation/increments" },
+        { label: "Increments" },
+      ]}
+    >
+      {body}
     </AppLayout>
   );
 }

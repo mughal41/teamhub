@@ -128,7 +128,7 @@ export function submitRun(
   notify({
     title: `${periodLabel(run.period)} payroll needs your approval`,
     description: `${by.name} submitted ${headcount} payslips for approval.`,
-    link: "/payroll",
+    link: "/compensation/payroll",
     actionText: "Review payroll",
     recipientRole: PAYROLL_CHECKER_ROLE,
   });
@@ -146,7 +146,7 @@ export function approveRun(period: string, by: { name: string; roleId: RoleId })
   notify({
     title: `${periodLabel(run.period)} payroll approved`,
     description: `${by.name} approved the run. Download the bank file and disburse.`,
-    link: "/payroll",
+    link: "/compensation/payroll",
     actionText: "Disburse",
     recipientRole: PAYROLL_MAKER_ROLE,
   });
@@ -164,7 +164,7 @@ export function returnRun(period: string, by: { name: string; roleId: RoleId }, 
   notify({
     title: `${periodLabel(run.period)} payroll sent back`,
     description: `${by.name}: ${comment.trim()}`,
-    link: "/payroll",
+    link: "/compensation/payroll",
     actionText: "Fix payroll",
     recipientRole: PAYROLL_MAKER_ROLE,
   });

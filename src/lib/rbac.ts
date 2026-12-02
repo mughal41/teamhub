@@ -610,6 +610,7 @@ export type NavModule =
   | "attendance"
   | "performance"
   | "payroll"
+  | "compensation"
   | "increments"
   | "benefits"
   | "loans"
@@ -650,6 +651,14 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
       );
     case "payroll":
       return canView(roleId, "payroll");
+    case "compensation":
+      // Hub entry: any of the merged compensation modules
+      return (
+        canAccessNav(roleId, "payroll") ||
+        canAccessNav(roleId, "increments") ||
+        canAccessNav(roleId, "benefits") ||
+        canAccessNav(roleId, "loans")
+      );
     case "increments":
       return canView(roleId, "compensation");
     case "benefits":
@@ -696,6 +705,12 @@ export const ROUTE_ACCESS: {
   { pattern: /^\/employees/, module: "employees", nav: "employees" },
   { pattern: /^\/attendance/, module: "attendance", nav: "attendance" },
   { pattern: /^\/performance/, module: "employees", nav: "performance" },
+  { pattern: /^\/compensation\/structures/, module: "payroll", minLevel: "full", nav: "payroll" },
+  { pattern: /^\/compensation\/payroll/, module: "payroll", nav: "payroll" },
+  { pattern: /^\/compensation\/increments/, module: "compensation", nav: "increments" },
+  { pattern: /^\/compensation\/benefits/, module: "benefits", nav: "benefits" },
+  { pattern: /^\/compensation\/loans/, module: "payroll", nav: "loans" },
+  { pattern: /^\/compensation/, module: null, nav: "compensation" },
   { pattern: /^\/payroll\/pay-structures/, module: "payroll", minLevel: "full" },
   { pattern: /^\/payroll/, module: "payroll", nav: "payroll" },
   { pattern: /^\/increments/, module: "compensation", nav: "increments" },

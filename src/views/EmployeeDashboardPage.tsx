@@ -1046,7 +1046,7 @@ export default function EmployeeDashboardPage() {
                   label: "Open My Payroll",
                   description: "View salary history and past payslips",
                   icon: <ArrowUpRight className="h-4 w-4" />,
-                  act: () => navigate("/payroll"),
+                  act: () => navigate("/compensation/payroll"),
                 },
               ],
             },
