@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import { X, CheckCircle, Edit, Calendar, AlertCircle } from "lucide-react";
 import { Employee, PayStructure, EmployeeCompensationOverride } from "../../lib/db";
 import { cn } from "../../lib/utils";
@@ -143,12 +144,13 @@ export function EmployeeOverrideModal({
                 <span className="w-28 h-8 px-2.5 flex items-center justify-end font-bold text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg text-[#63716E] tabular-nums">
                   {baseSalary.toLocaleString()}
                 </span>
-                <a
-                  href="/increments"
+                <Link
+                  to="/increments"
+                  onClick={onClose}
                   className="text-[11px] font-bold text-[#0E4D41] hover:underline whitespace-nowrap"
                 >
                   Increments →
-                </a>
+                </Link>
               </div>
             </div>
           </div>

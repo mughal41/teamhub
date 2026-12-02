@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ShieldOff } from "lucide-react";
 import { AppLayout } from "../layout/AppLayout";
@@ -32,12 +32,12 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
             Your current role (<span className="font-semibold text-slate-700">{user?.roleLabel}</span>){" "}
             cannot open this page. Switch role from the profile menu or go back to the dashboard.
           </p>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="inline-flex h-10 items-center justify-center rounded-xl bg-[#0E4D41] px-5 text-sm font-bold text-white hover:bg-[#0B3C32] transition-colors"
           >
             Back to Dashboard
-          </a>
+          </Link>
         </div>
       </AppLayout>
     );
