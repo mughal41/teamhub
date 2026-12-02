@@ -28,12 +28,12 @@ export interface PayslipModalProps {
 }
 
 const KIND_DOT: Record<string, string> = {
-  base: "bg-[#0E4D41]",
-  allowance: "bg-[#35BFA3]",
-  overtime: "bg-[#35BFA3]",
+  base: "bg-[#35BFA3]",
+  allowance: "bg-[#28C2A9]",
+  overtime: "bg-[#006B5F]",
   incentive: "bg-[#F8C947]",
   reimbursement: "bg-[#D4E7D8]",
-  arrears: "bg-[#006B5F]",
+  arrears: "bg-[#0E4D41]",
   tax: "bg-[#203430]",
   statutory: "bg-[#63716E]",
   loan: "bg-[#A4ACAB]",
@@ -137,7 +137,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
+              className="h-9 px-3.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
             >
               <Printer className="h-3.5 w-3.5" /> Print / Save PDF
             </button>
@@ -173,7 +173,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
               <span
                 className={cn(
                   "inline-flex items-center gap-1 px-2 py-0.5 rounded-[12px] text-[11px]",
-                  isPaid ? "bg-[#0E4D41] text-white" : "bg-[#F8C947] text-[#203430]"
+                  isPaid ? "bg-[#35BFA3] text-white" : "bg-[#F8C947] text-[#203430]"
                 )}
               >
                 {isPaid ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />} {view.status}
@@ -207,7 +207,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             <div className="mt-4">
               <div className="flex h-2.5 rounded-full overflow-hidden bg-[#F2F4F3]">
                 <div className="bg-[#35BFA3]" style={{ width: `${100 - deductionShare}%` }} />
-                <div className="bg-[#0E4D41]" style={{ width: `${deductionShare}%` }} />
+                <div className="bg-[#203430]" style={{ width: `${deductionShare}%` }} />
               </div>
               <div className="flex flex-wrap justify-between gap-2 mt-2 text-[11px] tabular-nums">
                 <span className="text-[#203430]">
@@ -215,7 +215,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
                   Gross <strong>{format(view.gross)}</strong>
                 </span>
                 <span className="text-[#203430]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-[#0E4D41] mr-1" />
+                  <span className="inline-block h-2 w-2 rounded-full bg-[#203430] mr-1" />
                   Deductions <strong>{format(view.totalDeductions)}</strong> ({deductionShare.toFixed(1)}%)
                 </span>
               </div>
@@ -295,7 +295,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
                   key={s.label}
                   className={cn(
                     "flex items-center gap-2 p-2.5 rounded-xl border",
-                    s.by ? "border-[#0E4D41]/40 bg-[#F7F9F8]" : "border-[#EBECEB]"
+                    s.by ? "border-[#35BFA3]/40 bg-[#F7F9F8]" : "border-[#EBECEB]"
                   )}
                 >
                   {s.by ? <CheckCircle2 className="h-4 w-4 text-[#0E4D41] shrink-0" /> : <Circle className="h-4 w-4 text-[#A4ACAB] shrink-0" />}

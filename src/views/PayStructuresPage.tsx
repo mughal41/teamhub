@@ -256,7 +256,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                 setEditorMode("create");
                 setJustCreatedStructure(null);
               }}
-              className="h-9 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              className="h-9 px-4 bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Structure</span>
@@ -281,7 +281,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                   placeholder="Search structures..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-9 pl-8 pr-3 text-xs bg-[#F7F9F8] border border-[#EBECEB] rounded-lg outline-none focus:border-[#0E4D41]"
+                  className="w-full h-9 pl-8 pr-3 text-xs bg-[#F7F9F8] border border-[#EBECEB] rounded-lg outline-none focus:border-[#35BFA3]"
                 />
               </div>
 
@@ -316,7 +316,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                         className={cn(
                           "p-3 rounded-xl border text-left cursor-pointer transition-all",
                           isSelected
-                            ? "bg-[#F8FAF9] border-[#0E4D41] shadow-2xs"
+                            ? "bg-[#F8FAF9] border-[#35BFA3] shadow-2xs"
                             : "bg-white border-[#EBECEB] hover:bg-[#F7F9F8]"
                         )}
                       >
@@ -399,7 +399,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                           setJustCreatedStructure(null);
                           setIsAssignModalOpen(true);
                         }}
-                        className="h-7 px-3 bg-[#0E4D41] hover:bg-[#165a4e] text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
+                        className="h-7 px-3 bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
                       >
                         <Users className="h-3 w-3" />
                         <span>Assign Employees</span>

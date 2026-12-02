@@ -118,7 +118,7 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search loan or employee"
-                  className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
+                  className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
                 />
               </div>
               {canIssue && (
@@ -259,7 +259,7 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
                             <span>{pct.toFixed(0)}%</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-[#F7F7F7] overflow-hidden">
-                            <div className="h-full rounded-full bg-[#0E4D41]" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-[#35BFA3]" style={{ width: `${pct}%` }} />
                           </div>
                         </td>
                         <td className="px-4 py-3 font-bold text-[#0E4D41] whitespace-nowrap tabular-nums">{format(outstanding(l))}</td>

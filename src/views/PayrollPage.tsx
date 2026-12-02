@@ -673,7 +673,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
             <div className="flex gap-4 sm:gap-6 mb-3 flex-wrap">
               {[
                 { key: "salary", label: "Salary", color: "#35BFA3" },
-                { key: "overtime", label: "Overtime", color: "#0E4D41" },
+                { key: "overtime", label: "Overtime", color: "#006B5F" },
                 { key: "incentives", label: "Incentives", color: "#F8C947" },
               ].map((l) => {
                 const isActive = visibleSeries[l.key as keyof typeof visibleSeries];
@@ -757,7 +757,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                           {visibleSeries.overtime && (
                             <div className="flex justify-between items-center text-[#63716E]">
                               <span className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-[#0E4D41]" />
+                                <span className="w-2 h-2 rounded-full bg-[#35BFA3]" />
                                 Overtime:
                               </span>
                               <span className="font-semibold text-[#203430]">
@@ -798,10 +798,10 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                     <Line
                       type="monotone"
                       dataKey="overtime"
-                      stroke="#0E4D41"
+                      stroke="#006B5F"
                       strokeWidth={2}
                       dot={false}
-                      activeDot={{ r: 4, stroke: "#0E4D41", strokeWidth: 2, fill: "#fff" }}
+                      activeDot={{ r: 4, stroke: "#006B5F", strokeWidth: 2, fill: "#fff" }}
                     />
                   )}
                   {visibleSeries.incentives && (
@@ -910,7 +910,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               <SegmentedProgressBar
                 distribution={[
                   { color: "#35BFA3", percentage: salaryPct || 89 },
-                  { color: "#0E4D41", percentage: allowancePct || 3.8 },
+                  { color: "#006B5F", percentage: allowancePct || 3.8 },
                   { color: "#A4ACAB", percentage: deductionsPct || 4.0 },
                   { color: "#F8C947", percentage: incentivesPct || 2.0 },
                   { color: "#E5E6E6", percentage: overtimePct || 1.2 },
@@ -934,7 +934,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
 
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#0E4D41] shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#006B5F] shrink-0" />
                   <span className="font-bold text-[#203430]">Allowances</span>
                   <span className="text-[#63716E]">—</span>
                   <span className="font-medium text-[#203430]">{allowancePct || 3.8}%</span>
@@ -1125,7 +1125,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                   className={cn(
                     "flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-semibold border transition-colors cursor-pointer",
                     statusFilter !== "All"
-                      ? "bg-[#F4F6F5] border-[#0E4D41]/35 text-[#0E4D41]"
+                      ? "bg-[#F4F6F5] border-[#35BFA3]/35 text-[#0E4D41]"
                       : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
                   )}
                 >
@@ -1288,7 +1288,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                   subtitle={`${emp.role} · ${emp.id}`}
                   badge={
                     emp.status === "Paid" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#E4F2D3] text-[#0E4D41] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
+                      <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
                         <CheckCircle className="h-2.5 w-2.5" />
                         <span>Paid</span>
                       </span>
@@ -1708,7 +1708,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                       className={cn(
                         "h-7 w-7 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center justify-center",
                         currentPage === pageNum
-                          ? "bg-[#0E4D41] text-white font-bold"
+                          ? "bg-[#35BFA3] text-white font-bold"
                           : "bg-[#F7F7F7] text-[#203430] hover:bg-[#eaeaea]"
                       )}
                     >

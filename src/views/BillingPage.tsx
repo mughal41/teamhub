@@ -368,7 +368,7 @@ export default function BillingPage() {
         
         {/* Floating Success Notification Banner */}
         {successToast && (
-          <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-auto sm:max-w-lg bg-[#203430] border border-[#0E4D41] text-white px-4 py-3 sm:px-5 sm:py-4 rounded-xl flex items-center gap-3 z-50 animate-fade-in text-xs sm:text-sm shadow-2xl">
+          <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-auto sm:max-w-lg bg-[#203430] border border-[#35BFA3] text-white px-4 py-3 sm:px-5 sm:py-4 rounded-xl flex items-center gap-3 z-50 animate-fade-in text-xs sm:text-sm shadow-2xl">
             <CheckCircle2 className="h-5 w-5 text-[#35BFA3] shrink-0" />
             <p className="font-semibold tracking-wide leading-snug">{successToast}</p>
           </div>
@@ -428,7 +428,7 @@ export default function BillingPage() {
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                         <div 
-                          className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" 
+                          className="bg-[#35BFA3] h-full rounded-full transition-all duration-500" 
                           style={{ width: `${isEnterprise ? 4 : (activeSeats / allowedSeats) * 100}%` }} 
                         />
                       </div>
@@ -448,7 +448,7 @@ export default function BillingPage() {
                         setMobilePricingTier(currentPlan);
                         setActiveView("subscription");
                       }}
-                      className="h-9 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl text-xs font-bold text-center shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 px-4 bg-[#35BFA3] hover:bg-[#28C2A9] text-white rounded-xl text-xs font-bold text-center shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Change Plan
                     </button>
@@ -525,7 +525,7 @@ export default function BillingPage() {
                                 <button
                                   type="button"
                                   onClick={() => deleteCard(method.id, method.last4)}
-                                  className="px-2.5 py-1 rounded-lg bg-[#203430] text-white text-[11px] font-bold hover:bg-[#0E4D41] cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#203430] text-white text-[11px] font-bold hover:bg-[#35BFA3] cursor-pointer"
                                 >
                                   Remove
                                 </button>
@@ -640,7 +640,7 @@ export default function BillingPage() {
                             <td className="px-6 py-4 font-bold text-slate-800 tabular-nums text-xs">{inv.amount}</td>
                             <td className="px-6 py-4 text-center">
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41]">
-                                <span className="w-1.5 h-1.5 bg-[#0E4D41] rounded-full"></span>
+                                <span className="w-1.5 h-1.5 bg-[#35BFA3] rounded-full"></span>
                                 {inv.status}
                               </span>
                             </td>
@@ -766,7 +766,7 @@ export default function BillingPage() {
                 <button 
                   onClick={exportReport}
                   disabled={isExporting}
-                  className="h-9 bg-[#0E4D41] hover:bg-[#0B3C32] text-white px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-9 bg-[#35BFA3] hover:bg-[#28C2A9] text-white px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isExporting ? (
                     <>
@@ -787,9 +787,9 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               
               {/* API requests quota meter */}
-              <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#0E4D41]/25 shadow-sm flex flex-col justify-between group">
+              <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#35BFA3]/25 shadow-sm flex flex-col justify-between group">
                 <div className="flex justify-between items-start mb-4 sm:mb-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#0E4D41] rounded-xl flex items-center justify-center text-white shadow-sm">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#35BFA3] rounded-xl flex items-center justify-center text-white shadow-sm">
                     <Zap className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div className="flex items-center gap-1 text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-full text-[10px] font-bold">
@@ -806,7 +806,7 @@ export default function BillingPage() {
                     <span className="text-slate-600 text-xs font-medium">/ 1M calls</span>
                   </div>
                   <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
-                    <div className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" style={{ width: `${(apiCallVolume / 1000000) * 100}%` }} />
+                    <div className="bg-[#35BFA3] h-full rounded-full transition-all duration-500" style={{ width: `${(apiCallVolume / 1000000) * 100}%` }} />
                   </div>
                   <p className="text-[10px] text-slate-600 font-semibold mt-2">
                     {((apiCallVolume / 1000000) * 100).toFixed(1)}% usage of monthly quota limits
@@ -831,7 +831,7 @@ export default function BillingPage() {
                     <span className="text-slate-400 text-xs font-medium">/ {storageCap}</span>
                   </div>
                   <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
-                    <div className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" style={{ width: `${storagePercent}%` }} />
+                    <div className="bg-[#35BFA3] h-full rounded-full transition-all duration-500" style={{ width: `${storagePercent}%` }} />
                   </div>
                   <p className="text-[10px] text-slate-400 font-semibold mt-2">
                     Storage usage is nearing active limits ({storagePercent.toFixed(1)}%)
@@ -863,7 +863,7 @@ export default function BillingPage() {
                         key={i} 
                         className={`h-4.5 flex-1 rounded-sm transition-colors ${
                           i < Math.min(16, Math.floor((activeSeats / allowedSeats) * 16)) 
-                            ? "bg-[#0E4D41]" 
+                            ? "bg-[#35BFA3]" 
                             : "bg-slate-150"
                         }`} 
                       />
@@ -886,7 +886,7 @@ export default function BillingPage() {
                   <h3 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-widest">API Request Volume (Daily Trend)</h3>
                   <div className="flex flex-wrap gap-3 sm:gap-4 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#0E4D41]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#35BFA3]" />
                       <span>Success (99.8%)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1178,7 +1178,7 @@ export default function BillingPage() {
                       </div>
                       <button 
                         onClick={() => { setAlertApi(!alertApi); triggerToast(`API capacity (80%) rule alert ${!alertApi ? "activated" : "disabled"}!`) }}
-                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertApi ? "bg-[#0E4D41]" : "bg-slate-300"}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertApi ? "bg-[#35BFA3]" : "bg-slate-300"}`}
                       >
                         <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${alertApi ? "translate-x-5" : ""}`} />
                       </button>
@@ -1192,7 +1192,7 @@ export default function BillingPage() {
                       </div>
                       <button 
                         onClick={() => { setAlertStorage(!alertStorage); triggerToast(`Storage critical (90%) rule alert ${!alertStorage ? "activated" : "disabled"}!`) }}
-                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertStorage ? "bg-[#0E4D41]" : "bg-slate-300"}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertStorage ? "bg-[#35BFA3]" : "bg-slate-300"}`}
                       >
                         <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${alertStorage ? "translate-x-5" : ""}`} />
                       </button>
@@ -1219,14 +1219,14 @@ export default function BillingPage() {
                     ))}
 
                     {showNewAlertInput ? (
-                      <form onSubmit={handleSaveNewAlert} className="p-3 bg-white/80 rounded-xl border border-[#0E4D41]/30 space-y-2">
+                      <form onSubmit={handleSaveNewAlert} className="p-3 bg-white/80 rounded-xl border border-[#35BFA3]/30 space-y-2">
                         <input
                           type="text"
                           value={newAlertTitle}
                           onChange={(e) => setNewAlertTitle(e.target.value)}
                           placeholder="e.g. Memory Breach Watcher"
                           autoFocus
-                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#0E4D41] text-slate-800 font-semibold"
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#35BFA3] text-slate-800 font-semibold"
                         />
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -1238,7 +1238,7 @@ export default function BillingPage() {
                           </button>
                           <button
                             type="submit"
-                            className="px-3 py-1.5 text-xs font-bold bg-[#0E4D41] text-white rounded-lg hover:bg-[#0B3C32] cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-bold bg-[#35BFA3] text-white rounded-lg hover:bg-[#28C2A9] cursor-pointer"
                           >
                             Add Rule
                           </button>
@@ -1381,7 +1381,7 @@ export default function BillingPage() {
                   !showAllMobilePlans && mobilePricingTier !== "basic" ? "hidden lg:flex" : "flex"
                 } ${
                   isBasic 
-                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-sm" 
+                    ? "border-2 border-[#35BFA3] ring-4 ring-[#35BFA3]/10 shadow-sm" 
                     : "border-slate-100"
                 }`}
               >
@@ -1390,7 +1390,7 @@ export default function BillingPage() {
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">TeamHub Basic</span>
                       {isBasic && (
-                        <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                        <span className="bg-[#35BFA3] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
                           Current Plan
                         </span>
                       )}
@@ -1447,7 +1447,7 @@ export default function BillingPage() {
                   !showAllMobilePlans && mobilePricingTier !== "pro" ? "hidden lg:flex" : "flex"
                 } ${
                   isPro 
-                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-lg" 
+                    ? "border-2 border-[#35BFA3] ring-4 ring-[#35BFA3]/10 shadow-lg" 
                     : "border-slate-200 shadow-sm"
                 }`}
               >
@@ -1460,7 +1460,7 @@ export default function BillingPage() {
                           Popular
                         </span>
                         {isPro && (
-                          <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                          <span className="bg-[#35BFA3] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
                             Current Plan
                           </span>
                         )}
@@ -1508,7 +1508,7 @@ export default function BillingPage() {
                     className={`w-full h-10 px-5 rounded-xl text-xs font-bold text-center shadow-2xs transition-all ${
                       isPro 
                         ? "bg-[#F2F4F3] text-[#0E4D41] cursor-default shadow-none" 
-                        : "bg-[#0E4D41] hover:bg-[#0B3C32] text-white cursor-pointer"
+                        : "bg-[#35BFA3] hover:bg-[#28C2A9] text-white cursor-pointer"
                     }`}
                   >
                     {isPro ? "Active Subscription" : "Upgrade to Pro"}
@@ -1522,7 +1522,7 @@ export default function BillingPage() {
                   !showAllMobilePlans && mobilePricingTier !== "enterprise" ? "hidden lg:flex" : "flex"
                 } ${
                   isEnterprise 
-                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-sm" 
+                    ? "border-2 border-[#35BFA3] ring-4 ring-[#35BFA3]/10 shadow-sm" 
                     : "border-slate-100"
                 }`}
               >
@@ -1531,7 +1531,7 @@ export default function BillingPage() {
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">TeamHub Enterprise</span>
                       {isEnterprise && (
-                        <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                        <span className="bg-[#35BFA3] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
                           Current Plan
                         </span>
                       )}
@@ -1641,7 +1641,7 @@ export default function BillingPage() {
               <button
                 type="button"
                 onClick={confirmPlanTransition}
-                className="h-9 px-4 rounded-xl text-xs font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white shadow-sm transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-xl text-xs font-bold bg-[#35BFA3] hover:bg-[#28C2A9] text-white shadow-sm transition-colors cursor-pointer"
               >
                 Confirm Plan Change
               </button>
@@ -1770,7 +1770,7 @@ export default function BillingPage() {
                   type="checkbox" 
                   checked={isDefaultCheckbox}
                   onChange={(e) => setIsDefaultCheckbox(e.target.checked)}
-                  className="rounded text-[#0E4D41] focus:ring-[#0E4D41] h-4 w-4 cursor-pointer"
+                  className="rounded text-[#0E4D41] focus:ring-[#35BFA3] h-4 w-4 cursor-pointer"
                 />
                 <span className="text-xs font-bold text-slate-600">Set as primary default payment credential</span>
               </label>
@@ -1794,7 +1794,7 @@ export default function BillingPage() {
                 </button>
                 <button 
                   type="submit"
-                  className="h-9 px-4 bg-[#0E4D41] text-white hover:bg-[#0B3C32] rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  className="h-9 px-4 bg-[#35BFA3] text-white hover:bg-[#28C2A9] rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                 >
                   Save Card
                 </button>
@@ -1840,10 +1840,10 @@ export default function BillingPage() {
                 {/* Left Column: Plan Summary & Features (col-span-12 to col-span-5) */}
                 <div className="lg:col-span-5 space-y-5 sm:space-y-6 flex flex-col">
                   {/* Plan Card */}
-                  <div className="bg-[#d4e7d8] p-4 sm:p-6 rounded-xl border border-[#0E4D41]/10 flex flex-col justify-between relative overflow-hidden">
+                  <div className="bg-[#d4e7d8] p-4 sm:p-6 rounded-xl border border-[#35BFA3]/10 flex flex-col justify-between relative overflow-hidden">
                     <div className="flex justify-between items-start mb-4">
                       <div>
-                        <span className="bg-[#0E4D41] text-white px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest mb-2.5 inline-block">
+                        <span className="bg-[#35BFA3] text-white px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest mb-2.5 inline-block">
                           CURRENT PLAN
                         </span>
                         <h4 className="text-xl sm:text-2xl font-bold text-[#191c1d] tracking-tight leading-none">
@@ -1916,7 +1916,7 @@ export default function BillingPage() {
                           <span className="font-bold text-[#0E4D41] tabular-nums">1,240 <span className="text-slate-400 font-medium">/ Unlimited</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "45%" }} />
+                          <div className="h-full bg-[#35BFA3] rounded-full transition-all duration-500" style={{ width: "45%" }} />
                         </div>
                         <p className="text-[10px] text-slate-400 font-semibold leading-relaxed">Active seats across all regional departments</p>
                       </div>
@@ -1928,7 +1928,7 @@ export default function BillingPage() {
                           <span className="font-bold text-[#0E4D41] tabular-nums">84.2 GB <span className="text-slate-400 font-medium">/ 100 GB</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "84.2%" }} />
+                          <div className="h-full bg-[#35BFA3] rounded-full transition-all duration-500" style={{ width: "84.2%" }} />
                         </div>
                         <div className="flex justify-between items-center text-[10px]">
                           <p className="text-slate-400 font-semibold">Approaching storage limit</p>
@@ -1949,7 +1949,7 @@ export default function BillingPage() {
                           <span className="font-bold text-[#0E4D41] tabular-nums">412k <span className="text-slate-400 font-medium">/ 1M</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "41.2%" }} />
+                          <div className="h-full bg-[#35BFA3] rounded-full transition-all duration-500" style={{ width: "41.2%" }} />
                         </div>
                         <p className="text-[10px] text-slate-400 font-semibold leading-relaxed">Resets on Nov 24, 2025</p>
                       </div>
@@ -2007,7 +2007,7 @@ export default function BillingPage() {
               <button 
                 type="button" 
                 onClick={() => { setShowManagePlanModal(false); setActiveView("subscription"); }}
-                className="h-9 px-3.5 sm:px-5 bg-[#0E4D41] text-white rounded-xl text-xs font-bold hover:bg-[#0B3C32] transition-colors cursor-pointer shadow-xs"
+                className="h-9 px-3.5 sm:px-5 bg-[#35BFA3] text-white rounded-xl text-xs font-bold hover:bg-[#28C2A9] transition-colors cursor-pointer shadow-xs"
               >
                 Change Subscription
               </button>

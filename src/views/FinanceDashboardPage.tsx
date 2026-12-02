@@ -197,7 +197,7 @@ export default function FinanceDashboardPage() {
             <p className="text-[13px] text-[#63716E]">Hello {user?.name.split(" ")[0]}!</p>
             <h2 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-[-0.02em]">{greeting()}</h2>
             <p className="text-[12px] text-[#63716E]">
-              <span className="font-bold text-[#0E4D41]">{user?.roleLabel}</span> · cycle {CURRENT_CYCLE()}
+              <span className="font-bold text-[#35BFA3]">{user?.roleLabel}</span> · cycle {CURRENT_CYCLE()}
             </p>
           </div>
           <div className="hidden sm:flex items-center gap-2">

@@ -24,7 +24,7 @@ export function FinanceStatCard({
     <Card
       className={cn(
         "p-3 sm:p-4 border rounded-[16px] shadow-2xs flex items-center justify-between gap-2 sm:gap-3 min-h-[84px] sm:min-h-[108px] h-auto sm:h-[116px] transition-shadow hover:shadow-xs bg-white",
-        highlight ? "border-[#0E4D41]/25" : "border-[#EBECEB]"
+        highlight ? "border-[#35BFA3]/25" : "border-[#EBECEB]"
       )}
     >
       <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
@@ -56,8 +56,8 @@ export function FinanceStatCard({
           </div>
         )}
       </div>
-      <div className="h-9 w-9 sm:h-[52px] sm:w-[52px] rounded-xl flex items-center justify-center shrink-0 bg-[#F7F9F8]">
-        <Icon className="h-4.5 w-4.5 sm:h-7 sm:w-7" style={{ color: "#0E4D41" }} />
+      <div className="h-9 w-9 sm:h-[52px] sm:w-[52px] rounded-xl flex items-center justify-center shrink-0 bg-[#E4F2D3] text-[#006B5F]">
+        <Icon className="h-4.5 w-4.5 sm:h-7 sm:w-7" />
       </div>
     </Card>
   );
@@ -129,7 +129,7 @@ export function FilterTabs<T extends string>({
           className={cn(
             "h-7 px-3 rounded-[8px] text-[11px] whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
             value === t
-              ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+              ? "bg-white text-[#35BFA3] font-bold shadow-xs"
               : "text-[#63716E] font-medium hover:text-[#203430]"
           )}
         >
@@ -245,9 +245,9 @@ export function useDbRefresh<T>(read: () => T): T {
 
 export const fieldLabel = "block text-[11px] font-semibold text-[#63716E] mb-1.5";
 export const fieldInput =
-  "w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#0E4D41] transition-colors";
+  "w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] transition-colors";
 export const primaryBtn =
-  "h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5";
+  "h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5";
 export const secondaryBtn =
   "h-9 px-4 rounded-xl text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5";
 export const dangerBtn =

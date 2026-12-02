@@ -176,7 +176,7 @@ export function EmployeeOverrideModal({
                       className={cn(
                         "p-3 rounded-xl border transition-all text-xs space-y-2",
                         isOverridden
-                          ? "bg-[#F7F9F8] border-[#0E4D41]/40"
+                          ? "bg-[#F7F9F8] border-[#35BFA3]/40"
                           : "bg-white border-[#EBECEB]"
                       )}
                     >
@@ -207,7 +207,7 @@ export function EmployeeOverrideModal({
                                 "Contractual adjustment"
                               )
                             }
-                            className="w-20 h-7 px-2 text-right text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-md outline-none focus:border-[#0E4D41] tabular-nums"
+                            className="w-20 h-7 px-2 text-right text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-md outline-none focus:border-[#35BFA3] tabular-nums"
                           />
                         </div>
                       </div>
@@ -227,7 +227,7 @@ export function EmployeeOverrideModal({
               value={customNotes}
               onChange={(e) => setCustomNotes(e.target.value)}
               placeholder="e.g. Senior promotion tier allowance amendment approved by HR Director."
-              className="w-full p-2.5 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#0E4D41] resize-none"
+              className="w-full p-2.5 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#35BFA3] resize-none"
             />
           </div>
         </div>
@@ -244,7 +244,7 @@ export function EmployeeOverrideModal({
           <button
             type="button"
             onClick={handleSave}
-            className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] transition-colors shadow-2xs cursor-pointer"
+            className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer"
           >
             Save Overrides
           </button>

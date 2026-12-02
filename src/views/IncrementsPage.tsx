@@ -200,7 +200,7 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search employee, ID, department"
-                  className="h-9 w-full sm:w-60 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
+                  className="h-9 w-full sm:w-60 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
                 />
               </div>
               {(canDecide || canPropose) && (
@@ -289,7 +289,7 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                           className={cn(
                             "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0 bg-white border hover:bg-[#F7F9F8]",
                             canReviewRow
-                              ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                              ? "border-[#35BFA3]/30 text-[#0E4D41]"
                               : "border-[#DCE2E0] text-[#203430]"
                           )}
                         >
@@ -384,7 +384,7 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                             className={cn(
                               "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 bg-white border hover:bg-[#F7F9F8]",
                               r.status === "Pending" && decide(r.employeeId)
-                                ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                ? "border-[#35BFA3]/30 text-[#0E4D41]"
                                 : "border-[#DCE2E0] text-[#203430]"
                             )}
                           >
@@ -633,7 +633,7 @@ function IncrementReviewModal({
                 type="checkbox"
                 checked={payArrears}
                 onChange={(e) => setPayArrears(e.target.checked)}
-                className="h-4 w-4 accent-[#0E4D41] cursor-pointer"
+                className="h-4 w-4 accent-[#35BFA3] cursor-pointer"
               />
               <span>
                 Also pay back-pay for {lockedMonths.length} locked month(s) —{" "}

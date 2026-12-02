@@ -226,7 +226,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search claim, category, provider"
-                    className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
+                    className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
                   />
                 </div>
               </div>
@@ -307,7 +307,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                             className={cn(
                               "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-white border hover:bg-[#F7F9F8]",
                               actionable
-                                ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                ? "border-[#35BFA3]/30 text-[#0E4D41]"
                                 : "border-[#DCE2E0] text-[#203430]"
                             )}
                           >
@@ -406,7 +406,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                               className={cn(
                                 "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-white border hover:bg-[#F7F9F8]",
                                 actionable
-                                  ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                  ? "border-[#35BFA3]/30 text-[#0E4D41]"
                                   : "border-[#DCE2E0] text-[#203430]"
                               )}
                             >
@@ -895,7 +895,7 @@ function SubmitClaimModal({
         <label
           className={cn(
             "flex items-center gap-2 p-3 rounded-xl border border-dashed cursor-pointer hover:bg-[#F8FAF9] transition-colors",
-            errors.receipt ? "border-[#E63D4B]" : "border-[#DCE2E0] hover:border-[#0E4D41]"
+            errors.receipt ? "border-[#E63D4B]" : "border-[#DCE2E0] hover:border-[#35BFA3]"
           )}
         >
           <Paperclip className="h-4 w-4 text-[#0E4D41]" />

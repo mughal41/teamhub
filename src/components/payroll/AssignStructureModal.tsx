@@ -121,7 +121,7 @@ export function AssignStructureModal({
                 className={cn(
                   "p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer",
                   scopeType === "department"
-                    ? "bg-white border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
+                    ? "bg-white border-[#35BFA3] text-[#0E4D41] font-bold shadow-xs"
                     : "bg-[#F7F9F8] border-[#EBECEB] text-[#203430] hover:bg-white"
                 )}
               >
@@ -138,7 +138,7 @@ export function AssignStructureModal({
                 className={cn(
                   "p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer",
                   scopeType === "employees"
-                    ? "bg-white border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
+                    ? "bg-white border-[#35BFA3] text-[#0E4D41] font-bold shadow-xs"
                     : "bg-[#F7F9F8] border-[#EBECEB] text-[#203430] hover:bg-white"
                 )}
               >
@@ -160,7 +160,7 @@ export function AssignStructureModal({
               <select
                 value={selectedDept}
                 onChange={(e) => handleDeptSelect(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#0E4D41]"
+                className="w-full h-9 px-3 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#35BFA3]"
               >
                 <option value="All">All Departments ({employees.length} Staff)</option>
                 {availableDepts.map((d) => (
@@ -209,7 +209,7 @@ export function AssignStructureModal({
               placeholder="Search staff by name, ID or department..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-8 px-3 text-xs bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:border-[#0E4D41] outline-none"
+              className="w-full h-8 px-3 text-xs bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:border-[#35BFA3] outline-none"
             />
 
             <div className="max-h-48 overflow-y-auto space-y-1.5 border border-[#EBECEB] rounded-xl p-2 bg-white">
@@ -241,7 +241,7 @@ export function AssignStructureModal({
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => {}}
-                      className="accent-[#0E4D41] h-3.5 w-3.5 cursor-pointer"
+                      className="accent-[#35BFA3] h-3.5 w-3.5 cursor-pointer"
                     />
                   </div>
                 );
@@ -270,7 +270,7 @@ export function AssignStructureModal({
           <button
             type="button"
             onClick={handleApply}
-            className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] transition-colors shadow-2xs cursor-pointer whitespace-nowrap tabular-nums"
+            className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer whitespace-nowrap tabular-nums"
           >
             Apply Structure ({selectedEmpIds.length})
           </button>

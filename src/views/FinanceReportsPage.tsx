@@ -371,7 +371,7 @@ export default function FinanceReportsPage() {
                         <span className="font-bold text-[#0E4D41] tabular-nums">{format(r.amount)}</span>
                       </div>
                       <div className="h-2 rounded-full bg-[#F7F7F7] overflow-hidden">
-                        <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${(r.amount / max) * 100}%` }} />
+                        <div className="h-full bg-[#35BFA3] rounded-full" style={{ width: `${(r.amount / max) * 100}%` }} />
                       </div>
                     </div>
                   );
