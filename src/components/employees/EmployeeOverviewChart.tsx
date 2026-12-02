@@ -114,8 +114,8 @@ export function EmployeeOverviewChart({
       {/* Header Bar: 51px matching Figma specs */}
       <div className="px-3.5 sm:px-4 py-2.5 h-[51px] flex items-center justify-between border-b border-[#EBECEB] shrink-0 bg-white">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Layers className="h-4 w-4 text-[#28C2A9] shrink-0" />
-          <h3 className="text-[13px] sm:text-[14px] font-bold text-[#1F312E] truncate">
+          <Layers className="h-4 w-4 text-[#0E4D41] shrink-0" />
+          <h3 className="font-display text-[13px] sm:text-[14px] font-bold text-[#1F312E] truncate">
             Workforce Overview
           </h3>
           {activeFilterName && (
@@ -138,7 +138,7 @@ export function EmployeeOverviewChart({
           <button
             type="button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="h-7 px-2.5 rounded-lg bg-[#F6F7F6] hover:bg-[#EBECEB] text-[#1F312E] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer border border-[#E5E6E6]"
+            className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer border border-[#DCE2E0]"
           >
             <span>
               {mode === "department"
@@ -172,12 +172,12 @@ export function EmployeeOverviewChart({
                   className={cn(
                     "w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-between transition-colors cursor-pointer",
                     mode === opt.id
-                      ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
-                      : "text-[#203430] hover:bg-[#F7F7F7]"
+                      ? "bg-[#F2F4F3] text-[#0E4D41] font-bold"
+                      : "text-[#203430] hover:bg-[#F7F9F8]"
                   )}
                 >
                   <div className="flex items-center gap-1.5">
-                    <opt.icon className="h-3 w-3 text-[#28C2A9]" />
+                    <opt.icon className="h-3 w-3 text-[#0E4D41]" />
                     <span>{opt.label}</span>
                   </div>
                   {mode === opt.id && <Check className="h-3 w-3 text-[#0E4D41]" />}
@@ -239,7 +239,7 @@ export function EmployeeOverviewChart({
                     className={cn(
                       "flex items-center justify-between px-2 py-1 rounded-lg text-[10.5px] transition-all cursor-pointer border text-left truncate",
                       isSelected
-                        ? "bg-[#E4F2D3] border-[#28C2A9] text-[#0E4D41] font-bold shadow-2xs"
+                        ? "bg-[#F4F8F6] border-[#0E4D41] text-[#0E4D41] font-bold shadow-2xs"
                         : "bg-[#F7F7F7] border-transparent hover:bg-[#EFEFEF] text-[#203430]"
                     )}
                   >
@@ -250,7 +250,7 @@ export function EmployeeOverviewChart({
                       />
                       <span className="truncate">{item.name}</span>
                     </div>
-                    <span className="font-bold text-[#0E4D41] ml-1 shrink-0">
+                    <span className="font-bold text-[#0E4D41] ml-1 shrink-0 tabular-nums">
                       {item.count}
                     </span>
                   </button>

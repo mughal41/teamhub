@@ -28,43 +28,45 @@ import { TeamHubIcon } from "../ui/TeamHubLogo";
 import { useAuth } from "../../context/AuthContext";
 import type { NavModule } from "../../lib/rbac";
 
-const navItems: {
+type NavItemDef = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   id: NavModule;
   path: string;
-}[] = [
-  { icon: LayoutDashboard, label: "Dashboard", id: "dashboard", path: "/" },
-  { icon: Mail, label: "Inbox", id: "inbox", path: "/inbox" },
-  { icon: Calendar, label: "Calendar", id: "calendar", path: "/calendar" },
-  { icon: Users, label: "Employees", id: "employees", path: "/employees" },
-  { icon: UserCheck, label: "Attendance", id: "attendance", path: "/attendance" },
-  { icon: LineChart, label: "Performance", id: "performance", path: "/performance" },
-  { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll" },
-  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay" },
-  { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments" },
-  { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits" },
-  { icon: HandCoins, label: "Loans & Advances", id: "loans", path: "/loans" },
-  { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports" },
-  { icon: ScrollText, label: "Audit Log", id: "audit", path: "/audit" },
-  { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave" },
-  { icon: UserPlus2, label: "Recruitment", id: "recruitment", path: "/recruitment" },
+  section: string;
+};
+
+const navItems: NavItemDef[] = [
+  { icon: LayoutDashboard, label: "Dashboard", id: "dashboard", path: "/", section: "Overview" },
+  { icon: Mail, label: "Inbox", id: "inbox", path: "/inbox", section: "Overview" },
+  { icon: Calendar, label: "Calendar", id: "calendar", path: "/calendar", section: "Overview" },
+
+  { icon: Users, label: "Employees", id: "employees", path: "/employees", section: "People & Time" },
+  { icon: UserCheck, label: "Attendance", id: "attendance", path: "/attendance", section: "People & Time" },
+  { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave", section: "People & Time" },
+  { icon: LineChart, label: "Performance", id: "performance", path: "/performance", section: "People & Time" },
+
+  { icon: CircleDollarSign, label: "Payroll", id: "payroll", path: "/payroll", section: "Compensation" },
+  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay", section: "Compensation" },
+  { icon: TrendingUp, label: "Increments", id: "increments", path: "/increments", section: "Compensation" },
+  { icon: HeartPulse, label: "Medical & Benefits", id: "benefits", path: "/benefits", section: "Compensation" },
+  { icon: HandCoins, label: "Loans & Advances", id: "loans", path: "/loans", section: "Compensation" },
+
+  { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports", section: "Reports & Audit" },
+  { icon: ScrollText, label: "Audit Log", id: "audit", path: "/audit", section: "Reports & Audit" },
+
+  { icon: UserPlus2, label: "Recruitment", id: "recruitment", path: "/recruitment", section: "Talent" },
 ];
 
-const adminNavItems: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  id: NavModule;
-  path: string;
-}[] = [
-  { icon: LayoutDashboard, label: "Admin Home", id: "dashboard", path: "/" },
-  { icon: Users, label: "Staff Directory", id: "employees", path: "/employees" },
-  { icon: Lock, label: "Roles & Teams", id: "roles_settings", path: "/settings/roles" },
-  { icon: FileClock, label: "Activity History", id: "audit_logs", path: "/audit-logs" },
-  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay" },
-  { icon: Building2, label: "Company Info", id: "org_settings", path: "/settings/organization" },
-  { icon: ShieldCheck, label: "Security & Login", id: "security", path: "/settings/security" },
-  { icon: CreditCard, label: "Plan & Billing", id: "billing", path: "/settings/billing" },
+const adminNavItems: NavItemDef[] = [
+  { icon: LayoutDashboard, label: "Admin Home", id: "dashboard", path: "/", section: "Overview" },
+  { icon: Users, label: "Staff Directory", id: "employees", path: "/employees", section: "People & Access" },
+  { icon: Lock, label: "Roles & Teams", id: "roles_settings", path: "/settings/roles", section: "People & Access" },
+  { icon: FileClock, label: "Activity History", id: "audit_logs", path: "/audit-logs", section: "People & Access" },
+  { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay", section: "Workspace" },
+  { icon: Building2, label: "Company Info", id: "org_settings", path: "/settings/organization", section: "Workspace" },
+  { icon: ShieldCheck, label: "Security & Login", id: "security", path: "/settings/security", section: "Workspace" },
+  { icon: CreditCard, label: "Plan & Billing", id: "billing", path: "/settings/billing", section: "Workspace" },
 ];
 
 export function Sidebar({
@@ -78,46 +80,123 @@ export function Sidebar({
   const { canAccessNav, user } = useAuth();
   const isSystemAdmin = user?.roleId === "system_admin";
 
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
   const visibleItems = (isSystemAdmin ? adminNavItems : navItems).filter((item) =>
     canAccessNav(item.id)
   );
 
+  const groupedSections = React.useMemo(() => {
+    const groups: { section: string; items: NavItemDef[] }[] = [];
+    for (const item of visibleItems) {
+      const last = groups[groups.length - 1];
+      if (last && last.section === item.section) {
+        last.items.push(item);
+      } else {
+        groups.push({ section: item.section, items: [item] });
+      }
+    }
+    return groups;
+  }, [visibleItems]);
+
+  const roleHelperCard = React.useMemo(() => {
+    if (isSystemAdmin) {
+      return {
+        title: "Privacy & Access Rules",
+        description: "Private HR and pay records stay hidden. Review roles, teams, and activity.",
+        ctaLabel: "View Activity History",
+        to: "/audit-logs",
+        dark: true,
+      };
+    }
+    if (user?.roleId === "finance_manager") {
+      return {
+        title: "Payroll Cycle Ready",
+        description: "Run monthly payroll, check increments, and settle approved claims in one flow.",
+        ctaLabel: "Open Payroll Run",
+        to: "/payroll",
+        dark: true,
+      };
+    }
+    if (user?.roleId === "hr_manager") {
+      return {
+        title: "Daily HR Priorities",
+        description: "Review pending time-off requests, attendance fixes, and open vacancies.",
+        ctaLabel: "Review Leave Queue",
+        to: "/leave",
+        dark: false,
+      };
+    }
+    if (user?.roleId === "team_lead" || user?.roleId === "senior") {
+      return {
+        title: "Squad Operations",
+        description: "Keep team check-ins accurate and verify pending requests promptly.",
+        ctaLabel: "Team Attendance",
+        to: "/attendance",
+        dark: false,
+      };
+    }
+    return {
+      title: "Self-Service Hub",
+      description: "Check monthly payslips, yearly medical limits, and submit benefit claims.",
+      ctaLabel: "Open My Pay",
+      to: "/my-pay",
+      dark: false,
+    };
+  }, [isSystemAdmin, user?.roleId]);
+
   const renderNavLinks = (onItemClick?: () => void, compact = false) => (
-    <div className={cn("px-3 sm:px-4", compact ? "space-y-0.5 py-1.5" : "space-y-1 py-2")}>
-      {visibleItems.map((item) => {
-        const isActive =
-          location.pathname === item.path ||
-          (item.path === "/" &&
-            (location.pathname === "/dashboard/employee" ||
-              location.pathname === "/dashboard/team-lead" ||
-              location.pathname === "/dashboard/senior" ||
-              location.pathname === "/dashboard/admin")) ||
-          (item.path !== "/" && location.pathname.startsWith(item.path));
-        return (
-          <Link
-            key={item.id}
-            to={item.path}
-            onClick={onItemClick}
-            className={cn(
-              "group flex items-center justify-between rounded-xl px-3.5 sm:px-4 text-sm font-medium transition-all",
-              compact ? "py-2.5 min-h-[42px]" : "py-3 min-h-[44px]",
-              isActive
-                ? "bg-[#28C2A9] text-white shadow-sm"
-                : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <item.icon
+    <div className={cn("px-3 sm:px-4", compact ? "space-y-3 py-2" : "space-y-4 py-2")}>
+      {groupedSections.map((group) => (
+        <div key={group.section} className="space-y-0.5">
+          {groupedSections.length > 1 && (
+            <p className="px-3.5 sm:px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.07em] text-[#95A3A0]">
+              {group.section}
+            </p>
+          )}
+          {group.items.map((item) => {
+            const isActive =
+              location.pathname === item.path ||
+              (item.path === "/" &&
+                (location.pathname === "/dashboard/employee" ||
+                  location.pathname === "/dashboard/team-lead" ||
+                  location.pathname === "/dashboard/senior" ||
+                  location.pathname === "/dashboard/admin")) ||
+              (item.path !== "/" && location.pathname.startsWith(item.path));
+            return (
+              <Link
+                key={item.id}
+                to={item.path}
+                onClick={onItemClick}
                 className={cn(
-                  "h-5 w-5 shrink-0",
-                  isActive ? "text-white" : "text-slate-400 group-hover:text-slate-900"
+                  "group flex items-center justify-between rounded-xl px-3.5 sm:px-4 text-[13.5px] font-medium transition-all",
+                  compact ? "py-2 min-h-[38px]" : "py-2.5 min-h-[40px]",
+                  isActive
+                    ? "bg-[#0E4D41] text-white shadow-xs font-semibold"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 )}
-              />
-              <span>{item.label}</span>
-            </div>
-          </Link>
-        );
-      })}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <item.icon
+                    className={cn(
+                      "h-4.5 w-4.5 shrink-0",
+                      isActive ? "text-white" : "text-slate-400 group-hover:text-slate-900"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 
@@ -133,7 +212,7 @@ export function Sidebar({
                 color="#35BFA3"
                 className="shrink-0 transition-transform group-hover:scale-105"
               />
-              <span className="text-xl font-bold tracking-tight text-[#0E4D41] font-['DM_Sans',sans-serif]">
+              <span className="text-xl font-bold tracking-tight text-[#0E4D41] font-display">
                 TeamHub
               </span>
             </Link>
@@ -149,38 +228,22 @@ export function Sidebar({
           )}
 
           {/* Scrolls when a role has many modules, keeping the card below visible */}
-          <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{renderNavLinks()}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar [scrollbar-gutter:stable]">{renderNavLinks()}</div>
         </div>
 
         <div className="shrink-0 p-4 mb-4">
-          {isSystemAdmin ? (
-            <div className="rounded-[16px] bg-[#E4F2D3] p-5">
-              <h4 className="mb-1.5 text-sm font-bold text-[#0E4D41]">Privacy & Access Rules</h4>
-              <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">
-                Private HR and pay records stay hidden. Review roles, team structure, and recent
-                changes.
-              </p>
-              <Link
-                to="/audit-logs"
-                className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0b3c32] text-xs font-bold text-white transition-colors"
-              >
-                View Activity History
-              </Link>
-            </div>
-          ) : (
-            <div className="rounded-[16px] bg-[#E4F2D3] p-5">
-              <h4 className="mb-2 text-sm font-bold text-[#0E4D41]">Level Up Your HR System</h4>
-              <p className="mb-4 text-xs leading-relaxed text-[#4a5754]">
-                TeamHub Pro gives you full control with advanced modules and extended layouts
-              </p>
-              <Link
-                to="#"
-                className="flex h-9 w-full items-center justify-center rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-xs font-bold text-white transition-colors"
-              >
-                Get TeamHub Pro
-              </Link>
-            </div>
-          )}
+          <div className="rounded-[16px] bg-[#F7F9F8] border border-[#EBECEB] p-4">
+            <h4 className="font-display mb-1 text-sm font-bold text-[#0E4D41]">{roleHelperCard.title}</h4>
+            <p className="mb-3.5 text-xs leading-relaxed text-[#63716E]">
+              {roleHelperCard.description}
+            </p>
+            <Link
+              to={roleHelperCard.to}
+              className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-xs font-bold text-white transition-colors"
+            >
+              {roleHelperCard.ctaLabel}
+            </Link>
+          </div>
         </div>
       </aside>
 
@@ -200,7 +263,7 @@ export function Sidebar({
                   className="flex items-center gap-2.5"
                 >
                   <TeamHubIcon size={26} color="#35BFA3" className="shrink-0" />
-                  <span className="text-lg font-bold tracking-tight text-[#0E4D41] font-['DM_Sans',sans-serif]">
+                  <span className="text-lg font-bold tracking-tight text-[#0E4D41] font-display">
                     TeamHub
                   </span>
                 </Link>
@@ -227,35 +290,19 @@ export function Sidebar({
             </div>
 
             <div className="p-3">
-              {isSystemAdmin ? (
-                <div className="rounded-[14px] bg-[#E4F2D3] p-3.5">
-                  <h4 className="mb-1 text-xs font-bold text-[#0E4D41]">Privacy & Access Rules</h4>
-                  <p className="mb-2.5 text-[11px] leading-snug text-[#4a5754]">
-                    Private HR and pay records stay hidden. Check security and recent activity.
-                  </p>
-                  <Link
-                    to="/audit-logs"
-                    onClick={onCloseMobile}
-                    className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0b3c32] text-xs font-bold text-white transition-colors"
-                  >
-                    View Activity History
-                  </Link>
-                </div>
-              ) : (
-                <div className="rounded-[14px] bg-[#E4F2D3] p-3.5">
-                  <h4 className="mb-1 text-xs font-bold text-[#0E4D41]">Level Up Your HR System</h4>
-                  <p className="mb-2.5 text-[11px] leading-snug text-[#4a5754]">
-                    TeamHub Pro gives you full control with advanced modules.
-                  </p>
-                  <Link
-                    to="#"
-                    onClick={onCloseMobile}
-                    className="flex h-9 w-full items-center justify-center rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-xs font-bold text-white transition-colors"
-                  >
-                    Get TeamHub Pro
-                  </Link>
-                </div>
-              )}
+              <div className="rounded-[14px] bg-[#F7F9F8] border border-[#EBECEB] p-3.5">
+                <h4 className="font-display mb-1 text-xs font-bold text-[#0E4D41]">{roleHelperCard.title}</h4>
+                <p className="mb-2.5 text-[11px] leading-snug text-[#63716E]">
+                  {roleHelperCard.description}
+                </p>
+                <Link
+                  to={roleHelperCard.to}
+                  onClick={onCloseMobile}
+                  className="flex h-9 w-full items-center justify-center rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-xs font-bold text-white transition-colors"
+                >
+                  {roleHelperCard.ctaLabel}
+                </Link>
+              </div>
             </div>
           </aside>
         </div>

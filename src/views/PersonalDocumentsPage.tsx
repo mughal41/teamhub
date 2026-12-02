@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useState, useMemo } from "react"
 import { AppLayout } from "../components/layout/AppLayout"
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
 import { 
   FileText, 
   Image as ImageIcon, 
@@ -474,23 +475,23 @@ export default function PersonalDocumentsPage() {
           <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
             {/* Header section */}
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Upload &amp; Manage Documents</h2>
-              <p className="text-xs text-slate-500 font-medium mt-1">Add new employee contracts, certifications, or legal documents to the secure portal.</p>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#203430] tracking-tight">Upload &amp; Manage Documents</h2>
+              <p className="text-xs text-[#63716E] font-medium mt-1">Add new employee contracts, certifications, or legal documents to the secure portal.</p>
             </div>
 
             {/* Custom Interactive File Drag Drop Zone with integrated standard HTML input trigger */}
             <section>
               <label 
                 htmlFor="file-field-uploader"
-                className="block text-center rounded-2xl border-2 border-dashed border-[#006b5f]/40 hover:border-[#006b5f] bg-[#d4e7d8]/10 hover:bg-[#d4e7d8]/20 p-6 sm:p-12 py-8 sm:py-14 transition-all cursor-pointer group"
+                className="block text-center rounded-2xl border-2 border-dashed border-[#0E4D41]/35 hover:border-[#0E4D41] bg-[#F7F9F8] hover:bg-[#F2F4F3] p-6 sm:p-12 py-8 sm:py-14 transition-all cursor-pointer group"
               >
-                <div className="mx-auto w-14 h-14 rounded-full bg-[#006b5f]/10 flex items-center justify-center text-[#006b5f] mb-4 group-hover:scale-105 transition-transform">
+                <div className="mx-auto w-14 h-14 rounded-full bg-[#0E4D41]/10 flex items-center justify-center text-[#0E4D41] mb-4 group-hover:scale-105 transition-transform">
                   <Upload className="h-7 w-7" />
                 </div>
-                <h3 className="text-xs font-extrabold text-slate-800 mb-1">
-                  Drag and drop files here or <span className="text-[#006b5f] hover:underline">click to browse</span>
+                <h3 className="text-xs font-bold text-[#203430] mb-1">
+                  Drag and drop files here or <span className="text-[#0E4D41] hover:underline">click to browse</span>
                 </h3>
-                <p className="text-[10px] text-slate-450 text-slate-400 font-medium font-mono">
+                <p className="text-[10px] text-[#63716E] font-medium tabular-nums">
                   Supported formats: PDF, DOCX, XLSX, JPG, PNG (Max 50MB per file)
                 </p>
                 <input 
@@ -506,8 +507,8 @@ export default function PersonalDocumentsPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider">Queued Files</h3>
-                  <span className="px-2 py-0.5 rounded-full bg-[#d4e7d8] text-[#005047] text-[10px] font-black">
+                  <h3 className="text-xs font-bold uppercase text-[#63716E] tracking-wider">Queued Files</h3>
+                  <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold tabular-nums">
                     {queuedFiles.length}
                   </span>
                 </div>
@@ -515,7 +516,7 @@ export default function PersonalDocumentsPage() {
                   <button 
                     type="button" 
                     onClick={handleClearQueue}
-                    className="text-xs font-bold text-[#006b5f] hover:underline hover:text-[#005047] cursor-pointer"
+                    className="text-xs font-bold text-[#0E4D41] hover:underline cursor-pointer"
                   >
                     Clear all
                   </button>
@@ -561,18 +562,18 @@ export default function PersonalDocumentsPage() {
 
                           {/* Editable Document Title input */}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Document Title</label>
+                            <label className="text-[10px] font-bold uppercase text-[#63716E] tracking-wider">Document Title</label>
                             <input 
                               type="text"
                               value={qFile.title}
                               onChange={(e) => updateQueuedField(qFile.id, "title", e.target.value)}
-                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-semibold focus:bg-white outline-none focus:border-[#006b5f] focus:ring-1 focus:ring-[#006b5f] transition-all"
+                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-semibold focus:bg-white outline-none focus:border-[#0E4D41] focus:ring-1 focus:ring-[#0E4D41] transition-all"
                             />
                           </div>
 
                           {/* Searchable Dropdown for Employee Assignment field */}
                           <div className="space-y-1 relative">
-                            <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Employee Assignment</label>
+                            <label className="text-[10px] font-bold uppercase text-[#63716E] tracking-wider">Employee Assignment</label>
                             
                             {/* Toggle Button styled precisely like input */}
                             <button
@@ -602,7 +603,7 @@ export default function PersonalDocumentsPage() {
                                   onClick={() => setActiveEmployeeDropdownId(null)}
                                 />
                                 
-                                <div className="absolute left-0 right-0 top-18 z-[110] bg-white border border-slate-150 rounded-xl shadow-xl p-2 flex flex-col gap-2 max-h-56 overflow-y-auto min-w-[200px]">
+                                <div className="absolute left-0 right-0 top-full mt-1.5 z-[110] bg-white border border-slate-150 rounded-xl shadow-xl p-2 flex flex-col gap-2 max-h-56 overflow-y-auto min-w-[200px]">
                                   {/* Filter Input inside dropdown header */}
                                   <div className="relative">
                                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -680,11 +681,11 @@ export default function PersonalDocumentsPage() {
 
                           {/* Editable Category */}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Storage Category</label>
+                            <label className="text-[10px] font-bold uppercase text-[#63716E] tracking-wider">Storage Category</label>
                             <select 
                               value={qFile.category}
                               onChange={(e) => updateQueuedField(qFile.id, "category", e.target.value)}
-                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-600 focus:bg-white outline-none focus:border-[#006b5f] focus:ring-1 focus:ring-[#006b5f] transition-all"
+                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-600 focus:bg-white outline-none focus:border-[#0E4D41] focus:ring-1 focus:ring-[#0E4D41] transition-all"
                             >
                               <option value="Contracts">Contracts &amp; legal agreements</option>
                               <option value="Tax & Financial">Tax &amp; financial statements</option>
@@ -694,23 +695,23 @@ export default function PersonalDocumentsPage() {
 
                           {/* Editable Description placeholder */}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Description / Reference Note</label>
+                            <label className="text-[10px] font-bold uppercase text-[#63716E] tracking-wider">Description / Reference Note</label>
                             <input 
                               type="text"
                               value={qFile.description}
                               onChange={(e) => updateQueuedField(qFile.id, "description", e.target.value)}
-                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-semibold focus:bg-white outline-none focus:border-[#006b5f] focus:ring-1 focus:ring-[#006b5f] transition-all"
+                              className="w-full h-10 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-semibold focus:bg-white outline-none focus:border-[#0E4D41] focus:ring-1 focus:ring-[#0E4D41] transition-all"
                             />
                           </div>
 
                           {/* Live interactive tags management */}
                           <div className="space-y-1.5 md:col-span-2">
-                            <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Metadata Tags</label>
-                            <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-55 border bg-slate-50 border-slate-100 rounded-xl min-h-12">
+                            <label className="text-[10px] font-bold uppercase text-[#63716E] tracking-wider block">Metadata Tags</label>
+                            <div className="flex flex-wrap items-center gap-1.5 p-2 border bg-slate-50 border-slate-100 rounded-xl min-h-12">
                               {qFile.tags.map(t => (
                                 <span 
                                   key={t}
-                                  className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-[#d4e7d8] text-[#005047] px-2 py-1 rounded"
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41] px-2 py-1 rounded"
                                 >
                                   <span>{t}</span>
                                   <button 
@@ -757,7 +758,7 @@ export default function PersonalDocumentsPage() {
                                     setActiveTagInputId(qFile.id)
                                     setNewTagText("")
                                   }}
-                                  className="text-[10px] font-extrabold text-[#006b5f] hover:underline px-2 py-1"
+                                  className="text-[10px] font-bold text-[#0E4D41] hover:underline px-2 py-1 cursor-pointer"
                                 >
                                   + Add Tag
                                 </button>
@@ -774,14 +775,14 @@ export default function PersonalDocumentsPage() {
                                 onChange={(e) => updateQueuedField(qFile.id, "internalOnly", e.target.checked)}
                                 className="sr-only peer"
                               />
-                              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#006b5f] relative"></div>
+                              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#0E4D41] relative"></div>
                               <span className="text-xs font-bold text-slate-700 select-none flex items-center gap-1.5">
                                 <Lock className="h-3.5 w-3.5 text-slate-400" />
                                 <span>Internal HR Use Only</span>
                               </span>
                             </label>
 
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">
+                            <span className="text-[10px] font-semibold text-[#63716E] uppercase tracking-wider">
                               Validated
                             </span>
                           </div>
@@ -805,14 +806,14 @@ export default function PersonalDocumentsPage() {
                 <button 
                   type="button"
                   onClick={() => setIsUploadPageActive(false)}
-                  className="px-6 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold text-xs transition-all cursor-pointer"
+                  className="h-9 px-5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-xl font-semibold text-xs transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="button"
                   onClick={handleCommitFinishUpload}
-                  className="px-6 py-2.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl font-bold text-xs transition-all shadow-md shadow-[#006b5f]/15 cursor-pointer"
+                  className="h-9 px-5 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl font-bold text-xs transition-all shadow-2xs cursor-pointer"
                 >
                   Finish Upload
                 </button>
@@ -825,34 +826,36 @@ export default function PersonalDocumentsPage() {
           /* ------------------------------------------------------------- */
           <div className="space-y-5 sm:space-y-8 animate-in fade-in duration-300">
             {/* Dashboard Title Panel styled precisely with Tailwind */}
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3.5">
               <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Personal Documents</h2>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Manage and access your official employee documentation securely.</p>
+                <h1 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-[-0.02em]">Personal Documents</h1>
+                <p className="text-xs sm:text-sm text-[#63716E] mt-1">Manage and access your official employee documentation securely.</p>
               </div>
               
-              <div className="flex flex-wrap gap-2.5 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Toggle Filters Dropdown click trigger */}
                 <div className="relative">
                   <button 
                     type="button"
                     onClick={() => setShowFiltersDropdown(!showFiltersDropdown)}
-                    className={`flex items-center gap-2 px-4 py-2.5 border rounded-xl font-bold text-xs transition-colors select-none cursor-pointer ${
+                    className={`h-9 flex items-center justify-between gap-2 px-3.5 border rounded-xl font-semibold text-xs transition-colors select-none cursor-pointer ${
                       showFiltersDropdown || statusFilter !== "All"
-                        ? "border-[#006b5f] bg-[#d4e7d8]/10 text-[#006b5f]" 
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "border-[#0E4D41]/40 bg-[#F4F8F6] text-[#0E4D41]" 
+                        : "border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8]"
                     }`}
                   >
-                    <Filter className="h-4 w-4" />
-                    <span>Filters {statusFilter !== "All" && `(${statusFilter})`}</span>
-                    <ChevronDown className="h-3 w-3" />
+                    <span className="flex items-center gap-2 truncate">
+                      <Filter className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
+                      <span className="truncate">Filters {statusFilter !== "All" && `(${statusFilter})`}</span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                   </button>
 
                   {showFiltersDropdown && (
                     <>
                       <div className="fixed inset-0 z-30" onClick={() => setShowFiltersDropdown(false)} />
-                      <div className="absolute right-0 top-12 z-40 w-48 bg-white border border-slate-100 rounded-xl shadow-xl p-2.5 flex flex-col gap-1">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">Filter by Status</p>
+                      <div className="fixed sm:absolute left-4 sm:left-auto right-4 sm:right-0 top-auto sm:top-full mt-2 z-40 sm:w-56 bg-white border border-[#DCE2E0] rounded-xl shadow-xl p-2 flex flex-col gap-1">
+                        <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider px-2.5 py-1">Filter by Status</p>
                         {(["All", "Verified", "Pending Verification", "Expiring Soon"] as const).map(status => (
                           <button
                             key={status}
@@ -861,10 +864,10 @@ export default function PersonalDocumentsPage() {
                               setStatusFilter(status)
                               setShowFiltersDropdown(false)
                             }}
-                            className={`text-left text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors ${
+                            className={`text-left text-xs font-semibold px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
                               statusFilter === status 
-                                ? "bg-[#d4e7d8]/20 text-[#006b5f] font-bold" 
-                                : "text-slate-600 hover:bg-slate-50"
+                                ? "bg-[#F2F4F3] text-[#0E4D41] font-bold" 
+                                : "text-[#203430] hover:bg-[#F7F9F8]"
                             }`}
                           >
                             {status}
@@ -875,13 +878,13 @@ export default function PersonalDocumentsPage() {
                   )}
                 </div>
 
-                {/* Launch Upload View screen button page controller */}
+                {/* Launch Upload View screen button page controller (hidden on mobile since MobileQuickActionBar provides Upload Doc) */}
                 <button 
                   type="button"
                   onClick={() => setIsUploadPageActive(true)}
-                  className="flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl font-bold text-xs shadow-md shadow-[#006b5f]/10 transition-all select-none cursor-pointer"
+                  className="hidden sm:inline-flex h-9 items-center justify-center gap-2 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl font-bold text-xs shadow-2xs transition-all select-none cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4 shrink-0" />
                   <span>Upload New</span>
                 </button>
               </div>
@@ -894,16 +897,16 @@ export default function PersonalDocumentsPage() {
               <div className="lg:col-span-8 space-y-6">
                 
                 {/* Filter tab bar */}
-                <div className="flex border-b border-slate-150 bg-white/40 p-1.5 rounded-xl gap-1 overflow-x-auto">
+                <div className="flex bg-[#F2F4F3] p-1 rounded-[10px] gap-1 overflow-x-auto no-scrollbar">
                   {(["All Documents", "Contracts", "Tax & Financial", "Certifications"] as const).map(tab => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setSelectedTab(tab)}
-                      className={`px-4 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      className={`px-3.5 py-2 rounded-[8px] text-xs transition-all cursor-pointer whitespace-nowrap ${
                         selectedTab === tab
-                          ? "bg-[#006b5f] text-white shadow-sm font-extrabold"
-                          : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+                          ? "bg-white text-[#0E4D41] shadow-xs font-bold"
+                          : "text-[#63716E] font-medium hover:text-[#203430]"
                       }`}
                     >
                       {tab}
@@ -950,7 +953,7 @@ export default function PersonalDocumentsPage() {
                           setStatusFilter("All")
                           setSearchQuery("")
                         }}
-                        className="mt-2 text-xs font-extrabold text-[#006b5f] hover:underline cursor-pointer"
+                        className="mt-2 text-xs font-bold text-[#0E4D41] hover:underline cursor-pointer"
                       >
                         Clear all filters
                       </button>
@@ -1009,34 +1012,34 @@ export default function PersonalDocumentsPage() {
                             {doc.name}
                           </h3>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="bg-[#d4e7d8]/40 text-[#005047] text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                            <span className="bg-[#E4F2D3] text-[#0E4D41] text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded">
                               {doc.tag}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-semibold">• {doc.date}</span>
-                            <span className="text-[10px] text-slate-400 font-semibold">• {doc.sizeMB >= 100 ? `${(doc.sizeMB / 1000).toFixed(1)} GB` : `${doc.sizeMB} MB`}</span>
+                            <span className="text-[10px] text-[#63716E] font-medium tabular-nums">• {doc.date}</span>
+                            <span className="text-[10px] text-[#63716E] font-medium tabular-nums">• {doc.sizeMB >= 100 ? `${(doc.sizeMB / 1000).toFixed(1)} GB` : `${doc.sizeMB} MB`}</span>
                           </div>
                         </div>
 
                         {/* Verification / Alert tags */}
                         <div className="mt-auto pt-2 border-t border-slate-50 flex items-center gap-2">
                           {doc.status === "Verified" && (
-                            <div className="flex items-center gap-1.5 text-[#006b5f]">
-                              <CheckCircle2 className="h-4 w-4 text-[#006b5f]" />
-                              <span className="text-[10px] font-extrabold tracking-wide">Verified</span>
+                            <div className="flex items-center gap-1.5 text-[#0E4D41]">
+                              <CheckCircle2 className="h-4 w-4 text-[#0E4D41]" />
+                              <span className="text-[10px] font-bold tracking-wide">Verified</span>
                             </div>
                           )}
                           
                           {doc.status === "Pending Verification" && (
                             <div className="flex items-center gap-1.5 text-amber-600">
                               <Clock className="h-4 w-4 text-amber-500 animate-pulse" />
-                              <span className="text-[10px] font-extrabold tracking-wide">Pending Verification</span>
+                              <span className="text-[10px] font-bold tracking-wide">Pending Verification</span>
                             </div>
                           )}
 
                           {doc.status === "Expiring Soon" && (
                             <div className="flex items-center gap-1.5 text-amber-700">
                               <AlertTriangle className="h-4 w-4 text-amber-600" />
-                              <span className="text-[10px] font-extrabold tracking-wide uppercase">Expiring Soon</span>
+                              <span className="text-[10px] font-bold tracking-wide uppercase">Expiring Soon</span>
                             </div>
                           )}
                         </div>
@@ -1052,20 +1055,20 @@ export default function PersonalDocumentsPage() {
                 {/* Storage Progress Card Panel */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 sm:space-y-6">
                   <div className="flex justify-between items-center pb-3 border-b border-slate-50">
-                    <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-2">
-                      <Database className="h-4 w-4 text-[#006b5f]" />
+                    <h3 className="text-xs font-bold uppercase text-[#63716E] tracking-wider flex items-center gap-2">
+                      <Database className="h-4 w-4 text-[#0E4D41]" />
                       <span>Document Storage</span>
                     </h3>
                   </div>
 
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-3xl font-black tracking-tight text-slate-850">
+                      <span className="font-display text-3xl font-bold tracking-tight text-[#203430] tabular-nums">
                         {(statsByType.total / 1000).toFixed(1)}
                       </span>
                       <span className="text-sm font-semibold text-slate-400 ml-1">GB</span>
                     </div>
-                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                    <span className="text-[11px] text-[#63716E] font-semibold uppercase tracking-wider tabular-nums">
                       of 2.0 GB used
                     </span>
                   </div>
@@ -1074,12 +1077,12 @@ export default function PersonalDocumentsPage() {
                   <div className="space-y-1.5">
                     <div className="w-full h-2 rounded-full bg-slate-50 overflow-hidden relative border border-slate-100">
                       <div 
-                        className="h-full bg-[#006b5f] rounded-full transition-all duration-500"
+                        className="h-full bg-[#0E4D41] rounded-full transition-all duration-500"
                         style={{ width: `${statsByType.percentage}%` }}
                       />
                     </div>
                     <div className="flex justify-end">
-                      <span className="text-[10px] font-extrabold text-[#006b5f]">{statsByType.percentage}% allocation</span>
+                      <span className="text-[10px] font-bold text-[#0E4D41] tabular-nums">{statsByType.percentage}% allocation</span>
                     </div>
                   </div>
 
@@ -1088,10 +1091,10 @@ export default function PersonalDocumentsPage() {
                     {/* Contracts & Legal */}
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <div className="flex items-center gap-2 text-slate-600">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#006b5f]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#0E4D41]" />
                         <span>Legal &amp; Contracts</span>
                       </div>
-                      <span className="text-slate-800 font-extrabold">
+                      <span className="text-[#203430] font-bold tabular-nums">
                         {statsByType.contracts >= 1000 ? `${(statsByType.contracts / 1000).toFixed(1)} GB` : `${statsByType.contracts} MB`}
                       </span>
                     </div>
@@ -1102,7 +1105,7 @@ export default function PersonalDocumentsPage() {
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                         <span>Identification Docs</span>
                       </div>
-                      <span className="text-slate-800 font-extrabold">
+                      <span className="text-[#203430] font-bold tabular-nums">
                         {statsByType.identification >= 1000 ? `${(statsByType.identification / 1000).toFixed(1)} GB` : `${statsByType.identification} MB`}
                       </span>
                     </div>
@@ -1113,7 +1116,7 @@ export default function PersonalDocumentsPage() {
                         <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
                         <span>Tax &amp; Financial</span>
                       </div>
-                      <span className="text-slate-800 font-extrabold">
+                      <span className="text-[#203430] font-bold tabular-nums">
                         {statsByType.tax >= 1000 ? `${(statsByType.tax / 1000).toFixed(1)} GB` : `${statsByType.tax} MB`}
                       </span>
                     </div>
@@ -1122,20 +1125,20 @@ export default function PersonalDocumentsPage() {
                   <button 
                     type="button"
                     onClick={() => triggerToast("Pricing & upgrade panel plans are currently locked under developer key settings.")}
-                    className="w-full py-2.5 border border-[#006b5f] text-[#006b5f] hover:bg-[#006b5f]/5 rounded-xl font-bold text-xs tracking-wide transition-colors cursor-pointer text-center block"
+                    className="w-full h-9 bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] rounded-xl font-semibold text-xs tracking-wide transition-colors cursor-pointer text-center block"
                   >
                     Manage Storage Subscription
                   </button>
                 </div>
 
                 {/* Info Security callout banner container */}
-                <div className="p-5 bg-gradient-to-br from-[#d4e7d8]/30 to-[#b8cbbd]/10 border border-[#b8cbbd] rounded-2xl flex gap-3.5 shadow-3xs">
-                  <div className="w-10 h-10 rounded-full bg-[#006b5f] text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                <div className="p-5 bg-[#F7F9F8] border border-[#DCE2E0] rounded-2xl flex gap-3.5 shadow-3xs">
+                  <div className="w-10 h-10 rounded-full bg-[#0E4D41] text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-xs font-black text-[#0f1f16] tracking-wide uppercase">Secure Encryption</h4>
-                    <p className="text-[11px] text-[#3a4b40] leading-relaxed font-semibold">
+                    <h4 className="text-xs font-bold text-[#203430] tracking-wide uppercase">Secure Encryption</h4>
+                    <p className="text-[11px] text-[#63716E] leading-relaxed font-medium">
                       All documents are fully encrypted using military-grade AES-256 protocols before being written to compliant servers. Access strictly regulated.
                     </p>
                   </div>
@@ -1143,7 +1146,7 @@ export default function PersonalDocumentsPage() {
 
                 {/* Recent activity timeline */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-                  <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider">
+                  <h3 className="text-xs font-bold uppercase text-[#63716E] tracking-wider">
                     Recent Activity
                   </h3>
 
@@ -1175,6 +1178,29 @@ export default function PersonalDocumentsPage() {
         )}
 
       </div>
+
+      {!isUploadPageActive && (
+        <MobileQuickActionBar
+          actions={[
+            {
+              id: "docs-upload",
+              label: "Upload Doc",
+              icon: <Plus className="h-3.5 w-3.5" />,
+              variant: "forest",
+              onClick: () => setIsUploadPageActive(true),
+            },
+            {
+              id: "docs-expiring",
+              label: "Expiring",
+              icon: <AlertTriangle className="h-3.5 w-3.5" />,
+              variant: "neutral",
+              badge: documents.filter((d) => d.status === "Expiring Soon").length,
+              onClick: () =>
+                setStatusFilter((prev) => (prev === "Expiring Soon" ? "All" : "Expiring Soon")),
+            },
+          ]}
+        />
+      )}
     </AppLayout>
   )
 }

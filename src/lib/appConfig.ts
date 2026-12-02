@@ -8,4 +8,5 @@
  * Note: this is a frontend-only app. Real protection of salary data needs server-side
  * authentication and authorization; this flag only removes the built-in shortcuts.
  */
-export const DEMO_MODE: boolean = import.meta.env?.VITE_DEMO_MODE === "true";
+export const DEMO_MODE: boolean =
+  String(import.meta.env?.VITE_DEMO_MODE ?? "").trim().toLowerCase() === "true";

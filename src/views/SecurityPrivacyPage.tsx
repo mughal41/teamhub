@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Globe
 } from "lucide-react"
+import { MobileCardon } from "../components/ui/MobileCardon"
 
 /*
 Security & Privacy JSON Data Format Requirement:
@@ -320,7 +321,7 @@ export default function SecurityPrivacyPage() {
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">TFA Option</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wide ${isTwoFactorActive ? "bg-emerald-50 text-emerald-700 border border-emerald-100" : "bg-slate-150 text-slate-500 border border-slate-200"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide ${isTwoFactorActive ? "bg-[#E4F2D3] text-[#0E4D41]" : "bg-slate-100 text-slate-500 border border-slate-200"}`}>
                         {isTwoFactorActive ? "ENABLED" : "DISABLED"}
                       </span>
                     </div>
@@ -330,7 +331,7 @@ export default function SecurityPrivacyPage() {
                   <button 
                     type="button"
                     onClick={handleToggle2FA}
-                    className={`self-start text-xs font-bold transition-all px-3 py-1.5 rounded-lg border shadow-xs cursor-pointer ${isTwoFactorActive ? "border-[#DCE2E0] bg-white text-[#203430] hover:bg-slate-100" : "border-teal-200 text-[#006b5f] bg-teal-50/20 hover:bg-teal-50"}`}
+                    className={`self-start text-xs font-semibold transition-all px-3 py-1.5 rounded-lg border shadow-2xs cursor-pointer ${isTwoFactorActive ? "border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8]" : "border-[#DCE2E0] text-[#0E4D41] bg-white hover:bg-[#F7F9F8]"}`}
                   >
                     {isTwoFactorActive ? "Disable" : "Enable"}
                   </button>
@@ -520,38 +521,49 @@ export default function SecurityPrivacyPage() {
             )}
           </div>
 
-          {/* Mobile Card List */}
-          <div className="sm:hidden divide-y divide-slate-100">
+          {/* Mobile Cardon List */}
+          <div className="sm:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
             {loginHistory.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-slate-400 font-semibold">
-                No security login historical indicators saved.
+              <div className="px-4 py-8 text-center space-y-1.5 bg-white rounded-2xl border border-dashed border-[#DCE2E0]">
+                <Shield className="h-5 w-5 text-[#63716E] mx-auto" />
+                <p className="text-xs font-bold text-[#203430]">No login activity recorded</p>
+                <p className="text-[11px] text-[#63716E]">
+                  Recent sign-in events will appear here once recorded.
+                </p>
               </div>
             ) : (
               loginHistory.map((row, i) => (
-                <div key={i} className="p-4 flex flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                <MobileCardon
+                  key={i}
+                  defaultExpanded={false}
+                  avatar={
+                    <div className="h-8 w-8 rounded-lg bg-[#F4F6F5] flex items-center justify-center text-[#63716E]">
                       {row.device.toLowerCase().includes("phone") ? (
-                        <Smartphone className="h-4 w-4 text-slate-400 shrink-0" />
+                        <Smartphone className="h-4 w-4" />
                       ) : (
-                        <Laptop className="h-4 w-4 text-slate-400 shrink-0" />
+                        <Laptop className="h-4 w-4" />
                       )}
-                      <span className="text-xs font-bold text-slate-800 truncate">{row.device}</span>
                     </div>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black border shrink-0 ${
-                      row.status === "SUCCESS"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-100"
-                        : "bg-amber-50 text-amber-800 border-amber-200"
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${row.status === "SUCCESS" ? "bg-emerald-500" : "bg-amber-500"}`} />
-                      {row.status}
+                  }
+                  title={row.device}
+                  subtitle={`${row.location} · ${row.time}`}
+                  badge={
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${
+                        row.status === "SUCCESS"
+                          ? "bg-[#E4F2D3] text-[#0E4D41]"
+                          : "bg-amber-50 text-amber-800 border border-amber-200"
+                      }`}
+                    >
+                      {row.status === "SUCCESS" ? "Success" : "Failed"}
                     </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>{row.location}</span>
-                    <span className="text-slate-400">{row.time}</span>
-                  </div>
-                </div>
+                  }
+                  specs={[
+                    { label: "Location", value: row.location },
+                    { label: "Time", value: row.time },
+                    { label: "Status", value: row.status },
+                  ]}
+                />
               ))
             )}
           </div>
@@ -587,7 +599,7 @@ export default function SecurityPrivacyPage() {
                       <td className="px-6 py-4 text-slate-500 font-semibold">{row.location}</td>
                       <td className="px-6 py-4 text-slate-400 font-semibold text-xs">{row.time}</td>
                       <td className="px-6 py-4 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black border ${
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold border ${
                           row.status === "SUCCESS" 
                             ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
                             : "bg-amber-50 text-amber-800 border-amber-200"
@@ -669,8 +681,8 @@ export default function SecurityPrivacyPage() {
             
             <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-150 flex justify-between items-center bg-slate-50/50 shrink-0">
               <div>
-                <h3 className="text-[15px] sm:text-base font-bold text-slate-900 font-sans">Change Password</h3>
-                <p className="text-[10px] sm:text-[11px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Maintain profile privacy security</p>
+                <h3 className="font-display text-[15px] sm:text-base font-bold text-slate-900">Change Password</h3>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Maintain profile privacy security</p>
               </div>
               <button 
                 type="button"
@@ -742,7 +754,7 @@ export default function SecurityPrivacyPage() {
                     </div>
                     <p className="text-[11px] font-bold text-slate-700 mt-1.5 flex justify-between items-center">
                       <span>Verification index complexity rating:</span>
-                      <span className={`font-black ${strengthScore <= 1 ? "text-amber-600" : strengthScore === 2 ? "text-amber-500" : "text-emerald-600"}`}>
+                      <span className={`font-bold ${strengthScore <= 1 ? "text-amber-600" : strengthScore === 2 ? "text-amber-500" : "text-emerald-600"}`}>
                         {getStrengthText()}
                       </span>
                     </p>
@@ -801,13 +813,13 @@ export default function SecurityPrivacyPage() {
                 <button 
                   type="button" 
                   onClick={() => setIsPasswordModalOpen(false)}
-                  className="h-9 px-3.5 sm:px-5 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
+                  className="h-9 px-3.5 sm:px-5 text-xs sm:text-sm font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-xl transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
-                  className="h-9 px-4 sm:px-6 text-xs sm:text-sm font-bold bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+                  className="h-9 px-4 sm:px-6 text-xs sm:text-sm font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl shadow-2xs transition-all cursor-pointer active:scale-95"
                 >
                   Update Password
                 </button>

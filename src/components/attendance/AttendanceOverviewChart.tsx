@@ -374,7 +374,7 @@ export function AttendanceOverviewChart({
         data-chart-timeframe-dropdown
       >
         <div className="flex sm:block items-center justify-between gap-2">
-          <h3 className="text-[14px] sm:text-[16px] font-semibold text-[#203430] leading-tight sm:mb-2">
+          <h3 className="font-display text-[14px] sm:text-[16px] font-semibold text-[#203430] leading-tight sm:mb-2">
             Attendance Overview
           </h3>
 
@@ -407,7 +407,7 @@ export function AttendanceOverviewChart({
                     className={cn(
                       "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors",
                       timeframe === opt
-                        ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                        ? "bg-[#F2F6F4] text-[#0E4D41] font-bold"
                         : "text-[#203430] hover:bg-slate-50"
                     )}
                   >
@@ -506,7 +506,7 @@ export function AttendanceOverviewChart({
                 setTimeframe("Last 6 Months");
                 setAppliedCustomLabel(null);
               }}
-              className="mt-1.5 px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecc5] text-[#0E4D41] text-[11px] font-bold cursor-pointer transition-colors"
+              className="mt-1.5 px-3 py-1 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer transition-colors"
             >
               Switch to Last 6 Months
             </button>
@@ -692,7 +692,7 @@ export function AttendanceOverviewChart({
           <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-[360px] p-5 text-left text-xs">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
               <div>
-                <h4 className="font-bold text-sm text-[#203430]">Custom Date Range</h4>
+                <h4 className="font-display font-bold text-sm text-[#203430]">Custom Date Range</h4>
                 <p className="text-[11px] text-[#63716E] mt-0.5">
                   Select start and end dates for overview chart
                 </p>
@@ -726,10 +726,10 @@ export function AttendanceOverviewChart({
                     setIsStartCalendarOpen(true);
                     setIsEndCalendarOpen(false);
                   }}
-                  className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] bg-white flex items-center justify-between text-xs text-[#203430] cursor-pointer"
+                  className="w-full h-9 px-3 rounded-xl border border-[#DCE2E0] focus:border-[#0E4D41] bg-white flex items-center justify-between text-xs text-[#203430] cursor-pointer"
                 >
-                  <span>{customStart}</span>
-                  <Calendar className="h-4 w-4 text-[#35BFA3]" />
+                  <span className="tabular-nums">{customStart}</span>
+                  <Calendar className="h-4 w-4 text-[#0E4D41]" />
                 </button>
                 <TeamHubCalendarPopover
                   isOpen={isStartCalendarOpen}
@@ -755,10 +755,10 @@ export function AttendanceOverviewChart({
                     setIsEndCalendarOpen(true);
                     setIsStartCalendarOpen(false);
                   }}
-                  className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] bg-white flex items-center justify-between text-xs text-[#203430] cursor-pointer"
+                  className="w-full h-9 px-3 rounded-xl border border-[#DCE2E0] focus:border-[#0E4D41] bg-white flex items-center justify-between text-xs text-[#203430] cursor-pointer"
                 >
-                  <span>{customEnd}</span>
-                  <Calendar className="h-4 w-4 text-[#35BFA3]" />
+                  <span className="tabular-nums">{customEnd}</span>
+                  <Calendar className="h-4 w-4 text-[#0E4D41]" />
                 </button>
                 <TeamHubCalendarPopover
                   isOpen={isEndCalendarOpen}
@@ -777,13 +777,13 @@ export function AttendanceOverviewChart({
                 <button
                   type="button"
                   onClick={() => setIsCustomRangeOpen(false)}
-                  className="px-3 py-1.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 text-xs text-[#203430] font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs text-[#203430] font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs"
+                  className="px-4 py-1.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                 >
                   Apply Range
                 </button>

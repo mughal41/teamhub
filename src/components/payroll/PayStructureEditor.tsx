@@ -475,7 +475,7 @@ export function PayStructureEditor({
                 className={cn(
                   "text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md",
                   isCreate
-                    ? "bg-[#35BFA3] text-white"
+                    ? "bg-[#0E4D41] text-white"
                     : "bg-[#E4F2D3] text-[#0E4D41]"
                 )}
               >
@@ -487,7 +487,7 @@ export function PayStructureEditor({
                 </span>
               )}
             </div>
-            <h3 className="text-[19px] font-bold text-[#203430] tracking-[-0.03em] mt-1">
+            <h3 className="font-display text-[19px] font-bold text-[#203430] tracking-[-0.03em] mt-1">
               {isCreate ? "Create Pay Structure" : "Edit Pay Structure"}
             </h3>
             <p className="text-xs text-[#63716E]">
@@ -501,14 +501,14 @@ export function PayStructureEditor({
             <button
               type="button"
               onClick={handleCancelClick}
-              className="h-8.5 px-3.5 rounded-xl text-xs font-semibold border border-[#EBECEB] bg-white text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+              className="h-8.5 px-3.5 rounded-xl text-xs font-semibold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleOpenReview}
-              className="h-8.5 px-4 rounded-xl text-xs font-bold bg-[#35BFA3] hover:bg-[#28C2A9] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="h-8.5 px-4 rounded-xl text-xs font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{isCreate ? "Review Structure" : "Review Changes"}</span>
@@ -551,7 +551,7 @@ export function PayStructureEditor({
             ========================================================================= */}
         <div className="space-y-3.5">
           <div className="flex items-center gap-1.5">
-            <Sliders className="h-4 w-4 text-[#35BFA3]" />
+            <Sliders className="h-4 w-4 text-[#0E4D41]" />
             <h4 className="text-xs font-bold text-[#203430] uppercase tracking-wider">
               1. General Details
             </h4>
@@ -567,7 +567,7 @@ export function PayStructureEditor({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Standard Employee"
-                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3] transition-colors"
+                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41] transition-colors"
               />
             </div>
 
@@ -597,7 +597,7 @@ export function PayStructureEditor({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Short summary of compensation model and grade level..."
-                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3] transition-colors"
+                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41] transition-colors"
               />
             </div>
 
@@ -612,7 +612,7 @@ export function PayStructureEditor({
                     name="structureStatus"
                     checked={status === "Active"}
                     onChange={() => setStatus("Active")}
-                    className="accent-[#35BFA3]"
+                    className="accent-[#0E4D41]"
                   />
                   <span>Active</span>
                 </label>
@@ -622,7 +622,7 @@ export function PayStructureEditor({
                     name="structureStatus"
                     checked={status === "Inactive"}
                     onChange={() => setStatus("Inactive")}
-                    className="accent-[#35BFA3]"
+                    className="accent-[#0E4D41]"
                   />
                   <span>Inactive</span>
                 </label>
@@ -638,13 +638,13 @@ export function PayStructureEditor({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#35BFA3]" />
+                <span className="w-2 h-2 rounded-full bg-[#0E4D41]" />
                 <h4 className="text-xs font-bold text-[#203430] uppercase tracking-wider">
                   2. Earnings & Allowances
                 </h4>
               </div>
               <p className="text-[11px] text-[#63716E] mt-0.5">
-                Configure baseline earnings components and eligible allowance allowances.
+                Configure baseline earnings components and eligible allowances.
               </p>
             </div>
 
@@ -656,10 +656,10 @@ export function PayStructureEditor({
                   setIsEarningsCatalogOpen(!isEarningsCatalogOpen);
                   setIsDeductionsCatalogOpen(false);
                 }}
-                className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-[#E4F2D3] text-[#0E4D41] hover:bg-[#d5ebb8] flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
-                <span>+ Add Component</span>
+                <Plus className="h-3 w-3 text-[#0E4D41]" />
+                <span>Add Component</span>
               </button>
 
               {/* Earnings Catalog Dropdown */}
@@ -677,7 +677,7 @@ export function PayStructureEditor({
                         placeholder="Search allowances..."
                         value={earningsSearch}
                         onChange={(e) => setEarningsSearch(e.target.value)}
-                        className="w-full h-7 pl-7 pr-2 text-[11px] bg-[#F7F7F7] border border-[#EBECEB] rounded-lg outline-none focus:border-[#35BFA3]"
+                        className="w-full h-7 pl-7 pr-2 text-[11px] bg-[#F7F7F7] border border-[#EBECEB] rounded-lg outline-none focus:border-[#0E4D41]"
                       />
                     </div>
 
@@ -702,7 +702,7 @@ export function PayStructureEditor({
                                 {item.description}
                               </span>
                             </div>
-                            <Plus className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                            <Plus className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                           </button>
                         ))
                       )}
@@ -790,7 +790,7 @@ export function PayStructureEditor({
                           <label className="text-[10px] font-bold text-[#63716E] uppercase">
                             Calculation Method
                           </label>
-                          <div className="flex items-center rounded-lg border border-[#EBECEB] bg-white p-0.5">
+                          <div className="flex items-center rounded-lg bg-[#F2F4F3] p-1 gap-0.5">
                             <button
                               type="button"
                               onClick={() => {
@@ -798,10 +798,10 @@ export function PayStructureEditor({
                                 if (!comp.defaultAmount) handleUpdateEarning(comp.id, "defaultAmount", 200);
                               }}
                               className={cn(
-                                "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
+                                "flex-1 py-1 text-[11px] rounded-md cursor-pointer transition-all",
                                 comp.type === "fixed" && (comp.defaultAmount ?? 0) > 0
-                                  ? "bg-[#0E4D41] text-white"
-                                  : "text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               Fixed Amount ($)
@@ -813,10 +813,10 @@ export function PayStructureEditor({
                                 if (!comp.percentage) handleUpdateEarning(comp.id, "percentage", 10);
                               }}
                               className={cn(
-                                "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
+                                "flex-1 py-1 text-[11px] rounded-md cursor-pointer transition-all",
                                 comp.type === "percentage"
-                                  ? "bg-[#0E4D41] text-white"
-                                  : "text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               % Percentage
@@ -828,10 +828,10 @@ export function PayStructureEditor({
                                 handleUpdateEarning(comp.id, "defaultAmount", 0);
                               }}
                               className={cn(
-                                "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
+                                "flex-1 py-1 text-[11px] rounded-md cursor-pointer transition-all",
                                 comp.type === "fixed" && comp.defaultAmount === 0
-                                  ? "bg-[#0E4D41] text-white"
-                                  : "text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               Employee-Specific
@@ -921,7 +921,7 @@ export function PayStructureEditor({
                               handleUpdateEarning(comp.id, "description", e.target.value)
                             }
                             placeholder="Guidelines for this component..."
-                            className="w-full h-8 px-2.5 bg-white border border-[#EBECEB] rounded-lg text-xs outline-none focus:border-[#35BFA3]"
+                            className="w-full h-8 px-2.5 bg-white border border-[#EBECEB] rounded-lg text-xs outline-none focus:border-[#0E4D41]"
                           />
                         </div>
 
@@ -934,7 +934,7 @@ export function PayStructureEditor({
                                 onChange={(e) =>
                                   handleUpdateEarning(comp.id, "allowOverride", e.target.checked)
                                 }
-                                className="accent-[#35BFA3] rounded"
+                                className="accent-[#0E4D41] rounded"
                               />
                               <span className="font-semibold">
                                 Allow individual employee compensation overrides
@@ -986,10 +986,10 @@ export function PayStructureEditor({
                   setIsDeductionsCatalogOpen(!isDeductionsCatalogOpen);
                   setIsEarningsCatalogOpen(false);
                 }}
-                className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-[#F7F7F7] border border-[#DCE2E0] text-[#203430] hover:bg-[#EBECEB] flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
-                <span>+ Add Deduction Component</span>
+                <Plus className="h-3 w-3 text-[#0E4D41]" />
+                <span>Add Deduction Component</span>
               </button>
 
               {/* Deductions Catalog Dropdown */}
@@ -1007,7 +1007,7 @@ export function PayStructureEditor({
                         placeholder="Search company deductions..."
                         value={deductionsSearch}
                         onChange={(e) => setDeductionsSearch(e.target.value)}
-                        className="w-full h-7 pl-7 pr-2 text-[11px] bg-[#F7F7F7] border border-[#EBECEB] rounded-lg outline-none focus:border-[#35BFA3]"
+                        className="w-full h-7 pl-7 pr-2 text-[11px] bg-[#F7F7F7] border border-[#EBECEB] rounded-lg outline-none focus:border-[#0E4D41]"
                       />
                     </div>
 
@@ -1122,15 +1122,15 @@ export function PayStructureEditor({
                           <label className="text-[10px] font-bold text-[#63716E] uppercase">
                             Calculation Type
                           </label>
-                          <div className="flex items-center rounded-lg border border-[#EBECEB] bg-white p-0.5">
+                          <div className="flex items-center rounded-lg bg-[#F2F4F3] p-1 gap-0.5">
                             <button
                               type="button"
                               onClick={() => handleUpdateDeduction(comp.id, "type", "percentage")}
                               className={cn(
-                                "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
+                                "flex-1 py-1 text-[11px] rounded-md cursor-pointer transition-all",
                                 comp.type === "percentage"
-                                  ? "bg-[#0E4D41] text-white"
-                                  : "text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               % Statutory / Rate
@@ -1139,10 +1139,10 @@ export function PayStructureEditor({
                               type="button"
                               onClick={() => handleUpdateDeduction(comp.id, "type", "fixed")}
                               className={cn(
-                                "flex-1 py-1 text-[11px] font-semibold rounded cursor-pointer",
+                                "flex-1 py-1 text-[11px] rounded-md cursor-pointer transition-all",
                                 comp.type === "fixed"
-                                  ? "bg-[#0E4D41] text-white"
-                                  : "text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               Fixed Dollar ($)
@@ -1222,7 +1222,7 @@ export function PayStructureEditor({
                             handleUpdateDeduction(comp.id, "description", e.target.value)
                           }
                           placeholder="Statutory citation or company deduction policy..."
-                          className="w-full h-8 px-2.5 bg-white border border-[#EBECEB] rounded-lg text-xs outline-none focus:border-[#35BFA3]"
+                          className="w-full h-8 px-2.5 bg-white border border-[#EBECEB] rounded-lg text-xs outline-none focus:border-[#0E4D41]"
                         />
                       </div>
 
@@ -1244,7 +1244,7 @@ export function PayStructureEditor({
 
           {/* Clarification on Loans and Attendance Deductions */}
           <div className="p-3 bg-[#F7F7F7] rounded-xl border border-[#EBECEB] flex items-start gap-2 text-xs text-[#63716E]">
-            <Info className="h-4 w-4 text-[#35BFA3] shrink-0 mt-0.5" />
+            <Info className="h-4 w-4 text-[#0E4D41] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <strong>Employee Loans & Attendance Adjustments:</strong> Installments, loan advances, and period-specific attendance deductions are resolved dynamically during monthly payroll runs rather than hardcoded in shared pay templates.
             </p>
@@ -1256,7 +1256,7 @@ export function PayStructureEditor({
             ========================================================================= */}
         <div className="space-y-3 pt-3 border-t border-[#EBECEB]">
           <div className="flex items-center gap-1.5">
-            <Building className="h-4 w-4 text-[#35BFA3]" />
+            <Building className="h-4 w-4 text-[#0E4D41]" />
             <h4 className="text-xs font-bold text-[#203430] uppercase tracking-wider">
               4. Applicability
             </h4>
@@ -1280,7 +1280,7 @@ export function PayStructureEditor({
                   else if (val === "Pay Group") setScopeValue("Salaried Staff");
                   else setScopeValue("");
                 }}
-                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
               >
                 <option value="Organization-Wide">Organization-Wide (All eligible roles)</option>
                 <option value="Department">Department Specific</option>
@@ -1297,7 +1297,7 @@ export function PayStructureEditor({
                 <select
                   value={scopeValue}
                   onChange={(e) => setScopeValue(e.target.value)}
-                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                 >
                   {availableDepartments.map((dept) => (
                     <option key={dept} value={dept}>
@@ -1309,7 +1309,7 @@ export function PayStructureEditor({
                 <select
                   value={scopeValue}
                   onChange={(e) => setScopeValue(e.target.value)}
-                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                 >
                   <option value="Executive Management">Executive Management</option>
                   <option value="Salaried Staff">Salaried Staff</option>
@@ -1323,15 +1323,15 @@ export function PayStructureEditor({
                   value={scopeValue}
                   onChange={(e) => setScopeValue(e.target.value)}
                   placeholder="e.g. Organization-Wide, Product Design & R&D"
-                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                  className="w-full h-8.5 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                 />
               )}
             </div>
           </div>
 
-          <div className="p-3 bg-[#E4F2D3]/40 border border-[#35BFA3]/30 rounded-xl flex items-center justify-between text-xs text-[#0E4D41]">
+          <div className="p-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl flex items-center justify-between text-xs text-[#203430]">
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 shrink-0" />
+              <Users className="h-4 w-4 shrink-0 text-[#0E4D41]" />
               <span>
                 <strong>Assignment Workflow Separation:</strong> Enrolling employees to this pay structure remains an independent next step. Creating or updating this template will not overwrite individual employee compensation.
               </span>
@@ -1346,14 +1346,14 @@ export function PayStructureEditor({
           <button
             type="button"
             onClick={handleCancelClick}
-            className="h-9 px-4 rounded-xl text-xs font-semibold text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl text-xs font-semibold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleOpenReview}
-            className="h-9 px-5 rounded-xl text-xs font-bold bg-[#35BFA3] hover:bg-[#28C2A9] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+            className="h-9 px-5 rounded-xl text-xs font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>{isCreate ? "Review Structure" : "Review Changes"}</span>
@@ -1378,8 +1378,8 @@ export function PayStructureEditor({
             </div>
             <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between bg-white shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="h-4 w-4 text-[#35BFA3] shrink-0" />
-                <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430] truncate">
+                <CheckCircle2 className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                <h3 className="font-display text-[15px] sm:text-[16px] font-bold text-[#203430] truncate">
                   {isCreate ? "Review Pay Structure" : "Review Structure Changes"}
                 </h3>
               </div>
@@ -1494,7 +1494,7 @@ export function PayStructureEditor({
               <button
                 type="button"
                 onClick={() => setIsReviewModalOpen(false)}
-                className="h-9 px-4 text-xs font-semibold text-[#63716E] hover:text-[#203430] bg-white sm:bg-transparent border border-[#EBECEB] sm:border-transparent rounded-xl cursor-pointer"
+                className="h-9 px-4 text-xs font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] rounded-xl cursor-pointer"
               >
                 Back to Edit
               </button>
@@ -1504,7 +1504,7 @@ export function PayStructureEditor({
                   onSave(finalStructurePayload);
                   setIsReviewModalOpen(false);
                 }}
-                className="h-9 px-4 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-9 px-4 text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] rounded-xl shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>{isCreate ? "Create Structure" : "Save Changes"}</span>
@@ -1534,7 +1534,7 @@ export function PayStructureEditor({
                 <AlertTriangle className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h4 className="text-[14.5px] sm:text-[15px] font-bold text-[#203430]">Discard Changes?</h4>
+                <h4 className="font-display text-[14.5px] sm:text-[15px] font-bold text-[#203430]">Discard Changes?</h4>
                 <p className="text-[11.5px] sm:text-xs text-[#63716E] mt-0.5">
                   Your unsaved changes in this structure editor will be lost.
                 </p>
@@ -1545,7 +1545,7 @@ export function PayStructureEditor({
               <button
                 type="button"
                 onClick={() => setIsDiscardModalOpen(false)}
-                className="h-9 px-3.5 text-xs font-semibold text-[#203430] border border-[#EBECEB] hover:bg-[#F7F7F7] rounded-xl cursor-pointer"
+                className="h-9 px-3.5 text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-xl cursor-pointer"
               >
                 Keep Editing
               </button>
@@ -1555,7 +1555,7 @@ export function PayStructureEditor({
                   setIsDiscardModalOpen(false);
                   onCancel();
                 }}
-                className="h-9 px-3.5 text-xs font-bold text-white bg-[#203430] hover:bg-[#0E4D41] rounded-xl shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] rounded-xl shadow-2xs cursor-pointer"
               >
                 Discard
               </button>

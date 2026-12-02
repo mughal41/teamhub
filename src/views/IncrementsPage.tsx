@@ -13,7 +13,9 @@ import {
   Info,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { canProposeIncrement } from "../lib/rbac";
 import { getVisibleNames } from "../lib/roleScope";
@@ -141,23 +143,18 @@ export default function IncrementsPage() {
         <RoleScopeBanner module="compensation" />
 
         {!canDecide && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2 text-[11px] sm:text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
-            {canPropose
-              ? "You can request increments; the Finance manager approves them."
-              : "View only — increments are approved by the Finance manager."}
-            {user?.roleId === "hr_manager" && " You also sign off the Finance manager's own increment as second signatory."}
-            {user?.roleId === "team_lead" && " Showing your team only."}
-          </div>
-        )}
-        {canDecide && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
-            <Info className="h-3.5 w-3.5 text-[#006B5F] shrink-0" />
-            Approved increments apply from their effective date. Your own increment is approved by the HR manager.
+            <span>
+              {canPropose
+                ? "Request increments below — the Finance manager reviews & approves."
+                : "View only — increments are approved by the Finance manager."}
+              {user?.roleId === "hr_manager" && " You sign off on Finance's own increment."}
+            </span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           <FinanceStatCard
             label="Pending Requests"
             value={String(pending.length)}
@@ -191,24 +188,26 @@ export default function IncrementsPage() {
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
           <div className="flex flex-col gap-3 mb-4">
             <div>
-              <h3 className="text-[16px] font-bold text-[#203430]">Increment Requests</h3>
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Increment Requests</h3>
               <p className="text-[11px] text-[#63716E]">
-                Raised by HR and team leads. Approval updates the employee's base salary in Payroll.
+                {canDecide
+                  ? "Approve or raise revisions. Updates base salary in Payroll from the effective date."
+                  : "Raised by HR and team leads. Approval updates the employee's base salary in Payroll."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <FilterTabs<Tab> tabs={TABS} value={tab} onChange={setTab} counts={counts} />
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#A4ACAB]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search employee, ID, department"
-                  className="h-9 w-60 pl-8 pr-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                  className="h-9 w-full sm:w-60 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                 />
               </div>
               {(canDecide || canPropose) && (
-                <button type="button" className={cn(primaryBtn, "ml-auto")} onClick={() => setCreating(true)}>
+                <button type="button" className={cn(primaryBtn, "hidden sm:inline-flex sm:ml-auto")} onClick={() => setCreating(true)}>
                   <Plus className="h-3.5 w-3.5" />
                   {canDecide ? "New Increment" : "Request Increment"}
                 </button>
@@ -216,7 +215,98 @@ export default function IncrementsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Increment Cardons (< sm) */}
+          <div className="sm:hidden space-y-2.5">
+            {rows.length === 0 ? (
+              <div className="px-4 py-10 text-center rounded-2xl border border-[#EBECEB] bg-[#F8FAF9]">
+                <div className="h-10 w-10 bg-white border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB] mx-auto mb-2">
+                  <TrendingUp className="h-5 w-5" />
+                </div>
+                <p className="text-[13px] font-bold text-[#203430]">No increment requests here</p>
+                <p className="text-[11px] text-[#63716E] mt-0.5">
+                  {tab === "Pending" ? "All requests have been reviewed." : "Try another filter or search."}
+                </p>
+                {(query.trim() || tab !== "All") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setTab("All");
+                    }}
+                    className="mt-3 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              rows.map((r) => {
+                const emp = empById.get(r.employeeId);
+                const pct = incrementPercent(r);
+                const canReviewRow = r.status === "Pending" && decide(r.employeeId);
+                return (
+                  <MobileCardon
+                    key={`mob-${r.id}`}
+                    avatar={
+                      emp?.avatar ? (
+                        <img
+                          src={emp.avatar}
+                          alt={emp.name}
+                          className="h-9 w-9 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
+                      )
+                    }
+                    title={emp?.name || r.employeeId}
+                    subtitle={`${r.type} · ${r.id}`}
+                    badge={<StatusPill status={r.status} />}
+                    summarySlot={
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9F8] px-2.5 py-2 text-[11px]">
+                        <span className="text-[#63716E] truncate">
+                          {format(r.currentSalary)} → <strong className="text-[#203430]">{format(r.proposedSalary)}</strong>
+                        </span>
+                        <span className="font-bold text-[#0E4D41] shrink-0">+{pct.toFixed(1)}%</span>
+                      </div>
+                    }
+                    specs={[
+                      { label: "Current Base", value: format(r.currentSalary) },
+                      { label: "Proposed Base", value: format(r.proposedSalary) },
+                      { label: "Monthly Increase", value: `+${format(r.proposedSalary - r.currentSalary)}` },
+                      { label: "Effective From", value: r.effectiveDate },
+                      { label: "Requested By", value: `${r.requestedBy} (${r.requestedByRole})`, fullWidth: true },
+                    ]}
+                    note={r.reason}
+                    actionsSlot={
+                      <div className="w-full flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-[#63716E] truncate">
+                          {isScheduled(r)
+                            ? "Scheduled change"
+                            : r.status === "Pending" && r.employeeId === ownId
+                            ? "Awaiting HR sign-off"
+                            : `Submitted ${r.submittedOn}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setReviewing(r)}
+                          className={cn(
+                            "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0 bg-white border hover:bg-[#F7F9F8]",
+                            canReviewRow
+                              ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                              : "border-[#DCE2E0] text-[#203430]"
+                          )}
+                        >
+                          {canReviewRow ? "Review Request" : <><Eye className="h-3 w-3" /> View Details</>}
+                        </button>
+                      </div>
+                    }
+                  />
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead className={tableHead}>
                 <tr className="border-b border-[#EBECEB]">
@@ -235,13 +325,25 @@ export default function IncrementsPage() {
                   <tr>
                     <td colSpan={8} className="px-6 py-14 text-center">
                       <div className="flex flex-col items-center gap-2">
-                        <div className="h-10 w-10 bg-[#F7F7F7] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB]">
+                        <div className="h-10 w-10 bg-[#F7F9F8] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB]">
                           <TrendingUp className="h-5 w-5" />
                         </div>
                         <p className="text-[13px] font-bold text-[#203430]">No increment requests here</p>
                         <p className="text-[11px] text-[#63716E]">
                           {tab === "Pending" ? "All requests have been reviewed." : "Try another filter or search."}
                         </p>
+                        {(query.trim() || tab !== "All") && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuery("");
+                              setTab("All");
+                            }}
+                            className="mt-1 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                          >
+                            Reset Filters
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -250,7 +352,7 @@ export default function IncrementsPage() {
                     const emp = empById.get(r.employeeId);
                     const pct = incrementPercent(r);
                     return (
-                      <tr key={r.id} className="hover:bg-[#F8FCF3] transition-colors">
+                      <tr key={r.id} className="hover:bg-[#F8FAF9] transition-colors">
                         <td className="px-4 py-3">
                           <EmployeeCell employee={emp} fallbackId={r.employeeId} />
                         </td>
@@ -259,9 +361,9 @@ export default function IncrementsPage() {
                             {r.type}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-[#63716E] whitespace-nowrap">{format(r.currentSalary)}</td>
-                        <td className="px-4 py-3 whitespace-nowrap"><p className="font-bold text-[#203430]">{format(r.proposedSalary)}</p><p className="text-[10px] text-[#A4ACAB]">from {r.effectiveDate}</p></td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-4 py-3 text-[#63716E] whitespace-nowrap tabular-nums">{format(r.currentSalary)}</td>
+                        <td className="px-4 py-3 whitespace-nowrap tabular-nums"><p className="font-bold text-[#203430]">{format(r.proposedSalary)}</p><p className="text-[10px] text-[#A4ACAB]">from {r.effectiveDate}</p></td>
+                        <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                           <span className="font-bold text-[#0E4D41]">+{pct.toFixed(1)}%</span>
                           <span className="text-[#A4ACAB]"> · +{format(r.proposedSalary - r.currentSalary)}</span>
                         </td>
@@ -283,10 +385,10 @@ export default function IncrementsPage() {
                             type="button"
                             onClick={() => setReviewing(r)}
                             className={cn(
-                              "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1",
+                              "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 bg-white border hover:bg-[#F7F9F8]",
                               r.status === "Pending" && decide(r.employeeId)
-                                ? "bg-[#35BFA3] hover:bg-[#28C2A9] text-white"
-                                : "bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41]"
+                                ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                : "border-[#DCE2E0] text-[#203430]"
                             )}
                           >
                             {r.status === "Pending" && decide(r.employeeId) ? "Review" : <><Eye className="h-3 w-3" /> View</>}
@@ -370,6 +472,28 @@ export default function IncrementsPage() {
           }}
         />
       )}
+      <MobileQuickActionBar
+        actions={[
+          ...(canDecide || canPropose
+            ? [
+                {
+                  id: "inc-new",
+                  label: canDecide ? "New Increment" : "Request Raise",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "forest" as const,
+                  onClick: () => setCreating(true),
+                },
+              ]
+            : []),
+          {
+            id: "inc-pending",
+            label: tab === "Pending" ? "All Requests" : "Pending",
+            badge: tab === "Pending" ? undefined : pending.length,
+            variant: "neutral",
+            onClick: () => setTab(tab === "Pending" ? "All" : "Pending"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }
@@ -497,7 +621,7 @@ function IncrementReviewModal({
                 type="checkbox"
                 checked={payArrears}
                 onChange={(e) => setPayArrears(e.target.checked)}
-                className="h-4 w-4 accent-[#35BFA3] cursor-pointer"
+                className="h-4 w-4 accent-[#0E4D41] cursor-pointer"
               />
               <span>
                 Also pay back-pay for {lockedMonths.length} locked month(s) —{" "}
@@ -737,15 +861,15 @@ function NewIncrementModal({
       <div>
         <label className={fieldLabel} htmlFor="inc-val">Increase</label>
         <div className="flex gap-2">
-          <div className="flex bg-[#F7F7F7] rounded-[8px] p-1 border border-[#EBECEB] shrink-0">
+          <div className="flex bg-[#F2F4F3] rounded-[10px] p-1 shrink-0 gap-1">
             {(["percent", "amount"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
                 className={cn(
-                  "h-7 px-3 rounded-[6px] text-[11px] font-bold cursor-pointer transition-colors",
-                  mode === m ? "bg-[#35BFA3] text-white" : "text-[#63716E]"
+                  "h-7 px-3 rounded-[7px] text-[11px] cursor-pointer transition-all",
+                  mode === m ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "font-semibold text-[#63716E] hover:text-[#203430]"
                 )}
               >
                 {m === "percent" ? "%" : "Amount"}

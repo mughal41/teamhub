@@ -1,6 +1,8 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import {
   getCollection,
   saveCollection,
@@ -606,7 +608,7 @@ export default function SeniorDashboardPage() {
       label: livePunch.isClockedIn ? "Punch Out" : "Punch In",
       icon: livePunch.isClockedIn ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />,
       onClick: handleTogglePunch,
-      variant: "mint",
+      variant: "neutral",
     },
     {
       id: "leave",
@@ -618,7 +620,7 @@ export default function SeniorDashboardPage() {
           selfServiceMode: true,
           onLeaveAdded: (rec) => showToast(`${rec.type} submitted`),
         }),
-      variant: "sage",
+      variant: "neutral",
     },
     {
       id: "review",
@@ -643,7 +645,7 @@ export default function SeniorDashboardPage() {
               Hello {selfName.split(" ")[0]}!
             </p>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[19px] sm:text-[21px] font-bold text-[#203430] tracking-tight">
+              <h1 className="text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-tight">
                 Personal & Junior Oversight
               </h1>
               {livePunch.isClockedIn && (
@@ -653,7 +655,7 @@ export default function SeniorDashboardPage() {
               )}
               {isDelegatedFromLead && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E4D41] bg-[#F7F7F7] border border-[#DCE2E0] px-2 py-0.5 rounded-[7px]">
-                  <ShieldCheck className="h-3 w-3 text-[#35BFA3]" />
+                  <ShieldCheck className="h-3 w-3 text-[#0E4D41]" />
                   1st-Lvl Delegated by Sara Kim
                 </span>
               )}
@@ -668,12 +670,7 @@ export default function SeniorDashboardPage() {
             <button
               type="button"
               onClick={handleTogglePunch}
-              className={cn(
-                "h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors whitespace-nowrap",
-                livePunch.isClockedIn
-                  ? "bg-[#35BFA3] hover:bg-[#28A38B] text-white"
-                  : "bg-[#0E4D41] hover:bg-[#175f51] text-white"
-              )}
+              className="h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-colors whitespace-nowrap"
             >
               {livePunch.isClockedIn ? (
                 <>
@@ -697,9 +694,9 @@ export default function SeniorDashboardPage() {
                   onLeaveAdded: (rec) => showToast(`${rec.type} submitted`),
                 })
               }
-              className="h-9 px-3.5 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors whitespace-nowrap"
+              className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-[#0E4D41]" />
               <span>Apply Leave</span>
             </button>
 
@@ -711,9 +708,9 @@ export default function SeniorDashboardPage() {
                   onUpdateRecord: () => showToast("Personal punch correction submitted"),
                 })
               }
-              className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F7F7] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Clock className="h-3.5 w-3.5 text-[#35BFA3]" />
+              <Clock className="h-3.5 w-3.5 text-[#0E4D41]" />
               <span>Fix Punch</span>
             </button>
           </div>
@@ -858,7 +855,7 @@ export default function SeniorDashboardPage() {
                                   className={cn(
                                     "py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer border-none transition-all text-center",
                                     calendarMonth === mIdx
-                                      ? "bg-[#35BFA3] text-white font-bold shadow-sm"
+                                      ? "bg-[#0E4D41] text-white font-bold shadow-xs"
                                       : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
                                   )}
                                 >
@@ -879,7 +876,7 @@ export default function SeniorDashboardPage() {
                             ? (setCalendarMonth(11), setCalendarYear((y) => y - 1))
                             : setCalendarMonth((m) => m - 1)
                         }
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -890,7 +887,7 @@ export default function SeniorDashboardPage() {
                             ? (setCalendarMonth(0), setCalendarYear((y) => y + 1))
                             : setCalendarMonth((m) => m + 1)
                         }
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -929,9 +926,9 @@ export default function SeniorDashboardPage() {
                             className={cn(
                               "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all tabular-nums relative",
                               isSelected
-                                ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#0E4D41]/20"
+                                ? "bg-[#0E4D41] text-white font-bold ring-2 ring-[#0E4D41]/20"
                                 : hasEvent
-                                  ? "bg-[#0E4D41] text-white font-bold"
+                                  ? "bg-[#F2F4F3] text-[#0E4D41] font-bold ring-1 ring-[#DCE2E0]"
                                   : "text-[#203430] hover:bg-[#F7F7F7]"
                             )}
                           >
@@ -950,15 +947,15 @@ export default function SeniorDashboardPage() {
 
                 <div className="space-y-3 flex-1 flex flex-col justify-start overflow-y-auto pr-0.5">
                   <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
-                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                    <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                       <button
                         type="button"
                         onClick={() => setScheduleTab("schedule")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "schedule"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         Schedules
@@ -967,10 +964,10 @@ export default function SeniorDashboardPage() {
                         type="button"
                         onClick={() => setScheduleTab("upcoming")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "upcoming"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         Upcoming ({upcomingEvents.length})
@@ -984,7 +981,7 @@ export default function SeniorDashboardPage() {
                           setScheduleTab("schedule");
                           setShowAddEvent(!showAddEvent);
                         }}
-                        className="text-[10px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2 py-1 rounded-[8px] cursor-pointer transition-colors border-none whitespace-nowrap"
+                        className="text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap"
                       >
                         + Add Event
                       </button>
@@ -1053,7 +1050,7 @@ export default function SeniorDashboardPage() {
                           </button>
                           <button
                             type="submit"
-                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28A38B] cursor-pointer border-none"
+                            className="text-[10px] font-bold bg-[#0E4D41] text-white px-2.5 py-1 rounded hover:bg-[#0B3C32] cursor-pointer border-none"
                           >
                             Save
                           </button>
@@ -1065,14 +1062,14 @@ export default function SeniorDashboardPage() {
                   {scheduleTab === "schedule" ? (
                     <div className="space-y-2.5 mt-1">
                       {selectedDaySchedules.length === 0 ? (
-                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F7F7]/50">
+                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-2 bg-[#F7F7F7]/50">
                           <p className="text-[12px] font-bold text-[#63716E]">
                             No Schedules for {selectedDay} {MONTH_NAMES[calendarMonth]}
                           </p>
                           <button
                             type="button"
                             onClick={() => setShowAddEvent(true)}
-                            className="text-[11px] text-[#35BFA3] font-bold hover:underline cursor-pointer border-none bg-transparent"
+                            className="text-[11px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer border-none transition-colors"
                           >
                             + Add Pairing / Review
                           </button>
@@ -1194,7 +1191,7 @@ export default function SeniorDashboardPage() {
                       onPresetSelect={(p) => setAttendanceTimeframe(p)}
                       onChange={({ label: l }) => setAttendanceTimeframe(l)}
                       icon={false}
-                      buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] px-3 py-1 font-medium"
+                      buttonClassName="text-[12px] px-3 py-1 font-medium"
                     />
                   </div>
 
@@ -1253,7 +1250,7 @@ export default function SeniorDashboardPage() {
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-0.5 rounded-[8px] shrink-0">
+                    <div className="flex items-center gap-1 bg-[#F2F4F3] p-0.5 rounded-[8px] shrink-0">
                       {(
                         [
                           { id: "sprint", label: "Score" },
@@ -1265,10 +1262,10 @@ export default function SeniorDashboardPage() {
                           type="button"
                           onClick={() => setRankingMode(tab.id)}
                           className={cn(
-                            "px-2 py-0.5 text-[10.5px] font-semibold rounded-[6px] cursor-pointer border-none transition-colors",
+                            "px-2 py-0.5 text-[10.5px] rounded-[6px] cursor-pointer border-none transition-colors",
                             rankingMode === tab.id
-                              ? "bg-[#35BFA3] text-white"
-                              : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                              ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                              : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                           )}
                         >
                           {tab.label}
@@ -1386,15 +1383,15 @@ export default function SeniorDashboardPage() {
                   <h3 className="text-[16px] font-semibold text-[#203430]">
                     1st-Level Review & Juniors Log
                   </h3>
-                  <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                  <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                     <button
                       type="button"
                       onClick={() => setActiveBottomTab("review")}
                       className={cn(
-                        "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                        "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                         activeBottomTab === "review"
-                          ? "bg-[#35BFA3] text-white shadow-sm"
-                          : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                          ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                          : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                       )}
                     >
                       1st-Lvl Sign-Off ({pending1stLvl.length})
@@ -1403,10 +1400,10 @@ export default function SeniorDashboardPage() {
                       type="button"
                       onClick={() => setActiveBottomTab("juniors")}
                       className={cn(
-                        "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                        "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                         activeBottomTab === "juniors"
-                          ? "bg-[#35BFA3] text-white shadow-sm"
-                          : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                          ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                          : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                       )}
                     >
                       Juniors Live Status ({rankedJuniorsOnly.length})
@@ -1415,128 +1412,283 @@ export default function SeniorDashboardPage() {
                 </div>
 
                 <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#63716E]">
-                  <Eye className="h-3.5 w-3.5 text-[#35BFA3]" />
+                  <Eye className="h-3.5 w-3.5 text-[#0E4D41]" />
                   Final approval belongs to Team Lead (Sara Kim)
                 </span>
               </div>
 
               <div className="flex-1 overflow-y-auto pr-0.5 space-y-2">
                 {activeBottomTab === "review" ? (
-                  juniorSubmissions.map((item) => (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border",
-                        item.stage === "Awaiting 1st-Lvl"
-                          ? "bg-[#F8FCF3] border-[#E4F2D3]"
-                          : "bg-[#F7F7F7] border-[#EBECEB]"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={item.avatar}
-                          alt={item.name}
-                          className="h-8 w-8 rounded-full object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                              {item.name}
-                            </p>
-                            <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0] tabular-nums">
-                              {item.hours} · {item.week}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-[#63716E] truncate">
-                            {item.deliverable}
-                          </p>
-                        </div>
+                  juniorSubmissions.length === 0 ? (
+                    <div className="py-10 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 flex flex-col items-center justify-center gap-1.5">
+                      <CheckCircle2 className="h-7 w-7 text-[#0E4D41]" />
+                      <p className="text-[12.5px] font-bold text-[#203430]">
+                        No junior submissions queued
+                      </p>
+                      <p className="text-[11px] text-[#63716E]">
+                        Weekly deliverables and timesheets awaiting 1st-level sign-off will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Mobile collapsed Cardons */}
+                      <div className="sm:hidden space-y-2">
+                        {juniorSubmissions.map((item) => (
+                          <MobileCardon
+                            key={`mob-sr-sub-${item.id}`}
+                            defaultExpanded={false}
+                            avatar={
+                              <img
+                                src={item.avatar}
+                                alt={item.name}
+                                className="h-8 w-8 rounded-full object-cover"
+                              />
+                            }
+                            title={item.name}
+                            subtitle={`${item.hours} · ${item.week}`}
+                            badge={
+                              <span
+                                className={cn(
+                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                  item.stage === "Awaiting 1st-Lvl"
+                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                    : item.stage === "Forwarded to Lead"
+                                      ? "bg-[#0E4D41] text-white"
+                                      : "bg-amber-100 text-amber-800"
+                                )}
+                              >
+                                {item.stage}
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] truncate block">
+                                {item.deliverable}
+                              </span>
+                            }
+                            specs={[
+                              { label: "Role", value: item.role },
+                              { label: "Week", value: item.week },
+                              { label: "Logged Hours", value: item.hours },
+                              { label: "Deliverable", value: item.deliverable, fullWidth: true },
+                            ]}
+                            actionsSlot={
+                              item.stage === "Awaiting 1st-Lvl" ? (
+                                <div className="flex items-center gap-2 w-full">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleForwardToLead(item)}
+                                    className="flex-1 h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                  >
+                                    Verify → Lead
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleFlagSubmission(item)}
+                                    className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    Flag
+                                  </button>
+                                </div>
+                              ) : undefined
+                            }
+                          />
+                        ))}
                       </div>
 
-                      {item.stage === "Awaiting 1st-Lvl" ? (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleForwardToLead(item)}
-                            className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap"
+                      {/* Desktop rows */}
+                      <div className="hidden sm:block space-y-2">
+                        {juniorSubmissions.map((item) => (
+                          <div
+                            key={item.id}
+                            className={cn(
+                              "flex flex-row items-center justify-between gap-2.5 p-3 rounded-xl border",
+                              item.stage === "Awaiting 1st-Lvl"
+                                ? "bg-[#F8FCF3] border-[#E4F2D3]"
+                                : "bg-[#F7F7F7] border-[#EBECEB]"
+                            )}
                           >
-                            Verify → Lead
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleFlagSubmission(item)}
-                            className="h-8 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#475569] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
-                          >
-                            Flag
-                          </button>
-                        </div>
-                      ) : (
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-[10.5px] font-semibold whitespace-nowrap shrink-0",
-                            item.stage === "Forwarded to Lead"
-                              ? "bg-[#35BFA3] text-white"
-                              : "bg-amber-100 text-amber-800"
-                          )}
-                        >
-                          {item.stage}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="space-y-2.5">
-                    {rankedJuniorsOnly.map((m) => {
-                      const juniorLeave = juniorLeavesViewOnly.find(
-                        (l) => l.name.toLowerCase() === m.name.toLowerCase() && l.status === "Pending"
-                      );
-                      return (
-                        <div
-                          key={m.id}
-                          className="p-3 rounded-xl bg-[#F7F7F7] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={m.avatar}
-                              alt={m.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                {m.name} · {m.role}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] truncate tabular-nums">
-                                {m.model} · Check-in {m.checkIn} – {m.checkOut}
-                                {juniorLeave ? ` · Pending ${juniorLeave.type} (${juniorLeave.period})` : ""}
-                              </p>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={item.avatar}
+                                alt={item.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                    {item.name}
+                                  </p>
+                                  <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0] tabular-nums">
+                                    {item.hours} · {item.week}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#63716E] truncate">
+                                  {item.deliverable}
+                                </p>
+                              </div>
                             </div>
-                          </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span
-                              className={cn(
-                                "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
-                                m.todayStatus === "On-Time"
-                                  ? "bg-[#35BFA3] text-white"
-                                  : m.todayStatus === "Late"
-                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                    : "bg-[#0E4D41] text-white"
-                              )}
-                            >
-                              {m.todayStatus}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/employees/${m.id}`)}
-                              className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#E4F2D3] border border-[#DCE2E0] text-[#0E4D41] text-[10.5px] font-semibold cursor-pointer"
-                            >
-                              View Profile
-                            </button>
+                            {item.stage === "Awaiting 1st-Lvl" ? (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleForwardToLead(item)}
+                                  className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                  Verify → Lead
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleFlagSubmission(item)}
+                                  className="h-8 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                  Flag
+                                </button>
+                              </div>
+                            ) : (
+                              <span
+                                className={cn(
+                                  "inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-[10.5px] font-semibold whitespace-nowrap shrink-0",
+                                  item.stage === "Forwarded to Lead"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : "bg-amber-100 text-amber-800"
+                                )}
+                              >
+                                {item.stage}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        ))}
+                      </div>
+                    </>
+                  )
+                ) : (
+                  rankedJuniorsOnly.length === 0 ? (
+                    <div className="py-10 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 flex flex-col items-center justify-center gap-1.5">
+                      <CheckCircle2 className="h-7 w-7 text-[#63716E]/60" />
+                      <p className="text-[12.5px] font-bold text-[#203430]">
+                        No assigned juniors found
+                      </p>
+                      <p className="text-[11px] text-[#63716E]">
+                        Mentored team members will appear here once assigned to your squad.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Mobile collapsed Cardons */}
+                      <div className="sm:hidden space-y-2">
+                        {rankedJuniorsOnly.map((m) => {
+                          const juniorLeave = juniorLeavesViewOnly.find(
+                            (l) => l.name.toLowerCase() === m.name.toLowerCase() && l.status === "Pending"
+                          );
+                          return (
+                            <MobileCardon
+                              key={`mob-sr-jr-${m.id}`}
+                              defaultExpanded={false}
+                              avatar={
+                                <img
+                                  src={m.avatar}
+                                  alt={m.name}
+                                  className="h-8 w-8 rounded-full object-cover"
+                                />
+                              }
+                              title={m.name}
+                              subtitle={m.role}
+                              badge={
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                    m.todayStatus === "On-Time"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : m.todayStatus === "Late"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : "bg-[#0E4D41] text-white"
+                                  )}
+                                >
+                                  {m.todayStatus}
+                                </span>
+                              }
+                              summarySlot={
+                                <span className="text-[11px] text-[#63716E] tabular-nums">
+                                  {m.model} · In {m.checkIn} – {m.checkOut}
+                                </span>
+                              }
+                              specs={[
+                                { label: "Work Model", value: m.model },
+                                { label: "Check In / Out", value: `${m.checkIn} – ${m.checkOut}` },
+                                ...(juniorLeave
+                                  ? [{ label: "Pending Leave", value: `${juniorLeave.type} (${juniorLeave.period})`, fullWidth: true }]
+                                  : []),
+                              ]}
+                              actionsSlot={
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/employees/${m.id}`)}
+                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  View Profile
+                                </button>
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop rows */}
+                      <div className="hidden sm:block space-y-2.5">
+                        {rankedJuniorsOnly.map((m) => {
+                          const juniorLeave = juniorLeavesViewOnly.find(
+                            (l) => l.name.toLowerCase() === m.name.toLowerCase() && l.status === "Pending"
+                          );
+                          return (
+                            <div
+                              key={m.id}
+                              className="p-3 rounded-xl bg-[#F7F7F7] flex flex-row items-center justify-between gap-2"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={m.avatar}
+                                  alt={m.name}
+                                  className="h-8 w-8 rounded-full object-cover shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                    {m.name} · {m.role}
+                                  </p>
+                                  <p className="text-[11px] text-[#63716E] truncate tabular-nums">
+                                    {m.model} · Check-in {m.checkIn} – {m.checkOut}
+                                    {juniorLeave ? ` · Pending ${juniorLeave.type} (${juniorLeave.period})` : ""}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
+                                    m.todayStatus === "On-Time"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : m.todayStatus === "Late"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : "bg-[#0E4D41] text-white"
+                                  )}
+                                >
+                                  {m.todayStatus}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/employees/${m.id}`)}
+                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer"
+                                >
+                                  View Profile
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )
                 )}
               </div>
             </Card>
@@ -1557,7 +1709,7 @@ export default function SeniorDashboardPage() {
                   onPresetSelect={(p) => setVelocityTimeframe(p)}
                   onChange={({ label: l }) => setVelocityTimeframe(l)}
                   icon={false}
-                  buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] px-3 py-1.5 font-medium"
+                  buttonClassName="text-[12px] px-3 py-1.5 font-medium"
                 />
               </div>
 
@@ -1628,60 +1780,46 @@ export default function SeniorDashboardPage() {
                   <button
                     type="button"
                     onClick={handleOpenAddSeniorTask}
-                    className="inline-flex items-center gap-1 text-[11px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2.5 py-1 rounded-[8px] cursor-pointer border-none transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3 w-3 text-[#0E4D41]" />
                     Add Task
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveMenu(activeMenu === "srTasksMenu" ? null : "srTasksMenu")
-                    }
-                    className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                  >
-                    <MoreHorizontal className="h-5 w-5" />
-                  </button>
-                  {activeMenu === "srTasksMenu" && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[199]"
-                        onClick={() => setActiveMenu(null)}
-                      />
-                      <div className="absolute right-0 top-7 z-[200] w-44 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const remaining = tasks.filter((t) => !t.completed);
-                            setTasks(remaining);
-                            localStorage.setItem(
-                              `db_senior_tasks_${selfId}`,
-                              JSON.stringify(remaining)
-                            );
-                            setActiveMenu(null);
-                            showToast("Cleared completed tasks");
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Clear Completed
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTasks(DEFAULT_SENIOR_TASKS);
-                            localStorage.setItem(
-                              `db_senior_tasks_${selfId}`,
-                              JSON.stringify(DEFAULT_SENIOR_TASKS)
-                            );
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Reset Default Tasks
-                        </button>
-                      </div>
-                    </>
-                  )}
+                  <CardActionMenu
+                    open={activeMenu === "srTasksMenu"}
+                    onOpenChange={(next) => setActiveMenu(next ? "srTasksMenu" : null)}
+                    title="Senior Tasks"
+                    subtitle="Checklist options"
+                    desktopMenuWidthClass="w-44"
+                    triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                    iconClassName="h-5 w-5"
+                    actions={[
+                      {
+                        label: "Clear Completed",
+                        icon: <CheckCircle2 className="h-4 w-4" />,
+                        onClick: () => {
+                          const remaining = tasks.filter((t) => !t.completed);
+                          setTasks(remaining);
+                          localStorage.setItem(
+                            `db_senior_tasks_${selfId}`,
+                            JSON.stringify(remaining)
+                          );
+                          showToast("Cleared completed tasks");
+                        },
+                      },
+                      {
+                        label: "Reset Default Tasks",
+                        icon: <RotateCcw className="h-4 w-4" />,
+                        onClick: () => {
+                          setTasks(DEFAULT_SENIOR_TASKS);
+                          localStorage.setItem(
+                            `db_senior_tasks_${selfId}`,
+                            JSON.stringify(DEFAULT_SENIOR_TASKS)
+                          );
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 

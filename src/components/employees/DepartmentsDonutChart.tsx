@@ -89,21 +89,21 @@ export function DepartmentsDonutChart({
     <div className="bg-white rounded-[16px] h-full min-h-[238px] p-4 flex flex-col justify-between border border-[#EBECEB] shadow-2xs">
       {/* Header Section: height 34px */}
       <div className="flex items-center justify-between h-[34px] w-full shrink-0">
-        <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
+        <h3 className="font-display text-[16px] font-semibold text-[#203430] tracking-[-0.03em] leading-[120%]">
           Departments
         </h3>
 
-        {/* This Month Dropdown button: Light Green #E4F2D3, border-radius 8px, height 34px */}
+        {/* Period Dropdown button: crisp white outlined secondary trigger */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#203430] rounded-[8px] text-[12px] font-medium flex items-center gap-2 transition-colors cursor-pointer select-none"
+            className="h-[34px] px-3 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] rounded-[8px] text-[12px] font-semibold flex items-center gap-2 transition-colors cursor-pointer select-none"
           >
             <span>{selectedPeriod}</span>
             <ChevronDown
               className={cn(
-                "h-3.5 w-3.5 text-[#203430] transition-transform duration-200",
+                "h-3.5 w-3.5 text-[#63716E] transition-transform duration-200",
                 isDropdownOpen && "rotate-180"
               )}
             />
@@ -122,8 +122,8 @@ export function DepartmentsDonutChart({
                   className={cn(
                     "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors cursor-pointer",
                     selectedPeriod === p
-                      ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
-                      : "text-[#203430] hover:bg-[#F7F7F7]"
+                      ? "bg-[#F2F4F3] text-[#0E4D41] font-bold"
+                      : "text-[#203430] hover:bg-[#F7F9F8]"
                   )}
                 >
                   <span>{p}</span>
@@ -280,9 +280,9 @@ export function DepartmentsDonutChart({
                             strokeLinejoin="round"
                           />
                         </svg>
-                        <span className="text-[#63716E] leading-none">{item.count}</span>
+                        <span className="text-[#63716E] leading-none tabular-nums">{item.count}</span>
                         <span className="text-[#A4ACAB] leading-none">—</span>
-                        <span className="font-bold text-[#203430] leading-none">
+                        <span className="font-bold text-[#203430] leading-none tabular-nums">
                           {item.pct}%
                         </span>
                       </div>
@@ -358,9 +358,9 @@ export function DepartmentsDonutChart({
                             strokeLinejoin="round"
                           />
                         </svg>
-                        <span className="text-[#63716E] leading-none">{item.count}</span>
+                        <span className="text-[#63716E] leading-none tabular-nums">{item.count}</span>
                         <span className="text-[#A4ACAB] leading-none">—</span>
-                        <span className="font-bold text-[#203430] leading-none">
+                        <span className="font-bold text-[#203430] leading-none tabular-nums">
                           {item.pct}%
                         </span>
                       </div>

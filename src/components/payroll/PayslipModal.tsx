@@ -73,7 +73,7 @@ function LineList({
                   {l.note && <p className="text-[10px] text-[#63716E] leading-snug">{l.note}</p>}
                 </div>
               </div>
-              <span className={cn("text-[12px] font-bold whitespace-nowrap", sign === "+" ? "text-[#0E4D41]" : "text-[#203430]")}>
+              <span className={cn("text-[12px] font-bold whitespace-nowrap tabular-nums", sign === "+" ? "text-[#0E4D41]" : "text-[#203430]")}>
                 {sign === "−" ? "−" : ""}
                 {format(l.amount)}
               </span>
@@ -83,7 +83,7 @@ function LineList({
       </div>
       <div className="px-4 py-3 border-t border-[#EBECEB] bg-[#FAFAFA] flex items-center justify-between">
         <span className="text-[12px] font-bold text-[#203430]">Total</span>
-        <span className={cn("text-[14px] font-bold", sign === "+" ? "text-[#0E4D41]" : "text-[#203430]")}>
+        <span className={cn("text-[14px] font-bold tabular-nums", sign === "+" ? "text-[#0E4D41]" : "text-[#203430]")}>
           {sign === "−" ? "−" : ""}
           {format(total)}
         </span>
@@ -130,14 +130,14 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
         {/* Toolbar */}
         <div className="print-hidden px-4 sm:px-5 py-3 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-[15px] font-bold text-[#203430] leading-none">Payslip · {view.periodLabel}</h3>
+            <h3 className="font-display text-[15px] font-bold text-[#203430] leading-none">Payslip · {view.periodLabel}</h3>
             <p className="text-[10px] text-[#63716E] mt-1 font-mono truncate">{view.ref}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-9 px-3.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
+              className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
             >
               <Printer className="h-3.5 w-3.5" /> Print / Save PDF
             </button>
@@ -165,7 +165,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             <div className="flex items-center gap-2.5">
               <TeamHubIcon size={28} color="#35BFA3" className="shrink-0" />
               <div>
-                <p className="text-[17px] font-bold text-[#0E4D41] tracking-tight font-['DM_Sans',sans-serif] leading-none">TeamHub</p>
+                <p className="font-display text-[17px] font-bold text-[#0E4D41] tracking-tight leading-none">TeamHub</p>
                 <p className="text-[10px] text-[#63716E] mt-1">Salary statement · confidential</p>
               </div>
             </div>
@@ -185,15 +185,15 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
           </div>
 
           {/* Hero: net pay */}
-          <div className="rounded-[16px] bg-[#E4F2D3] p-4 sm:p-5">
+          <div className="rounded-[16px] bg-white border border-[#EBECEB] p-4 sm:p-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[12px] text-[#0E4D41] font-semibold">Net pay for {view.periodLabel}</p>
-                <p className="text-[40px] font-bold text-[#0E4D41] leading-none tracking-[-0.04em] mt-1">{format(view.net)}</p>
-                <p className="text-[11px] text-[#203430] mt-1.5 italic">{amountInWords(view.net)} only</p>
+                <p className="text-[12px] text-[#63716E] font-semibold">Net pay for {view.periodLabel}</p>
+                <p className="font-display text-[34px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-[-0.04em] mt-1 tabular-nums">{format(view.net)}</p>
+                <p className="text-[11px] text-[#63716E] mt-1.5 italic">{amountInWords(view.net)} only</p>
               </div>
-              <div className="flex items-center gap-2.5 bg-white rounded-xl px-3 py-2.5 shrink-0">
-                <div className="w-9 h-9 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center">
+              <div className="flex items-center gap-2.5 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl px-3 py-2.5 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#EBECEB] text-[#0E4D41] flex items-center justify-center">
                   <Landmark className="h-4 w-4" />
                 </div>
                 <div>
@@ -205,11 +205,11 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             </div>
             {/* Gross → deductions → net split */}
             <div className="mt-4">
-              <div className="flex h-2.5 rounded-full overflow-hidden bg-white">
+              <div className="flex h-2.5 rounded-full overflow-hidden bg-[#F2F4F3]">
                 <div className="bg-[#35BFA3]" style={{ width: `${100 - deductionShare}%` }} />
                 <div className="bg-[#0E4D41]" style={{ width: `${deductionShare}%` }} />
               </div>
-              <div className="flex flex-wrap justify-between gap-2 mt-2 text-[11px]">
+              <div className="flex flex-wrap justify-between gap-2 mt-2 text-[11px] tabular-nums">
                 <span className="text-[#203430]">
                   <span className="inline-block h-2 w-2 rounded-full bg-[#35BFA3] mr-1" />
                   Gross <strong>{format(view.gross)}</strong>
@@ -276,9 +276,9 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             ].map((t) => (
               <div key={t.label} className="rounded-[16px] bg-white border border-[#EBECEB] p-3">
                 <div className="flex items-center gap-1.5 text-[10px] text-[#63716E]">
-                  <t.icon className="h-3.5 w-3.5 text-[#35BFA3]" /> {t.label}
+                  <t.icon className="h-3.5 w-3.5 text-[#0E4D41]" /> {t.label}
                 </div>
-                <p className="text-[16px] font-bold text-[#203430] mt-1">{t.val}</p>
+                <p className="text-[16px] font-bold text-[#203430] mt-1 tabular-nums">{t.val}</p>
                 {t.sub && <p className="text-[10px] text-[#A4ACAB]">{t.sub}</p>}
               </div>
             ))}
@@ -287,7 +287,7 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
           {/* Approval trail */}
           <div className="rounded-[16px] bg-white border border-[#EBECEB] p-4">
             <p className="text-[12px] font-bold text-[#203430] mb-3 flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#35BFA3]" /> Approval trail
+              <ShieldCheck className="h-4 w-4 text-[#0E4D41]" /> Approval trail
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {steps.map((s) => (
@@ -295,10 +295,10 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
                   key={s.label}
                   className={cn(
                     "flex items-center gap-2 p-2.5 rounded-xl border",
-                    s.by ? "border-[#35BFA3] bg-[#F8FCF3]" : "border-[#EBECEB]"
+                    s.by ? "border-[#0E4D41]/40 bg-[#F7F9F8]" : "border-[#EBECEB]"
                   )}
                 >
-                  {s.by ? <CheckCircle2 className="h-4 w-4 text-[#35BFA3] shrink-0" /> : <Circle className="h-4 w-4 text-[#A4ACAB] shrink-0" />}
+                  {s.by ? <CheckCircle2 className="h-4 w-4 text-[#0E4D41] shrink-0" /> : <Circle className="h-4 w-4 text-[#A4ACAB] shrink-0" />}
                   <div className="min-w-0">
                     <p className="text-[12px] font-bold text-[#203430]">
                       {s.label} <span className="font-normal text-[#A4ACAB]">· {s.who}</span>

@@ -57,6 +57,7 @@ import { currentCycleParts } from "../lib/cycle";
 import { getPayableArrears, getPayableClaims } from "../lib/finance";
 import { logAudit } from "../lib/audit";
 import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 function SegmentedProgressBar({
   distribution,
@@ -833,7 +834,7 @@ export default function PayrollPage() {
                 <button
                   type="button"
                   onClick={() => setIsBreakdownScopeOpen(!isBreakdownScopeOpen)}
-                  className="flex items-center gap-2 bg-[#E4F2D3] hover:bg-[#d8ecbe] px-3 py-1.5 rounded-[8px] text-[12px] font-bold text-[#0E4D41] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
                   title="Select breakdown scope"
                 >
                   <span>
@@ -1013,7 +1014,7 @@ export default function PayrollPage() {
                 <button
                   type="button"
                   onClick={() => setIsMonthPickerOpen(!isMonthPickerOpen)}
-                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-[34px] px-3 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-[8px] text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Select Payroll Period"
                 >
                   <Calendar className="h-3.5 w-3.5 text-[#0E4D41]" />
@@ -1122,10 +1123,10 @@ export default function PayrollPage() {
                   type="button"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
                   className={cn(
-                    "flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer",
+                    "flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-semibold border transition-colors cursor-pointer",
                     statusFilter !== "All"
-                      ? "bg-[#0E4D41] text-white"
-                      : "bg-[#E4F2D3] text-[#203430] hover:bg-[#d8ecbe]"
+                      ? "bg-[#F4F6F5] border-[#0E4D41]/35 text-[#0E4D41]"
+                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
                   )}
                 >
                   <Filter className="h-3.5 w-3.5" />
@@ -1139,7 +1140,7 @@ export default function PayrollPage() {
                 </button>
 
                 {isFilterOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-1.5 z-50 animate-in fade-in zoom-in-95 text-left">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-44 max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-1.5 z-50 animate-in fade-in zoom-in-95 text-left">
                     <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider px-2 py-1">
                       Payroll Status
                     </p>
@@ -1185,7 +1186,7 @@ export default function PayrollPage() {
                   <button
                     type="button"
                     onClick={() => setIsSortOpen(!isSortOpen)}
-                    className="flex items-center gap-1.5 bg-[#E4F2D3] hover:bg-[#d8ecbe] h-[34px] px-3 rounded-[8px] text-[12px] font-medium text-[#203430] transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] h-[34px] px-3 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
                   >
                     <span>{sortBy}</span>
                     <ChevronDown
@@ -1244,132 +1245,124 @@ export default function PayrollPage() {
             </div>
           </div>
 
-          {/* Mobile Stacked Card List (< sm) */}
-          <div className="sm:hidden divide-y divide-[#EBECEB]">
+          {/* Mobile Cardon List (< sm) */}
+          <div className="sm:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
             {paginatedPayrolls.length === 0 ? (
-              <div className="px-4 py-12 text-center space-y-2">
-                <div className="h-10 w-10 bg-slate-50 border border-slate-200 rounded-full flex items-center justify-center text-slate-400 mx-auto">
+              <div className="px-4 py-12 text-center space-y-2.5 bg-white rounded-2xl border border-dashed border-[#DCE2E0]">
+                <div className="h-10 w-10 bg-[#F4F6F5] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#63716E] mx-auto">
                   <CircleDollarSign className="h-5 w-5" />
                 </div>
                 <p className="text-[13px] font-bold text-[#203430]">
-                  No payroll records available for this period.
+                  No payroll records found
                 </p>
-                <p className="text-[11px] text-[#63716E]">
-                  There are no payroll registers recorded for {activePeriodLabel}.
+                <p className="text-[11px] text-[#63716E] max-w-xs mx-auto">
+                  There are no payroll registers matching your current filter for {activePeriodLabel}.
                 </p>
+                {(statusFilter !== "All" || searchTerm.trim() !== "") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("All");
+                      setSearchTerm("");
+                      setCurrentPage(1);
+                    }}
+                    className="h-8 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
               </div>
             ) : (
               paginatedPayrolls.map((emp) => (
-                <div
+                <MobileCardon
                   key={`mob-${emp.id}`}
-                  onClick={() => handleRowClick(emp)}
-                  className="p-3.5 space-y-2.5 active:bg-[#F7F7F7] transition-colors cursor-pointer"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={emp.avatar}
-                        alt={emp.name}
-                        className="h-8 w-8 rounded-full object-cover bg-[#35BFA3] shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-[#203430] truncate">
-                          {emp.name}
-                        </p>
-                        <p className="text-[11px] text-[#63716E] truncate">
-                          {emp.role} · {emp.id}
-                        </p>
-                      </div>
-                    </div>
-                    {emp.status === "Paid" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                  defaultExpanded={false}
+                  avatar={
+                    <img
+                      src={emp.avatar}
+                      alt={emp.name}
+                      className="h-9 w-9 rounded-full object-cover border border-[#EBECEB] shrink-0"
+                    />
+                  }
+                  title={emp.name}
+                  subtitle={`${emp.role} · ${emp.id}`}
+                  badge={
+                    emp.status === "Paid" ? (
+                      <span className="inline-flex items-center gap-1 bg-[#E4F2D3] text-[#0E4D41] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
                         <CheckCircle className="h-2.5 w-2.5" />
                         <span>Paid</span>
                       </span>
                     ) : emp.status === "Processed" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                      <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
                         <Check className="h-2.5 w-2.5" />
                         <span>Processed</span>
                       </span>
                     ) : emp.status === "Pending" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                      <span className="inline-flex items-center gap-1 bg-[#FFF8E7] text-[#8C6400] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
                         <Clock className="h-2.5 w-2.5" />
                         <span>Pending</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 bg-[#E5E6E6] text-[#203430] px-2 py-0.5 rounded-[12px] text-[10px] font-medium shrink-0">
+                      <span className="inline-flex items-center gap-1 bg-[#F2F4F3] text-[#63716E] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
                         <FileText className="h-2.5 w-2.5" />
                         <span>{emp.status || "Draft"}</span>
                       </span>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F7F7F7] px-3 py-2 text-[11px]">
-                    <div>
-                      <p className="text-[10px] text-[#63716E]">Base Salary</p>
-                      <p className="font-semibold text-[#203430]">{emp.salary}</p>
+                    )
+                  }
+                  summarySlot={
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
+                      <span className="tabular-nums">Base {emp.salary}</span>
+                      <span className="font-bold text-[#0E4D41] tabular-nums">Net {emp.total}</span>
                     </div>
-                    <div>
-                      <p className="text-[10px] text-[#63716E]">Net Pay</p>
-                      <p className="font-bold text-[#0E4D41]">{emp.total}</p>
+                  }
+                  specs={[
+                    { label: "Pay Date", value: emp.date },
+                    { label: "Base Salary", value: emp.salary },
+                    { label: "Allowances", value: emp.allowance },
+                    { label: "Deductions", value: emp.deduct },
+                    { label: "Overtime", value: emp.overtime },
+                    { label: "Net Pay", value: emp.total },
+                  ]}
+                  actionsSlot={
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="text-[10.5px] text-[#63716E] truncate">
+                        {emp.date}
+                      </span>
+                      {emp.status === "Paid" ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPayslip(emp)}
+                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <FileText className="h-3 w-3 text-[#0E4D41]" />
+                          <span>Payslip</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleRowClick(emp)}
+                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <span>
+                            {emp.status === "Processed"
+                              ? "View Details"
+                              : emp.status === "Draft"
+                              ? canRunPayroll && !periodLocked
+                                ? "Continue"
+                                : "View"
+                              : emp.status === "Pending"
+                              ? canRunPayroll && !periodLocked
+                                ? "Review"
+                                : "View"
+                              : canRunPayroll && !periodLocked
+                              ? "Process"
+                              : "View"}
+                          </span>
+                        </button>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-[#63716E]">Pay Date</p>
-                      <p className="font-medium text-[#203430]">{emp.date}</p>
-                    </div>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between gap-2 pt-0.5"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="text-[10px] text-[#63716E] truncate">
-                      Allowances {emp.allowance} · Deduct {emp.deduct}
-                    </span>
-                    {emp.status === "Paid" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPayslip(emp)}
-                        className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#203430] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <FileText className="h-3 w-3" />
-                        <span>Payslip</span>
-                      </button>
-                    ) : emp.status === "Processed" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRowClick(emp)}
-                        className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <span>View Details</span>
-                      </button>
-                    ) : emp.status === "Draft" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRowClick(emp)}
-                        className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <span>Continue</span>
-                      </button>
-                    ) : emp.status === "Pending" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRowClick(emp)}
-                        className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <span>Review</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleRowClick(emp)}
-                        className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-3 py-1.5 rounded-[8px] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <span>Process</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  }
+                />
               ))
             )}
           </div>
@@ -1591,7 +1584,7 @@ export default function PayrollPage() {
                         )}
                       </td>
 
-                      {/* Action Button: Matches exact lifecycle state */}
+                      {/* Action Button: Consistent secondary white outlined row actions */}
                       <td
                         className="px-4 py-3 whitespace-nowrap text-center"
                         onClick={(e) => e.stopPropagation()}
@@ -1600,16 +1593,16 @@ export default function PayrollPage() {
                           <button
                             type="button"
                             onClick={() => handleDownloadPayslip(emp)}
-                            className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#203430] px-2.5 py-1 rounded-[6px] text-[11px] font-medium transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
                           >
-                            <FileText className="h-3 w-3" />
+                            <FileText className="h-3 w-3 text-[#0E4D41]" />
                             <span>Download</span>
                           </button>
                         ) : emp.status === "Processed" ? (
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] px-2.5 py-1 rounded-[6px] text-[11px] font-medium transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
                           >
                             <span>View Details</span>
                           </button>
@@ -1617,7 +1610,7 @@ export default function PayrollPage() {
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-[#0E4D41] hover:bg-[#165a4e] text-white px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#0E4D41] px-2.5 py-1 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer"
                           >
                             <span>{canRunPayroll && !periodLocked ? "Continue" : "View"}</span>
                           </button>
@@ -1625,7 +1618,7 @@ export default function PayrollPage() {
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-[#F8C947] hover:bg-[#eab932] text-[#203430] px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
                           >
                             <span>{canRunPayroll && !periodLocked ? "Review" : "View"}</span>
                           </button>
@@ -1633,7 +1626,7 @@ export default function PayrollPage() {
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-[#35BFA3] hover:bg-[#28C2A9] text-white px-2.5 py-1 rounded-[6px] text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#0E4D41] px-2.5 py-1 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer"
                           >
                             <span>{canRunPayroll && !periodLocked ? "Process" : "View"}</span>
                           </button>
@@ -1715,7 +1708,7 @@ export default function PayrollPage() {
                       className={cn(
                         "h-7 w-7 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center justify-center",
                         currentPage === pageNum
-                          ? "bg-[#35BFA3] text-white font-bold"
+                          ? "bg-[#0E4D41] text-white font-bold"
                           : "bg-[#F7F7F7] text-[#203430] hover:bg-[#eaeaea]"
                       )}
                     >
@@ -1802,7 +1795,7 @@ export default function PayrollPage() {
               id: "payroll-pending",
               label: statusFilter === "Pending" ? "All Runs" : "Pending Runs",
               icon: <Clock className="h-3.5 w-3.5" />,
-              variant: "sage",
+              variant: "neutral",
               badge: pendingCount,
               onClick: () => {
                 setStatusFilter((prev) => (prev === "Pending" ? "All" : "Pending"));
@@ -1814,7 +1807,7 @@ export default function PayrollPage() {
               id: "download-payslip",
               label: "View Payslip",
               icon: <FileText className="h-3.5 w-3.5" />,
-              variant: "mint",
+              variant: "forest",
               onClick: () => handleDownloadPayslip(firstPaid),
             });
           }
@@ -1823,7 +1816,7 @@ export default function PayrollPage() {
               id: "latest-breakdown",
               label: "Breakdown",
               icon: <CircleDollarSign className="h-3.5 w-3.5" />,
-              variant: "sage",
+              variant: "neutral",
               onClick: () => handleRowClick(payrolls[0]),
             });
           }

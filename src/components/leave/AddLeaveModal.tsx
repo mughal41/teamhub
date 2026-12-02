@@ -492,7 +492,7 @@ export function AddLeaveModal({
         {/* Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 bg-white shrink-0">
           <div className="min-w-0">
-            <h2 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
+            <h2 className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
               {submittedSummary
                 ? "Leave Request Sent"
                 : isSelfMode
@@ -529,7 +529,7 @@ export function AddLeaveModal({
                 <div className="mx-auto h-13 w-13 rounded-2xl bg-[#E4F2D3] border border-[#35BFA3]/30 flex items-center justify-center animate-in zoom-in-75 duration-300">
                   <CheckCircle2 className="h-7 w-7 text-[#0E4D41]" />
                 </div>
-                <h3 className="text-[16px] font-bold text-[#203430] tracking-[-0.01em]">
+                <h3 className="font-display text-[16px] font-bold text-[#203430] tracking-[-0.01em]">
                   Submitted to {submittedSummary.supervisorName}
                 </h3>
                 <p className="text-[12px] text-[#63716E] max-w-sm mx-auto">
@@ -720,9 +720,9 @@ export function AddLeaveModal({
                             setEmpSearchQuery("");
                           }}
                           className={cn(
-                            "w-full text-left p-2 rounded-lg text-[11px] flex items-center justify-between hover:bg-[#E4F2D3]/40 transition-colors cursor-pointer",
+                            "w-full text-left p-2 rounded-lg text-[11px] flex items-center justify-between hover:bg-[#F7F9F8] transition-colors cursor-pointer",
                             selectedEmpId === emp.id &&
-                              "bg-[#E4F2D3] font-bold text-[#0E4D41]"
+                              "bg-[#F2F6F4] font-bold text-[#0E4D41]"
                           )}
                         >
                           <div className="flex items-center gap-2 truncate">
@@ -763,7 +763,7 @@ export function AddLeaveModal({
                     className={cn(
                       "w-full text-left px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer outline-none",
                       isCategoryDropdownOpen
-                        ? "bg-white border-[#35BFA3] ring-2 ring-[#35BFA3]/15"
+                        ? "bg-white border-[#0E4D41] ring-2 ring-[#0E4D41]/10"
                         : "bg-[#F7F7F7] hover:bg-slate-100 border-[#EBECEB]"
                     )}
                   >
@@ -804,7 +804,7 @@ export function AddLeaveModal({
                               className={cn(
                                 "w-full text-left px-2.5 py-1.5 sm:py-2 rounded-lg text-[11.5px] sm:text-[12px] flex items-center justify-between gap-2 cursor-pointer border-none transition-colors",
                                 isSelected
-                                  ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                                  ? "bg-[#F2F6F4] text-[#0E4D41] font-bold"
                                   : "bg-transparent text-[#203430] hover:bg-[#F7F7F7] font-medium"
                               )}
                             >
@@ -836,15 +836,15 @@ export function AddLeaveModal({
                   <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block">
                     Working Day Scope <span className="text-amber-700">*</span>
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F2F4F3]">
                     <button
                       type="button"
                       onClick={() => setDurationMode("Full Day")}
                       className={cn(
-                        "py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[12px] font-bold border transition-colors cursor-pointer text-center",
+                        "py-1.5 px-2.5 sm:px-3 rounded-lg text-[11.5px] sm:text-[12px] transition-all cursor-pointer text-center border-none",
                         durationMode === "Full Day"
-                          ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
-                          : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
+                          ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                          : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                       )}
                     >
                       Full Day
@@ -853,10 +853,10 @@ export function AddLeaveModal({
                       type="button"
                       onClick={() => setDurationMode("Half Day")}
                       className={cn(
-                        "py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[12px] font-bold border transition-colors cursor-pointer text-center",
+                        "py-1.5 px-2.5 sm:px-3 rounded-lg text-[11.5px] sm:text-[12px] transition-all cursor-pointer text-center border-none",
                         durationMode === "Half Day"
-                          ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3]"
-                          : "bg-[#F7F7F7] text-[#63716E] border-[#EBECEB] hover:bg-slate-100"
+                          ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                          : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                       )}
                     >
                       Half Day
@@ -1038,7 +1038,7 @@ export function AddLeaveModal({
                       {availableBalance} Days
                     </span>
                   </div>
-                  <div className="py-1 px-1 sm:px-1.5 bg-[#E4F2D3] rounded-lg">
+                  <div className="py-1 px-1 sm:px-1.5 bg-[#F2F6F4] rounded-lg">
                     <span className="text-[9.5px] sm:text-[10px] text-[#0E4D41] block">Requested</span>
                     <span className="text-[12px] sm:text-[13px] font-bold text-[#0E4D41] tabular-nums">
                       {calculatedDays} Days
@@ -1104,7 +1104,7 @@ export function AddLeaveModal({
                     "w-full min-h-[60px] sm:min-h-[84px] text-[12px] text-[#203430] rounded-xl border p-2.5 sm:p-3 focus:outline-none resize-none transition-all leading-relaxed",
                     fieldErrors.reason
                       ? "border-amber-400 bg-amber-50/30 focus:border-amber-500 focus:ring-2 focus:ring-amber-200/50"
-                      : "bg-[#F7F7F7] border-[#EBECEB] focus:bg-white focus:border-[#35BFA3] focus:ring-2 focus:ring-[#35BFA3]/15"
+                      : "bg-[#F7F7F7] border-[#EBECEB] focus:bg-white focus:border-[#0E4D41] focus:ring-2 focus:ring-[#0E4D41]/10"
                   )}
                 />
                 {fieldErrors.reason && (
@@ -1117,16 +1117,16 @@ export function AddLeaveModal({
 
               {/* 6. Compact Supporting Document Attachment (Optional) */}
               <div className="flex items-center gap-2">
-                <label className="flex-1 border border-dashed border-[#EBECEB] hover:border-[#35BFA3] bg-[#F7F7F7] rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between cursor-pointer transition-colors min-w-0">
+                <label className="flex-1 border border-dashed border-[#DCE2E0] hover:border-[#0E4D41]/50 bg-[#F7F7F7] rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between cursor-pointer transition-colors min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Upload className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                    <Upload className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                     <span className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate">
                       {attachmentName
                         ? attachmentName
                         : "Attach document (optional: PDF, PNG)..."}
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded shrink-0 ml-2">
+                  <span className="text-[10px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] px-2 py-0.5 rounded shrink-0 ml-2">
                     Browse
                   </span>
                   <input
@@ -1178,14 +1178,14 @@ export function AddLeaveModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-9 px-3 sm:px-4 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors"
+                  className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-9 px-3 sm:px-4 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1.5 border-none whitespace-nowrap"
+                  className="h-9 px-3 sm:px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1.5 border-none whitespace-nowrap"
                 >
                   <CheckCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   <span>

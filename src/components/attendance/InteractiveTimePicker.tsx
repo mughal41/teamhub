@@ -233,8 +233,8 @@ export function InteractiveTimePicker({
         className={cn(
           "relative flex items-center h-9 rounded-xl border bg-white transition-all",
           isOpen
-            ? "border-[#35BFA3] ring-1 ring-[#35BFA3]/20 shadow-xs"
-            : "border-[#E5E6E6] hover:border-slate-300",
+            ? "border-[#0E4D41] ring-1 ring-[#0E4D41]/15 shadow-xs"
+            : "border-[#DCE2E0] hover:border-[#0E4D41]/40",
           disabled && "opacity-60 pointer-events-none bg-slate-50"
         )}
       >
@@ -260,7 +260,7 @@ export function InteractiveTimePicker({
           }}
           aria-label={`Pick time for ${label}`}
           aria-expanded={isOpen}
-          className="absolute right-2 p-1 text-slate-400 hover:text-[#35BFA3] cursor-pointer transition-colors"
+          className="absolute right-2 p-1 text-slate-400 hover:text-[#0E4D41] cursor-pointer transition-colors"
         >
           <Clock className="h-4 w-4" />
         </button>
@@ -284,12 +284,12 @@ export function InteractiveTimePicker({
             {/* Popover Header */}
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Clock className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                <Clock className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                 <span className="font-bold text-xs text-[#203430] truncate">
                   {label}
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-[#F8FCF3] text-[#0E4D41] font-bold text-[11px] border border-[#35BFA3]/30 tracking-wide">
+              <span className="px-2 py-0.5 rounded-md bg-[#F2F6F4] text-[#0E4D41] font-bold text-[11px] border border-[#0E4D41]/25 tracking-wide tabular-nums">
                 {String(selectedHour).padStart(2, "0")}:{selectedMinute} {selectedPeriod}
               </span>
             </div>
@@ -312,8 +312,8 @@ export function InteractiveTimePicker({
                         className={cn(
                           "w-full h-6 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-colors cursor-pointer",
                           isSelected
-                            ? "bg-[#35BFA3] text-white font-bold shadow-2xs"
-                            : "hover:bg-[#F8FCF3] text-[#203430]"
+                            ? "bg-[#0E4D41] text-white font-bold shadow-2xs"
+                            : "hover:bg-[#F7F9F8] text-[#203430]"
                         )}
                       >
                         {String(h).padStart(2, "0")}
@@ -339,8 +339,8 @@ export function InteractiveTimePicker({
                         className={cn(
                           "w-full h-6 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-colors cursor-pointer",
                           isSelected
-                            ? "bg-[#35BFA3] text-white font-bold shadow-2xs"
-                            : "hover:bg-[#F8FCF3] text-[#203430]"
+                            ? "bg-[#0E4D41] text-white font-bold shadow-2xs"
+                            : "hover:bg-[#F7F9F8] text-[#203430]"
                         )}
                       >
                         {m}
@@ -366,7 +366,7 @@ export function InteractiveTimePicker({
                         className={cn(
                           "w-full h-9 rounded-lg text-xs font-bold flex items-center justify-center transition-colors cursor-pointer",
                           isSelected
-                            ? "bg-[#35BFA3] text-white shadow-2xs"
+                            ? "bg-[#0E4D41] text-white shadow-2xs"
                             : "hover:bg-slate-100 text-[#63716E] border border-slate-100"
                         )}
                       >
@@ -394,8 +394,8 @@ export function InteractiveTimePicker({
                       className={cn(
                         "px-1.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer",
                         isActive
-                          ? "bg-[#35BFA3] text-white font-bold"
-                          : "bg-slate-100 hover:bg-[#F8FCF3] text-[#203430] hover:text-[#0E4D41]"
+                          ? "bg-[#0E4D41] text-white font-bold"
+                          : "bg-slate-100 hover:bg-[#F7F9F8] text-[#203430] hover:text-[#0E4D41]"
                       )}
                     >
                       {preset}
@@ -417,7 +417,7 @@ export function InteractiveTimePicker({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="px-2.5 py-1 rounded-lg bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
               >
                 <Check className="h-3 w-3" />
                 Done

@@ -434,20 +434,18 @@ export default function AddEmployeePage() {
                  className={cn(
                    "flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-colors",
                    step === s.id
-                     ? "bg-[#E4F2D3]/60 border-[#35BFA3] text-[#0E4D41]"
+                     ? "bg-[#F7F9F8] border-[#0E4D41] text-[#0E4D41]"
                      : step > s.id
-                       ? "bg-[#35BFA3]/10 border-[#35BFA3]/40 text-[#0E4D41]"
+                       ? "bg-[#E4F2D3]/45 border-[#0E4D41]/25 text-[#0E4D41]"
                        : "bg-[#F7F7F7] border-[#EBECEB] text-[#63716E]"
                  )}
                >
                  <span
                    className={cn(
-                     "h-4 w-4 rounded-full flex items-center justify-center text-[9px] font-extrabold shrink-0",
-                     step > s.id
-                       ? "bg-[#35BFA3] text-white"
-                       : step === s.id
-                         ? "bg-[#0E4D41] text-white"
-                         : "bg-[#E5E6E6] text-[#63716E]"
+                     "h-4 w-4 rounded-full flex items-center justify-center text-[9px] font-bold tabular-nums shrink-0",
+                     step >= s.id
+                       ? "bg-[#0E4D41] text-white"
+                       : "bg-[#E5E6E6] text-[#63716E]"
                    )}
                  >
                    {step > s.id ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : s.id}
@@ -465,7 +463,7 @@ export default function AddEmployeePage() {
                   {idx < steps.length - 1 && (
                     <div className={cn(
                       "absolute left-[9px] top-6 w-[1px] h-[calc(100%)]",
-                      step > s.id ? "bg-brand" : "bg-[#E5E6E6]"
+                      step > s.id ? "bg-[#0E4D41]" : "bg-[#E5E6E6]"
                     )} />
                   )}
 
@@ -473,13 +471,13 @@ export default function AddEmployeePage() {
                   <div className="flex flex-col items-center">
                     <div className={cn(
                       "flex h-[18px] w-[18px] items-center justify-center rounded-full border transition-all z-10",
-                      step === s.id ? "border-brand bg-white" : 
-                      step > s.id ? "border-brand bg-brand" : "border-[#E5E6E6] bg-white"
+                      step === s.id ? "border-[#0E4D41] bg-white" : 
+                      step > s.id ? "border-[#0E4D41] bg-[#0E4D41]" : "border-[#E5E6E6] bg-white"
                     )}>
                       {step > s.id ? (
                         <Check className="h-3 w-3 text-white" strokeWidth={3} />
                       ) : step === s.id ? (
-                        <div className="h-2 w-2 rounded-full bg-brand" />
+                        <div className="h-2 w-2 rounded-full bg-[#0E4D41]" />
                       ) : null}
                     </div>
                   </div>
@@ -502,8 +500,8 @@ export default function AddEmployeePage() {
         <div className="flex-1 p-4 sm:p-8 lg:p-16">
           <form onSubmit={handleSubmit} className="max-w-[683px]">
             <div className="mb-5 sm:mb-8">
-              <span className="text-[11px] font-medium text-[#63716E]">Step {step}/3</span>
-              <h1 className="text-[16px] font-bold text-[#203430] mt-2 sm:mt-4">{steps[step-1].label}</h1>
+              <span className="text-[11px] font-medium text-[#63716E] tabular-nums">Step {step}/3</span>
+              <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[#203430] mt-2 sm:mt-4">{steps[step-1].label}</h1>
               <p className="text-[12px] text-[#63716E] mt-1 font-medium">Enter the employee's personal details and primary contact information to initiate their HR record</p>
             </div>
 
@@ -1374,14 +1372,14 @@ export default function AddEmployeePage() {
                     <button 
                       type="button" 
                       onClick={handlePrev}
-                      className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-[#E4F2D3] text-[#203430] text-[12px] font-bold rounded-[8px] hover:opacity-80 shadow-sm cursor-pointer"
+                      className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[12px] font-semibold rounded-[8px] shadow-xs cursor-pointer"
                     >
                       Previous
                     </button>
                   )}
                   <button 
                     type="submit"
-                    className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-brand text-white text-[12px] font-bold rounded-[8px] hover:opacity-90 shadow-sm cursor-pointer"
+                    className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-semibold rounded-[8px] shadow-xs cursor-pointer"
                   >
                     {step === 3 ? "Submit" : "Next"}
                   </button>

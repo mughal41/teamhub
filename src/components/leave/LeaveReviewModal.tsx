@@ -228,7 +228,7 @@ export function LeaveReviewModal({
         {/* Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 bg-white shrink-0">
           <div className="min-w-0">
-            <h2 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
+            <h2 className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
               Leave Request
             </h2>
             <p className="text-[10.5px] sm:text-[11px] text-[#63716E] truncate mt-0.5">
@@ -384,7 +384,7 @@ export function LeaveReviewModal({
                     a.download = record.attachmentName || "medical_clearance_record.txt";
                     a.click();
                   }}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                  className="flex items-center gap-1 px-3 py-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
                 >
                   <Download className="h-3 w-3" />
                   View Attachment
@@ -533,7 +533,7 @@ export function LeaveReviewModal({
                       <button
                         type="button"
                         onClick={() => setShowConfirmAction(null)}
-                        className="px-2.5 py-1 text-[11px] font-bold text-[#63716E] hover:bg-slate-200 rounded-md cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] rounded-md cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -542,7 +542,7 @@ export function LeaveReviewModal({
                           type="button"
                           onClick={handleApprove}
                           disabled={isSubmitting}
-                          className="px-3 py-1 bg-[#35BFA3] hover:bg-[#2ea88f] text-white rounded-md text-[11px] font-bold cursor-pointer transition-colors"
+                          className="px-3 py-1 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-md text-[11px] font-bold cursor-pointer transition-colors"
                         >
                           {isSubmitting ? "Processing..." : "Confirm Approve"}
                         </button>
@@ -592,7 +592,7 @@ export function LeaveReviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3 sm:px-4 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
             Close
           </button>
@@ -608,14 +608,14 @@ export function LeaveReviewModal({
                   }
                   setShowConfirmAction("reject");
                 }}
-                className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white text-[#475569] hover:bg-[#F7F7F7] hover:text-[#203430] font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
+                className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={() => setShowConfirmAction("approve")}
-                className="h-9 px-3 sm:px-4 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                className="h-9 px-3 sm:px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span>Approve</span>
@@ -627,7 +627,7 @@ export function LeaveReviewModal({
             <button
               type="button"
               onClick={handleWithdraw}
-              className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+              className="h-9 px-3 sm:px-4 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <X className="h-3.5 w-3.5" />
               <span>Withdraw</span>

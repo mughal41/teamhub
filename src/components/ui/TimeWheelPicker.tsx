@@ -449,10 +449,10 @@ export function TimeWheelPicker({
         className={cn(
           "w-full px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-left flex items-center justify-between gap-1.5 sm:gap-2 transition-all cursor-pointer outline-none",
           isOpen
-            ? "border-[#35BFA3] bg-white ring-2 ring-[#35BFA3]/20"
+            ? "border-[#0E4D41] bg-white ring-2 ring-[#0E4D41]/15"
             : isModified
-            ? "border-[#35BFA3] bg-[#E4F2D3]/40 hover:bg-[#E4F2D3]/55"
-            : "border-[#EBECEB] bg-[#F7F7F7] hover:bg-slate-100 hover:border-[#35BFA3]/60",
+            ? "border-[#0E4D41]/50 bg-[#F7F9F8] hover:bg-[#F2F6F4]"
+            : "border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] hover:border-[#0E4D41]/40",
           className
         )}
       >
@@ -461,8 +461,8 @@ export function TimeWheelPicker({
             className={cn(
               "h-5 w-5 sm:h-6 sm:w-6 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors",
               isModified
-                ? "bg-[#35BFA3] text-white"
-                : "bg-white text-[#0E4D41] border border-[#EBECEB]"
+                ? "bg-[#0E4D41] text-white"
+                : "bg-[#F7F9F8] text-[#0E4D41] border border-[#EBECEB]"
             )}
           >
             <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
@@ -506,7 +506,7 @@ export function TimeWheelPicker({
                         onBlur={applyTypedTime}
                         placeholder="09:00 AM"
                         autoFocus
-                        className="w-24 px-2 py-0.5 text-[13px] font-bold text-[#0E4D41] bg-[#F7F7F7] rounded-lg border border-[#35BFA3] outline-none tabular-nums"
+                        className="w-24 px-2 py-0.5 text-[13px] font-bold text-[#0E4D41] bg-[#F7F7F7] rounded-lg border border-[#0E4D41] outline-none tabular-nums"
                       />
                     </form>
                   ) : (
@@ -544,7 +544,7 @@ export function TimeWheelPicker({
                     <button
                       type="button"
                       onClick={handleResetToRecorded}
-                      className="p-1 rounded-lg text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#E4F2D3] border-none cursor-pointer transition-colors"
+                      className="p-1 rounded-lg text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#F2F6F4] border-none cursor-pointer transition-colors"
                       title={`Reset to recorded (${recordedTime})`}
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -561,7 +561,7 @@ export function TimeWheelPicker({
                 {/* Center Highlight Lens */}
                 <div
                   style={{ top: SPACER_HEIGHT, height: ITEM_HEIGHT }}
-                  className="pointer-events-none absolute left-1.5 right-1.5 rounded-lg bg-[#E4F2D3] border border-[#35BFA3]/45 z-0"
+                  className="pointer-events-none absolute left-1.5 right-1.5 rounded-lg bg-[#F2F6F4] border border-[#0E4D41]/25 z-0"
                 />
 
                 <div className="relative z-10 flex items-center h-full px-1">
@@ -611,7 +611,7 @@ export function TimeWheelPicker({
                         "px-1.5 py-1 rounded-md text-[10px] font-semibold border-none cursor-pointer transition-colors tabular-nums",
                         draftMinute === qMin
                           ? "bg-[#0E4D41] text-white"
-                          : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#E4F2D3] hover:text-[#0E4D41]"
+                          : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#F2F6F4] hover:text-[#0E4D41]"
                       )}
                     >
                       :{String(qMin).padStart(2, "0")}
@@ -621,7 +621,7 @@ export function TimeWheelPicker({
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors"
                 >
                   <Check className="h-3 w-3" />
                   Done

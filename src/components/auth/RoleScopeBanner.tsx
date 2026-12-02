@@ -47,7 +47,7 @@ export function RoleScopeBanner({
         className
       )}
     >
-      <Icon className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+      <Icon className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
       <span className="font-bold text-[#0E4D41]">{user.roleLabel}</span>
       <span className="text-slate-300">·</span>
       <span className="font-semibold text-slate-600">{scopeLabel(scope)}</span>

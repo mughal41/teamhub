@@ -91,7 +91,7 @@ export function AssignStructureModal({
         {/* Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="min-w-0">
-            <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
+            <h3 className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
               Assign Pay Structure
             </h3>
             <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-1 truncate">
@@ -121,11 +121,11 @@ export function AssignStructureModal({
                 className={cn(
                   "p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer",
                   scopeType === "department"
-                    ? "bg-[#E4F2D3]/60 border-[#35BFA3] text-[#0E4D41] font-bold"
-                    : "bg-[#F7F7F7] border-[#EBECEB] text-[#203430] hover:bg-[#F0F1F0]"
+                    ? "bg-white border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
+                    : "bg-[#F7F9F8] border-[#EBECEB] text-[#203430] hover:bg-white"
                 )}
               >
-                <Building className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                <Building className="h-4 w-4 text-[#0E4D41] shrink-0" />
                 <div>
                   <p className="text-xs font-semibold leading-tight">By Department</p>
                   <p className="text-[10px] text-[#63716E] leading-tight">Assign all staff in division</p>
@@ -138,11 +138,11 @@ export function AssignStructureModal({
                 className={cn(
                   "p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer",
                   scopeType === "employees"
-                    ? "bg-[#E4F2D3]/60 border-[#35BFA3] text-[#0E4D41] font-bold"
-                    : "bg-[#F7F7F7] border-[#EBECEB] text-[#203430] hover:bg-[#F0F1F0]"
+                    ? "bg-white border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
+                    : "bg-[#F7F9F8] border-[#EBECEB] text-[#203430] hover:bg-white"
                 )}
               >
-                <Users className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                <Users className="h-4 w-4 text-[#0E4D41] shrink-0" />
                 <div>
                   <p className="text-xs font-semibold leading-tight">Selected Employees</p>
                   <p className="text-[10px] text-[#63716E] leading-tight">Selective person assignment</p>
@@ -160,7 +160,7 @@ export function AssignStructureModal({
               <select
                 value={selectedDept}
                 onChange={(e) => handleDeptSelect(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#35BFA3]"
+                className="w-full h-9 px-3 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#0E4D41]"
               >
                 <option value="All">All Departments ({employees.length} Staff)</option>
                 {availableDepts.map((d) => (
@@ -178,7 +178,7 @@ export function AssignStructureModal({
               Effective Date
             </label>
             <div className="flex items-center gap-2 bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-[#EBECEB]">
-              <Calendar className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+              <Calendar className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
               <input
                 type="text"
                 value={effectiveDate}
@@ -209,7 +209,7 @@ export function AssignStructureModal({
               placeholder="Search staff by name, ID or department..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-8 px-3 text-xs bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:border-[#35BFA3] outline-none"
+              className="w-full h-8 px-3 text-xs bg-[#F7F7F7] rounded-lg border border-[#EBECEB] focus:border-[#0E4D41] outline-none"
             />
 
             <div className="max-h-48 overflow-y-auto space-y-1.5 border border-[#EBECEB] rounded-xl p-2 bg-white">
@@ -221,7 +221,7 @@ export function AssignStructureModal({
                     onClick={() => handleToggleEmployee(emp.id)}
                     className={cn(
                       "flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors text-xs",
-                      isSelected ? "bg-[#E4F2D3]/50 text-[#0E4D41]" : "hover:bg-[#F7F7F7] text-[#203430]"
+                      isSelected ? "bg-[#F7F9F8] text-[#0E4D41]" : "hover:bg-[#F7F7F7] text-[#203430]"
                     )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -241,7 +241,7 @@ export function AssignStructureModal({
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => {}}
-                      className="accent-[#35BFA3] h-3.5 w-3.5 cursor-pointer"
+                      className="accent-[#0E4D41] h-3.5 w-3.5 cursor-pointer"
                     />
                   </div>
                 );
@@ -251,7 +251,7 @@ export function AssignStructureModal({
 
           {/* Safety Notice */}
           <div className="bg-[#F7F7F7] rounded-xl p-3 border border-[#EBECEB] flex items-start gap-2.5 text-xs text-[#63716E]">
-            <CheckCircle className="h-4 w-4 text-[#35BFA3] shrink-0 mt-0.5" />
+            <CheckCircle className="h-4 w-4 text-[#0E4D41] shrink-0 mt-0.5" />
             <p className="text-[11px] leading-relaxed">
               Applying this structure will establish recurring allowance eligibility for assigned staff while preserving individual contractual base salary rates.
             </p>
@@ -263,14 +263,14 @@ export function AssignStructureModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-xl border border-[#EBECEB] sm:border-transparent bg-white sm:bg-transparent text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl border border-[#DCE2E0] bg-white text-xs font-semibold text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+            className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] transition-colors shadow-2xs cursor-pointer whitespace-nowrap tabular-nums"
           >
             Apply Structure ({selectedEmpIds.length})
           </button>

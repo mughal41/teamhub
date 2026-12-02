@@ -19,7 +19,8 @@ import {
   Plus,
   CalendarPlus,
   Clock,
-  CheckSquare
+  CheckSquare,
+  SlidersHorizontal
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { Link, useNavigate } from "react-router-dom";
@@ -191,7 +192,7 @@ export function Header({
   return (
     <header className="fixed top-0 inset-x-0 z-30 lg:sticky lg:top-0 lg:inset-x-auto flex h-14 sm:h-20 items-center justify-between border-b border-slate-100 bg-white/95 px-3 sm:px-8 backdrop-blur-md gap-2">
       <div className="space-y-0 sm:space-y-1 min-w-0">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           {onOpenMobileMenu && (
             <button
               type="button"
@@ -203,9 +204,9 @@ export function Header({
             </button>
           )}
           <Link to="/" className="lg:hidden flex items-center shrink-0 hover:opacity-85 transition-opacity" aria-label="TeamHub Home">
-            <TeamHubIcon size={21} color="#35BFA3" />
+            <TeamHubIcon size={20} color="#35BFA3" />
           </Link>
-          <h1 className="text-[15px] sm:text-xl font-bold text-slate-900 truncate">{title}</h1>
+          <h1 className="text-[14.5px] sm:text-xl font-bold text-slate-900 truncate">{title}</h1>
         </div>
         <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-400 truncate">
           {breadcrumbs.map((crumb, i) => (
@@ -248,8 +249,8 @@ export function Header({
               aria-label="Quick actions"
               title="Quick actions: Apply Leave, Fix My Punch, Add Task"
               className={cn(
-                "flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] transition-colors relative z-50 cursor-pointer border-none font-bold text-xs whitespace-nowrap",
-                isOpenQuickActions && "ring-2 ring-[#35BFA3]/40"
+                "flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#203430] transition-colors relative z-50 cursor-pointer font-semibold text-xs whitespace-nowrap",
+                isOpenQuickActions && "border-[#0E4D41] bg-[#F7F9F8] text-[#0E4D41]"
               )}
             >
               <Plus className="h-4 w-4 shrink-0" />
@@ -390,7 +391,7 @@ export function Header({
             )}
           </div>
 
-          {/* Settings Trigger & Dropdown */}
+          {/* Settings Trigger & Dropdown (hidden on <640px to keep header title readable; accessible via Profile menu) */}
           <div className="relative">
             <button
               id="settings-trigger"
@@ -401,11 +402,11 @@ export function Header({
                 setIsOpenNotifications(false);
               }}
               className={cn(
-                "flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl bg-white border border-slate-200 text-[#63716E] hover:bg-slate-50 hover:text-slate-800 transition-colors relative z-50 cursor-pointer",
+                "hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#63716E] hover:bg-slate-50 hover:text-slate-800 transition-colors relative z-50 cursor-pointer",
                 isOpenSettings && "bg-[#28C2A9]/10 text-[#0e4d41]"
               )}
             >
-              <Settings className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+              <Settings className="h-5 w-5" />
             </button>
 
             {isOpenSettings && (
@@ -615,7 +616,7 @@ export function Header({
                         className={cn(
                           "px-3 pb-2 text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5",
                           flyoutCategory === tab 
-                            ? "text-[#006b5f] border-[#006b5f] font-extrabold" 
+                            ? "text-[#0E4D41] border-[#0E4D41] font-bold" 
                             : "text-slate-400 hover:text-slate-600 font-semibold"
                         )}
                       >
@@ -680,7 +681,7 @@ export function Header({
                                 <p className="text-[11px] text-[#63716E] truncate mt-0.5">
                                   {reqItem.subtitle}
                                 </p>
-                                <span className="text-[10px] text-[#0E4D41] uppercase tracking-wide font-extrabold inline-block mt-1">
+                                <span className="text-[10px] text-[#0E4D41] uppercase tracking-wide font-bold inline-block mt-1">
                                   {reqItem.time} • Pending Action
                                 </span>
                               </div>
@@ -730,7 +731,7 @@ export function Header({
                                 )}>
                                   {item.title}
                                 </p>
-                                <span className="text-[10px] text-slate-400 uppercase tracking-wide font-extrabold inline-block mt-1">
+                                <span className="text-[10px] text-slate-400 uppercase tracking-wide font-bold inline-block mt-1">
                                   {item.time} • {item.category}
                                 </span>
                               </div>
@@ -856,6 +857,21 @@ export function Header({
                     <span>Personal Documents</span>
                   </button>
 
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setIsOpenProfile(false);
+                      setIsOpenSettings(true);
+                    }}
+                    className="sm:hidden flex items-center justify-between w-full px-4.5 py-2.5 rounded-xl hover:bg-slate-50 text-left transition-colors font-medium text-sm text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <SlidersHorizontal className="h-4.5 w-4.5 text-slate-400" />
+                      <span>Workspace Settings</span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </button>
+
                   <div className="h-px bg-slate-100 my-1" />
 
                   {/* Demo only: switch role without re-login (off unless VITE_DEMO_MODE=true) */}
@@ -886,7 +902,7 @@ export function Header({
                             className={cn(
                               "w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors",
                               user?.roleId === demo.roleId
-                                ? "bg-[#35BFA3] text-white"
+                                ? "bg-[#0E4D41] text-white"
                                 : "text-slate-600 hover:bg-white"
                             )}
                           >

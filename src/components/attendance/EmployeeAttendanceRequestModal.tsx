@@ -635,7 +635,7 @@ export function EmployeeAttendanceRequestModal({
           <div className="min-w-0">
             <h2
               id="emp-attendance-request-title"
-              className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] truncate"
+              className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.02em] truncate"
             >
               {submittedSummary
                 ? submittedSummary.isNewDateRequest
@@ -674,7 +674,7 @@ export function EmployeeAttendanceRequestModal({
                 <div className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-[#E4F2D3] border border-[#35BFA3]/30 flex items-center justify-center animate-in zoom-in-75 duration-300">
                   <CheckCircle2 className="h-6 w-6 text-[#0E4D41]" />
                 </div>
-                <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430] tracking-[-0.01em]">
+                <h3 className="font-display text-[15px] sm:text-[16px] font-bold text-[#203430] tracking-[-0.01em]">
                   Submitted to {submittedSummary.supervisorName}
                 </h3>
                 <p className="text-[11.5px] sm:text-[12px] text-[#63716E] max-w-sm mx-auto">
@@ -846,12 +846,12 @@ export function EmployeeAttendanceRequestModal({
                       className={cn(
                         "w-full px-2.5 py-1.5 rounded-xl border bg-[#F7F7F7] hover:bg-slate-100 flex items-center justify-between gap-2 text-[12px] font-semibold text-[#203430] cursor-pointer transition-all",
                         isDatePopoverOpen
-                          ? "border-[#35BFA3] bg-white ring-2 ring-[#35BFA3]/15"
+                          ? "border-[#0E4D41] bg-white ring-2 ring-[#0E4D41]/10"
                           : "border-[#EBECEB]"
                       )}
                     >
                       <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
-                        <CalendarIcon className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                        <CalendarIcon className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                         <span className="tabular-nums truncate">{selectedDate}</span>
                       </span>
                       <ChevronDown
@@ -875,7 +875,7 @@ export function EmployeeAttendanceRequestModal({
                       <label className="text-[10px] sm:text-[11px] font-bold text-[#63716E] uppercase tracking-wider block mb-1">
                         Work Model
                       </label>
-                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[#F7F7F7] border border-[#EBECEB]">
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F2F4F3]">
                         {WORK_MODELS.map((m) => {
                           const active = selectedModel === m;
                           return (
@@ -884,10 +884,10 @@ export function EmployeeAttendanceRequestModal({
                               type="button"
                               onClick={() => setSelectedModel(m)}
                               className={cn(
-                                "py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border-none whitespace-nowrap",
+                                "py-1 rounded-lg text-[11px] transition-all cursor-pointer border-none whitespace-nowrap",
                                 active
-                                  ? "bg-[#E4F2D3] text-[#0E4D41] font-bold shadow-2xs"
-                                  : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                                  : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                               )}
                             >
                               {m}
@@ -1195,7 +1195,7 @@ export function EmployeeAttendanceRequestModal({
                     fieldErrors.category
                       ? "bg-amber-50/35 border-amber-300"
                       : isCategoryOpen
-                      ? "bg-white border-[#35BFA3] ring-2 ring-[#35BFA3]/15"
+                      ? "bg-white border-[#0E4D41] ring-2 ring-[#0E4D41]/10"
                       : "bg-[#F7F7F7] hover:bg-slate-100 border-[#EBECEB]"
                   )}
                 >
@@ -1255,7 +1255,7 @@ export function EmployeeAttendanceRequestModal({
                               className={cn(
                                 "w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] flex items-center justify-between gap-2 cursor-pointer border-none transition-colors",
                                 isSelected
-                                  ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                                  ? "bg-[#F2F6F4] text-[#0E4D41] font-bold"
                                   : "bg-transparent text-[#203430] hover:bg-[#F7F7F7] font-medium"
                               )}
                             >
@@ -1310,7 +1310,7 @@ export function EmployeeAttendanceRequestModal({
                     "w-full min-h-[60px] sm:min-h-[84px] text-[12px] sm:text-[12.5px] text-[#203430] rounded-xl border p-2.5 sm:p-3 focus:outline-none resize-none transition-all leading-relaxed",
                     fieldErrors.reason
                       ? "border-amber-300 bg-amber-50/30 focus:border-amber-400 focus:ring-2 focus:ring-amber-200/50"
-                      : "bg-[#F7F7F7] border-[#EBECEB] focus:bg-white focus:border-[#35BFA3] focus:ring-2 focus:ring-[#35BFA3]/15"
+                      : "bg-[#F7F7F7] border-[#EBECEB] focus:bg-white focus:border-[#0E4D41] focus:ring-2 focus:ring-[#0E4D41]/10"
                   )}
                 />
                 {fieldErrors.reason && (
@@ -1343,13 +1343,13 @@ export function EmployeeAttendanceRequestModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-9 px-3.5 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors"
+                  className="h-9 px-3.5 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] font-semibold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-3.5 sm:px-4 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1.5 border-none whitespace-nowrap"
+                  className="h-9 px-3.5 sm:px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-[11.5px] sm:text-[12px] rounded-xl cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-1.5 border-none whitespace-nowrap"
                 >
                   <CheckCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   <span>

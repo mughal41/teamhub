@@ -184,11 +184,11 @@ export function SubRoleModal({
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="h-9 w-9 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-xl bg-[#F2F6F4] text-[#0E4D41] flex items-center justify-center shrink-0">
               <Layers className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-[#203430]">
+              <h3 className="font-display text-sm sm:text-base font-bold text-[#203430]">
                 {editingRole ? `Edit ${editingRole.label}` : "Create Associate / Assistant Role"}
               </h3>
               <p className="text-[11px] text-[#63716E]">
@@ -225,7 +225,7 @@ export function SubRoleModal({
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="e.g. HR Assistant or Senior Finance"
                 disabled={Boolean(editingRole?.isBuiltin)}
-                className="w-full h-9 px-3 rounded-xl bg-[#F8F9F8] border border-slate-200 text-xs font-semibold text-[#203430] focus:outline-none focus:border-[#28C2A9] disabled:opacity-70"
+                className="w-full h-9 px-3 rounded-xl bg-[#F8F9F8] border border-slate-200 text-xs font-semibold text-[#203430] focus:outline-none focus:border-[#0E4D41] disabled:opacity-70"
               />
             </div>
 
@@ -239,7 +239,7 @@ export function SubRoleModal({
                 ariaLabel="Select parent role"
                 disabled={Boolean(editingRole?.isBuiltin)}
                 size="sm"
-                variant="sage"
+                variant="default"
                 className="w-full"
                 options={parentCandidates.map((p) => ({
                   value: p.id,
@@ -262,7 +262,7 @@ export function SubRoleModal({
                 className={cn(
                   "p-3 rounded-xl border text-left transition-all cursor-pointer",
                   inheritanceMode === "all"
-                    ? "border-[#28C2A9] bg-[#F8FCF3] ring-1 ring-[#28C2A9]/30"
+                    ? "border-[#0E4D41] bg-[#F7F9F8] ring-1 ring-[#0E4D41]/15"
                     : "border-slate-200 bg-white hover:bg-slate-50"
                 )}
               >
@@ -271,7 +271,7 @@ export function SubRoleModal({
                     Same as {parentRole?.label}
                   </span>
                   {inheritanceMode === "all" && (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#28C2A9]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0E4D41]" />
                   )}
                 </div>
                 <p className="text-[11px] text-[#63716E] mt-0.5">
@@ -285,7 +285,7 @@ export function SubRoleModal({
                 className={cn(
                   "p-3 rounded-xl border text-left transition-all cursor-pointer",
                   inheritanceMode === "subset"
-                    ? "border-[#28C2A9] bg-[#F8FCF3] ring-1 ring-[#28C2A9]/30"
+                    ? "border-[#0E4D41] bg-[#F7F9F8] ring-1 ring-[#0E4D41]/15"
                     : "border-slate-200 bg-white hover:bg-slate-50"
                 )}
               >
@@ -294,7 +294,7 @@ export function SubRoleModal({
                     Limited Access (Subset)
                   </span>
                   {inheritanceMode === "subset" && (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#28C2A9]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0E4D41]" />
                   )}
                 </div>
                 <p className="text-[11px] text-[#63716E] mt-0.5">
@@ -320,7 +320,7 @@ export function SubRoleModal({
               aria-label="Toggle team lead capability"
               className={cn(
                 "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                canManageTeam ? "bg-[#28C2A9]" : "bg-slate-200"
+                canManageTeam ? "bg-[#0E4D41]" : "bg-slate-200"
               )}
             >
               <span
@@ -400,20 +400,20 @@ export function SubRoleModal({
         {/* Footer */}
         <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-white flex items-center justify-between gap-2">
           <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#63716E]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#28C2A9]" />
+            <ShieldCheck className="h-3.5 w-3.5 text-[#0E4D41]" />
             Changes save immediately
           </span>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#203430] cursor-pointer"
+              className="h-9 px-4 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-9 px-4 rounded-xl bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold cursor-pointer shadow-2xs"
+              className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold cursor-pointer shadow-2xs"
             >
               {editingRole ? "Save Role Changes" : "Create Sub-Role"}
             </button>

@@ -193,7 +193,7 @@ export default function PersonalInformationPage() {
                   type="button"
                   id="change-photo-btn-p"
                   onClick={() => { setShowPhotoModal(true); setUploadedFile(null); setModalPreviewUrl(null); }}
-                  className="absolute bottom-[-6px] right-[-6px] bg-brand-dark hover:bg-brand text-white p-2 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="absolute bottom-[-6px] right-[-6px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white p-2 rounded-xl shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
                   title="Upload profile picture"
                 >
                   <Camera className="h-4 w-4" />
@@ -201,22 +201,22 @@ export default function PersonalInformationPage() {
               </div>
               
               <div className="flex flex-col gap-1.5 text-center sm:text-left grow">
-                <h3 className="text-xl sm:text-2xl font-bold text-slate-950">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#203430]">
                   {personalInfo.firstName || personalInfo.lastName 
                     ? `${personalInfo.firstName} ${personalInfo.lastName}`.trim() 
                     : "No Profile Details Set"}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 font-semibold uppercase tracking-wider">
+                <p className="text-xs sm:text-sm text-[#63716E] font-semibold uppercase tracking-wider tabular-nums">
                   {personalInfo.role ? personalInfo.role : "Enter profile settings below"} 
                   {personalInfo.employeeId && ` — Employee ID: ${personalInfo.employeeId}`}
                 </p>
                 
                 <div className="flex flex-wrap gap-2 mt-1 justify-center sm:justify-start">
-                  <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-emerald-100">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 
+                  <span className="bg-[#E4F2D3] text-[#0E4D41] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E4D41]"></span> 
                     {personalInfo.status ? personalInfo.status : "Pending Setup"}
                   </span>
-                  <span className="bg-slate-50 text-slate-500 px-3 py-1 rounded-full text-xs font-bold border border-slate-100/80">
+                  <span className="bg-[#F7F9F8] text-[#63716E] px-3 py-1 rounded-full text-xs font-semibold border border-[#EBECEB] tabular-nums">
                     {personalInfo.joinDate ? personalInfo.joinDate : "Setup Not Finalized"}
                   </span>
                 </div>
@@ -226,7 +226,7 @@ export default function PersonalInformationPage() {
                 type="button" 
                 id="edit-photo-trigger"
                 onClick={() => { setShowPhotoModal(true); setUploadedFile(null); setModalPreviewUrl(null); }}
-                className="shrink-0 border border-slate-200 hover:border-brand-dark text-slate-700 hover:text-brand-dark hover:bg-brand/5 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-colors active:scale-95 cursor-pointer"
+                className="shrink-0 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors active:scale-95 cursor-pointer"
               >
                 Change Photo
               </button>
@@ -371,12 +371,12 @@ export default function PersonalInformationPage() {
               </div>
 
               {/* Action row buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 sm:pt-6 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-3 pt-4 sm:pt-6 border-t border-[#EBECEB]">
                 <button 
                   type="button"
                   id="cancel-changes-btn"
                   onClick={handleCancel}
-                  className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-50 border border-slate-200 sm:border-transparent active:scale-95 transition-all text-center cursor-pointer"
+                  className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] active:scale-95 transition-all text-center cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -385,7 +385,7 @@ export default function PersonalInformationPage() {
                   type="submit"
                   id="save-changes-btn"
                   disabled={isSaving || isSaved}
-                  className="flex-1 sm:flex-none relative flex items-center justify-center gap-2 bg-brand-dark hover:bg-brand text-white px-4 sm:px-8 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-brand/10 transition-all active:scale-95 disabled:pointer-events-none sm:min-w-[150px] cursor-pointer"
+                  className="flex-1 sm:flex-none relative flex items-center justify-center gap-2 bg-[#0E4D41] hover:bg-[#0B3C32] text-white px-4 sm:px-7 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 disabled:pointer-events-none sm:min-w-[150px] cursor-pointer"
                 >
                   {isSaving ? (
                     <>
@@ -394,7 +394,7 @@ export default function PersonalInformationPage() {
                     </>
                   ) : isSaved ? (
                     <>
-                      <Check className="h-4 w-4 text-emerald-300" />
+                      <Check className="h-4 w-4 text-[#E4F2D3]" />
                       <span>Saved!</span>
                     </>
                   ) : (
@@ -477,7 +477,7 @@ export default function PersonalInformationPage() {
       {/* Floating Success Toast Notification */}
       {(showPhotoToast || infoToast) && (
         <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-50">
-          <div className="w-6 h-6 rounded-full bg-[#35BFA3] text-white flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-full bg-[#0E4D41] text-[#E4F2D3] flex items-center justify-center shrink-0">
             <Check className="h-3.5 w-3.5" />
           </div>
           <p className="text-xs sm:text-sm font-bold tracking-wide">
@@ -499,14 +499,14 @@ export default function PersonalInformationPage() {
               <div className="w-9 h-1 rounded-full bg-slate-300" />
             </div>
             {/* Modal Header */}
-            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-100 flex justify-between items-center bg-white shrink-0">
-              <h3 className="text-[15px] sm:text-lg font-bold text-slate-900 font-sans">Update Avatar</h3>
+            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-[#EBECEB] flex justify-between items-center bg-[#F8FAF9] shrink-0">
+              <h3 className="font-display text-[15px] sm:text-lg font-bold text-[#203430]">Update Avatar</h3>
               <button 
                 type="button"
                 id="close-avatar-modal"
                 disabled={isUploading}
                 onClick={() => setShowPhotoModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full hover:bg-white text-[#63716E] hover:text-[#203430] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
@@ -589,12 +589,12 @@ export default function PersonalInformationPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-slate-50/50 border-t border-slate-100 flex justify-end gap-2 sm:gap-3 shrink-0">
+            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#F8FAF9] border-t border-[#EBECEB] flex justify-end gap-2 sm:gap-3 shrink-0">
               <button 
                 type="button"
                 disabled={isUploading}
                 onClick={() => setShowPhotoModal(false)}
-                className="h-9 px-4 rounded-xl font-bold text-slate-500 hover:text-slate-800 text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-xl font-bold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-xs sm:text-sm transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -624,7 +624,7 @@ export default function PersonalInformationPage() {
                     setTimeout(() => setShowPhotoToast(false), 3000)
                   }, 1000)
                 }}
-                className="px-6 py-2.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-6 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
               >
                 {isUploading ? (
                   <>

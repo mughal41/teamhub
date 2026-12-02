@@ -549,7 +549,7 @@ export function EmployeePayrollModal({
               ========================================================================= */}
           <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-2 min-w-0">
-              <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
+              <h3 className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
                 {isFinalizedOrPaid && !isEditing
                   ? "Payroll Details"
                   : isNotProcessed
@@ -581,10 +581,10 @@ export function EmployeePayrollModal({
                 <button
                   type="button"
                   onClick={() => setIsPayslipOpen(true)}
-                  className="h-7 px-2 sm:px-2.5 rounded-[6px] bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[10.5px] sm:text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-7 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   title="View formatted official payslip"
                 >
-                  <FileText className="h-3 w-3 text-[#35BFA3]" />
+                  <FileText className="h-3 w-3 text-[#0E4D41]" />
                   <span>View Payslip</span>
                 </button>
               )}
@@ -671,7 +671,7 @@ export function EmployeePayrollModal({
                     Earnings ({struc?.name || "Corporate Structure"})
                   </h4>
                 </div>
-                <span className="text-[13px] font-bold text-[#0E4D41]">
+                <span className="text-[13px] font-bold text-[#0E4D41] tabular-nums">
                   ${grossEarnings.toLocaleString()}
                 </span>
               </div>
@@ -694,11 +694,11 @@ export function EmployeePayrollModal({
                         min="0"
                         value={baseSalary}
                         onChange={(e) => handleBaseSalaryChange(parseFloat(e.target.value) || 0)}
-                        className="h-7 w-24 px-2 text-xs font-semibold text-right bg-white border border-[#E5E6E6] focus:border-[#35BFA3] rounded-md outline-none"
+                        className="h-7 w-24 px-2 text-xs font-semibold text-right bg-white border border-[#E5E6E6] focus:border-[#0E4D41] rounded-md outline-none tabular-nums"
                       />
                     </div>
                   ) : (
-                    <span className="font-semibold text-[#203430]">
+                    <span className="font-semibold text-[#203430] tabular-nums">
                       ${baseSalary.toLocaleString()}
                     </span>
                   )}
@@ -736,11 +736,11 @@ export function EmployeePayrollModal({
                           onChange={(e) =>
                             handleAllowanceAmountChange(comp.id, parseFloat(e.target.value) || 0)
                           }
-                          className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#35BFA3] rounded-md outline-none"
+                          className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#0E4D41] rounded-md outline-none tabular-nums"
                         />
                       </div>
                     ) : (
-                      <span className="font-medium text-[#203430]">
+                      <span className="font-medium text-[#203430] tabular-nums">
                         ${comp.amount.toLocaleString()}
                       </span>
                     )}
@@ -763,11 +763,11 @@ export function EmployeePayrollModal({
                         onChange={(e) =>
                           setOvertimeAmount(Math.max(0, parseFloat(e.target.value) || 0))
                         }
-                        className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#35BFA3] rounded-md outline-none"
+                        className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#0E4D41] rounded-md outline-none tabular-nums"
                       />
                     </div>
                   ) : (
-                    <span className="font-medium text-[#203430]">
+                    <span className="font-medium text-[#203430] tabular-nums">
                       {overtimeAmount > 0 ? `$${overtimeAmount.toLocaleString()}` : "—"}
                     </span>
                   )}
@@ -789,11 +789,11 @@ export function EmployeePayrollModal({
                         onChange={(e) =>
                           setIncentiveAmount(Math.max(0, parseFloat(e.target.value) || 0))
                         }
-                        className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#35BFA3] rounded-md outline-none"
+                        className="h-7 w-20 px-2 text-xs font-medium text-right bg-white border border-[#E5E6E6] focus:border-[#0E4D41] rounded-md outline-none tabular-nums"
                       />
                     </div>
                   ) : (
-                    <span className="font-medium text-[#35BFA3]">
+                    <span className="font-medium text-[#0E4D41] tabular-nums">
                       {incentiveAmount > 0 ? `+$${incentiveAmount.toLocaleString()}` : "—"}
                     </span>
                   )}
@@ -809,7 +809,7 @@ export function EmployeePayrollModal({
                       <span className="font-semibold text-[#203430] truncate">Arrears {a.ref}</span>
                       <span className="text-[10px] text-[#63716E] truncate">({a.months.length} month(s) back-pay · taxable)</span>
                     </div>
-                    <span className="font-bold text-[#0E4D41] shrink-0">+${a.amount.toLocaleString()}</span>
+                    <span className="font-bold text-[#0E4D41] shrink-0 tabular-nums">+${a.amount.toLocaleString()}</span>
                   </div>
                 ))}
 
@@ -826,7 +826,7 @@ export function EmployeePayrollModal({
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-bold text-[#0E4D41]">
+                      <span className="font-bold text-[#0E4D41] tabular-nums">
                         +${r.amount.toLocaleString()}
                       </span>
                       {isEditing && (
@@ -869,7 +869,7 @@ export function EmployeePayrollModal({
                     <select
                       value={newReimbType}
                       onChange={(e) => setNewReimbType(e.target.value)}
-                      className="h-8 px-2 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     >
                       <option value="Travel">Business Travel</option>
                       <option value="Medical">Medical Claim</option>
@@ -882,14 +882,14 @@ export function EmployeePayrollModal({
                       placeholder="Claim Title (optional)"
                       value={newReimbName}
                       onChange={(e) => setNewReimbName(e.target.value)}
-                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     />
                     <input
                       type="number"
                       placeholder="Amount ($)"
                       value={newReimbAmount}
                       onChange={(e) => setNewReimbAmount(e.target.value)}
-                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     />
                   </div>
                   <input
@@ -897,7 +897,7 @@ export function EmployeePayrollModal({
                     placeholder="Approval notes / Claim ID"
                     value={newReimbReason}
                     onChange={(e) => setNewReimbReason(e.target.value)}
-                    className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                    className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                   />
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -928,7 +928,7 @@ export function EmployeePayrollModal({
                   <span className="w-2 h-2 rounded-full bg-[#63716E]" />
                   <h4 className="text-[13px] font-bold text-[#203430]">Deductions</h4>
                 </div>
-                <span className="text-[13px] font-bold text-[#203430]">
+                <span className="text-[13px] font-bold text-[#203430] tabular-nums">
                   -${totalAllDeductions.toLocaleString()}
                 </span>
               </div>
@@ -955,7 +955,7 @@ export function EmployeePayrollModal({
                         )
                       )}
                     </div>
-                    <span className="font-semibold text-[#203430]">
+                    <span className="font-semibold text-[#203430] tabular-nums">
                       -${comp.amount.toLocaleString()}
                     </span>
                   </div>
@@ -976,14 +976,14 @@ export function EmployeePayrollModal({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#203430]">
+                      <span className="font-semibold text-[#203430] tabular-nums">
                         -${loanInstallment.toLocaleString()}
                       </span>
                       {isEditing && (
                         <button
                           type="button"
                           onClick={() => setShowLoanAdjust(!showLoanAdjust)}
-                          className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-[6px] hover:bg-[#d8ecbe] cursor-pointer"
+                          className="text-[10px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] px-2 py-0.5 rounded-md hover:bg-[#F7F9F8] cursor-pointer"
                         >
                           Adjust
                         </button>
@@ -1058,14 +1058,14 @@ export function EmployeePayrollModal({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#203430]">
+                      <span className="font-semibold text-[#203430] tabular-nums">
                         -${effectiveLateDeduction.toLocaleString()}
                       </span>
                       {isEditing && (
                         <button
                           type="button"
                           onClick={() => setShowLateAdjust(!showLateAdjust)}
-                          className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-[6px] hover:bg-[#d8ecbe] cursor-pointer"
+                          className="text-[10px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] px-2 py-0.5 rounded-md hover:bg-[#F7F9F8] cursor-pointer"
                         >
                           Waive / Adjust
                         </button>
@@ -1143,14 +1143,14 @@ export function EmployeePayrollModal({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#203430]">
+                      <span className="font-semibold text-[#203430] tabular-nums">
                         -${effectiveAbsenceDeduction.toLocaleString()}
                       </span>
                       {isEditing && (
                         <button
                           type="button"
                           onClick={() => setShowAbsenceAdjust(!showAbsenceAdjust)}
-                          className="text-[10px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-[6px] hover:bg-[#d8ecbe] cursor-pointer"
+                          className="text-[10px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] px-2 py-0.5 rounded-md hover:bg-[#F7F9F8] cursor-pointer"
                         >
                           Waive / Adjust
                         </button>
@@ -1266,7 +1266,7 @@ export function EmployeePayrollModal({
                     <select
                       value={newDeductType}
                       onChange={(e) => setNewDeductType(e.target.value)}
-                      className="h-8 px-2 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     >
                       <option value="Equipment Recovery">Equipment Recovery</option>
                       <option value="Damage Recovery">Asset Damage Recovery</option>
@@ -1278,14 +1278,14 @@ export function EmployeePayrollModal({
                       placeholder="Custom Name (optional)"
                       value={newDeductName}
                       onChange={(e) => setNewDeductName(e.target.value)}
-                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     />
                     <input
                       type="number"
                       placeholder="Amount ($)"
                       value={newDeductAmount}
                       onChange={(e) => setNewDeductAmount(e.target.value)}
-                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                      className="h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                     />
                   </div>
                   <input
@@ -1293,7 +1293,7 @@ export function EmployeePayrollModal({
                     placeholder="Mandatory justification / authorization notes"
                     value={newDeductReason}
                     onChange={(e) => setNewDeductReason(e.target.value)}
-                    className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#35BFA3] outline-none"
+                    className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-[#E5E6E6] focus:border-[#0E4D41] outline-none"
                   />
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1318,7 +1318,7 @@ export function EmployeePayrollModal({
             {/* ---------------------------------------------------------------------
                 SECTION 3: PREMIUM PAYROLL SUMMARY
                 --------------------------------------------------------------------- */}
-            <div className="bg-[#E4F2D3]/70 rounded-[14px] p-3 sm:p-4 border border-[#28C2A9]/40 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
+            <div className="bg-[#F7F9F8] rounded-[14px] p-3 sm:p-4 border border-[#EBECEB] flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
               <div className="space-y-1 w-full sm:w-auto text-xs">
                 <span className="text-[10px] font-bold text-[#0E4D41] uppercase tracking-wider block">
                   Net Payout Calculation
@@ -1326,20 +1326,20 @@ export function EmployeePayrollModal({
                 <div className="space-y-0.5 text-[#203430]">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[#63716E]">Gross Compensation:</span>
-                    <strong className="text-[#0E4D41]">${grossEarnings.toLocaleString()}</strong>
+                    <strong className="text-[#0E4D41] tabular-nums">${grossEarnings.toLocaleString()}</strong>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-[#63716E]">Total Deductions:</span>
-                    <strong className="text-[#203430]">-${totalAllDeductions.toLocaleString()}</strong>
+                    <strong className="text-[#203430] tabular-nums">-${totalAllDeductions.toLocaleString()}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="text-right w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#28C2A9]/20">
+              <div className="text-right w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#EBECEB]">
                 <span className="text-[11px] font-semibold text-[#63716E] sm:mb-0.5">
                   NET PAYABLE:
                 </span>
-                <span className="text-[22px] sm:text-[28px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                <span className="font-display text-[22px] sm:text-[28px] font-bold text-[#0E4D41] leading-none tracking-tight tabular-nums">
                   ${netPayable.toLocaleString()}
                 </span>
               </div>
@@ -1355,7 +1355,7 @@ export function EmployeePayrollModal({
                 <button
                   type="button"
                   onClick={() => setIsPayslipOpen(true)}
-                  className="h-9 px-3 sm:px-3.5 rounded-[8px] text-[12px] font-medium text-[#203430] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-9 px-3 sm:px-3.5 rounded-lg text-[12px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <FileText className="h-3.5 w-3.5 text-[#0E4D41]" />
                   <span className="sm:hidden">Payslip</span>
@@ -1368,7 +1368,7 @@ export function EmployeePayrollModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-3.5 sm:px-4 rounded-[8px] text-[12px] font-medium text-[#63716E] hover:text-[#203430] hover:bg-white transition-colors cursor-pointer"
+                className="h-9 px-3.5 sm:px-4 rounded-lg text-[12px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -1386,7 +1386,7 @@ export function EmployeePayrollModal({
                   <button
                     type="button"
                     onClick={handleSaveDraftClick}
-                    className="h-9 px-3 sm:px-3.5 rounded-[8px] text-[12px] font-semibold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+                    className="h-9 px-3 sm:px-3.5 rounded-lg text-[12px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
                   >
                     Save Draft
                   </button>
@@ -1394,7 +1394,7 @@ export function EmployeePayrollModal({
                   <button
                     type="button"
                     onClick={() => setShowConfirmFinalize(true)}
-                    className="h-9 px-3.5 sm:px-4 rounded-[8px] text-[12px] font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] active:bg-[#20aa94] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+                    className="h-9 px-3.5 sm:px-4 rounded-lg text-[12px] font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Finalize Payroll</span>
                   </button>
@@ -1411,7 +1411,7 @@ export function EmployeePayrollModal({
                   <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-[#0E4D41]" />
                 </div>
                 <div>
-                  <h4 className="text-base sm:text-[17px] font-bold text-[#203430]">Finalize Payroll?</h4>
+                  <h4 className="font-display text-base sm:text-[17px] font-bold text-[#203430]">Finalize Payroll?</h4>
                   <p className="text-xs text-[#63716E] mt-1">
                     Confirm net compensation disbursement for <strong>{employee.name}</strong> for{" "}
                     <strong>{period}</strong>.
@@ -1435,7 +1435,7 @@ export function EmployeePayrollModal({
                   </div>
                   <div className="flex justify-between border-t border-[#EBECEB] pt-1.5">
                     <span className="font-bold text-[#203430]">Net Payable:</span>
-                    <span className="font-bold text-[#0E4D41] text-sm">
+                    <span className="font-bold text-[#0E4D41] text-sm tabular-nums">
                       ${netPayable.toLocaleString()}
                     </span>
                   </div>
@@ -1445,14 +1445,14 @@ export function EmployeePayrollModal({
                   <button
                     type="button"
                     onClick={() => setShowConfirmFinalize(false)}
-                    className="h-9 px-4 text-xs font-semibold text-[#63716E] hover:text-[#203430] border border-[#E5E6E6] rounded-xl cursor-pointer"
+                    className="h-9 px-4 text-xs font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmFinalizeClick}
-                    className="h-9 px-4 text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] rounded-xl cursor-pointer shadow-xs"
+                    className="h-9 px-4 text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] rounded-xl cursor-pointer shadow-xs"
                   >
                     Confirm Finalization
                   </button>

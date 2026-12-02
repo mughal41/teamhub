@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { motion, AnimatePresence } from "motion/react"
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
+import { MobileCardon } from "../components/ui/MobileCardon"
 import { saveCollection } from "../lib/db"
 import { useAuth } from "../context/AuthContext"
 import { isNotificationFor } from "../lib/notify"
@@ -293,13 +294,13 @@ export default function NotificationsPage() {
           <section className="flex-1 w-full space-y-4 sm:space-y-6">
             
             {/* Header Area */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-3xs">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white border border-[#EBECEB] p-4 sm:p-6 rounded-2xl shadow-3xs">
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                  <Bell className="h-5 w-5 sm:h-5.5 sm:w-5.5 text-[#006b5f]" />
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#203430] tracking-tight flex items-center gap-2">
+                  <Bell className="h-5 w-5 sm:h-5.5 sm:w-5.5 text-[#0E4D41]" />
                   Alert Feeds
                 </h2>
-                <p className="text-xs text-slate-500 font-medium mt-1">
+                <p className="text-xs text-[#63716E] font-medium mt-1">
                   Monitor, filter, and execute action workflows on all team workspace parameters
                 </p>
               </div>
@@ -307,7 +308,7 @@ export default function NotificationsPage() {
               <button 
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="w-full sm:w-auto px-4 sm:px-5 py-2.5 bg-[#006b5f] text-white hover:bg-[#005047] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-97"
+                className="hidden sm:inline-flex px-5 py-2.5 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl text-xs font-bold transition-all items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-97 shrink-0"
               >
                 <CheckCheck className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                 <span>Mark all as read</span>
@@ -315,15 +316,15 @@ export default function NotificationsPage() {
             </div>
 
             {/* Advanced Filters Bar */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-3 sm:p-4 shadow-3xs flex flex-col md:flex-row items-stretch md:items-center gap-3 sm:gap-4">
+            <div className="bg-white rounded-2xl border border-[#EBECEB] p-3 sm:p-4 shadow-3xs flex flex-col md:flex-row items-stretch md:items-center gap-3 sm:gap-4">
               
               {/* Category tabs */}
-              <div className="flex p-1 bg-slate-50 border border-slate-100 rounded-xl w-full md:w-auto shrink-0 gap-1 overflow-x-auto no-scrollbar">
+              <div className="flex p-1 bg-[#F2F4F3] rounded-[12px] w-full md:w-auto shrink-0 gap-1 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => { setActiveCategory("all"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    activeCategory === "all" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                  className={`flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-[9px] text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeCategory === "all" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "font-semibold text-[#63716E] hover:text-[#203430]"
                   }`}
                 >
                   All
@@ -333,8 +334,8 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => { setActiveCategory("payroll"); setSelectedIds([]); }}
-                      className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                        activeCategory === "payroll" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                      className={`flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-[9px] text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        activeCategory === "payroll" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "font-semibold text-[#63716E] hover:text-[#203430]"
                       }`}
                     >
                       Payroll
@@ -342,8 +343,8 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => { setActiveCategory("requests"); setSelectedIds([]); }}
-                      className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                        activeCategory === "requests" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                      className={`flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-[9px] text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        activeCategory === "requests" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "font-semibold text-[#63716E] hover:text-[#203430]"
                       }`}
                     >
                       Requests
@@ -353,8 +354,8 @@ export default function NotificationsPage() {
                 <button
                   type="button"
                   onClick={() => { setActiveCategory("system"); setSelectedIds([]); }}
-                  className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    activeCategory === "system" ? "bg-white text-[#006b5f] shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                  className={`flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-[9px] text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeCategory === "system" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "font-semibold text-[#63716E] hover:text-[#203430]"
                   }`}
                 >
                   System
@@ -362,28 +363,28 @@ export default function NotificationsPage() {
               </div>
 
               {/* Spacer divider */}
-              <div className="hidden md:block h-6 w-px bg-slate-100" />
+              <div className="hidden md:block h-6 w-px bg-[#EBECEB]" />
 
               {/* Date Filter Simulator */}
               <button 
                 type="button"
                 onClick={() => showToast("Adjusting custom timeframe metrics")}
-                className="flex items-center gap-2 px-3.5 py-2 border border-slate-150 rounded-xl bg-white text-slate-600 hover:bg-slate-50 transition-all text-xs font-bold cursor-pointer shrink-0 w-full md:w-auto justify-center"
+                className="flex items-center gap-2 px-3.5 py-2 border border-[#DCE2E0] rounded-xl bg-white text-[#203430] hover:bg-[#F7F9F8] transition-all text-xs font-bold cursor-pointer shrink-0 w-full md:w-auto justify-center"
               >
-                <Calendar className="h-4 w-4 text-slate-400" />
+                <Calendar className="h-4 w-4 text-[#63716E]" />
                 <span>Oct 20 - Oct 27</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
               </button>
 
               {/* Search text input */}
               <div className="relative w-full flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C9694]" />
                 <input 
                   type="text"
                   placeholder="Filter by title, keywords or employees..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50/50 pl-10 pr-4 py-2 border border-slate-100 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#006b5f]/40 outline-none transition-all"
+                  className="w-full bg-[#F7F9F8] pl-10 pr-4 py-2 border border-[#EBECEB] rounded-xl text-xs font-medium text-[#203430] focus:border-[#0E4D41] focus:bg-white outline-none transition-all"
                 />
               </div>
 
@@ -434,13 +435,13 @@ export default function NotificationsPage() {
             {/* Notifications Feed list structure */}
             <div className="space-y-3 sm:space-y-4">
               {filteredNotifications.length === 0 ? (
-                <div className="bg-white border border-slate-100 rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[260px] sm:min-h-[350px]">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-[#006b5f] shadow-3xs">
+                <div className="bg-white border border-[#EBECEB] rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[240px] sm:min-h-[340px]">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#F7F9F8] border border-[#EBECEB] flex items-center justify-center text-[#0E4D41]">
                     <Bell className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div className="space-y-1 max-w-sm">
-                    <h4 className="font-bold text-slate-800 text-sm sm:text-base">No notifications found</h4>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                    <h4 className="font-display font-bold text-[#203430] text-sm sm:text-base">No notifications found</h4>
+                    <p className="text-xs text-[#63716E] mt-1 leading-relaxed">
                       {notifications.length === 0 
                         ? "Your Alert Feed is pristine. No pending security reports, payroll workflows, or leave requests require attention."
                         : "No notifications match your current category selection or search parameters."}
@@ -453,114 +454,175 @@ export default function NotificationsPage() {
                         setActiveCategory("all");
                         setSearchQuery("");
                       }}
-                      className="px-4 py-1.5 border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold rounded-xl transition-all cursor-pointer"
+                      className="px-4 py-1.5 bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] text-xs font-bold rounded-xl transition-all cursor-pointer"
                     >
                       Clear Active Filters
                     </button>
                   )}
                 </div>
               ) : (
-                filteredNotifications.map((item) => (
-                  <div 
-                    key={item.id}
-                    className={`bg-white border hover:border-[#006b5f]/30 rounded-2xl p-3.5 sm:p-5 flex gap-3 sm:gap-4 transition-all shadow-4xs group relative items-start ${
-                      item.unread ? "border-[#006b5f]/20 bg-[#d4e7d8]/5" : "border-slate-100 opacity-92"
-                    }`}
-                  >
-                    {/* Item Checkbox */}
-                    <div className="pt-1 select-none shrink-0">
-                      <input 
-                        type="checkbox"
-                        checked={selectedIds.includes(item.id)}
-                        onChange={() => handleSelectOne(item.id)}
-                        className="w-4 h-4 rounded border-slate-300 text-[#006b5f] focus:ring-[#006b5f] cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Left Icon Panel Category Visualizer */}
-                    <div className="shrink-0 mt-0.5">
-                      {item.avatar ? (
-                        <div className="w-10 h-10 rounded-xl overflow-hidden border border-[#d4e7d8]/40 shadow-2xs">
-                          <img src={item.avatar} alt="User headshot" className="w-full h-full object-cover" />
-                        </div>
-                      ) : (
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
-                          item.unread 
-                            ? "bg-[#006b5f]/10 text-[#006b5f]" 
-                            : "bg-slate-100 text-slate-400"
-                        }`}>
-                          {item.iconType === "payroll" && <DollarSign className="h-5 w-5" />}
-                          {item.iconType === "system" && <ShieldAlert className="h-5 w-5" />}
-                          {item.iconType === "billing" && <Settings className="h-5 w-5" />}
-                          {item.iconType === "document" && <FileText className="h-5 w-5" />}
-                          {!item.iconType && <Bell className="h-5 w-5" />}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Core Content Body */}
-                    <div className="flex-1 space-y-3">
-                      <div className="flex justify-between items-start gap-4">
-                        <div>
-                          <h3 className={`text-sm tracking-tight ${item.unread ? "font-bold text-slate-900" : "font-semibold text-slate-700"}`}>
-                            {item.title}
-                          </h3>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
-                              {item.category}
+                <>
+                  {/* Mobile Notifications Cardons (< sm) */}
+                  <div className="sm:hidden space-y-2.5">
+                    {filteredNotifications.map((item) => (
+                      <MobileCardon
+                        key={`mob-${item.id}`}
+                        title={item.title}
+                        subtitle={`${item.category.toUpperCase()} · ${item.time}`}
+                        avatar={item.avatar}
+                        badge={
+                          item.unread ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[10px] font-bold text-[#0E4D41] whitespace-nowrap">
+                              Unread
                             </span>
-                            <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                            <span className="text-[10px] font-semibold text-slate-400">{item.time}</span>
-                          </div>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-[#F2F4F3] text-[10px] font-semibold text-[#63716E] whitespace-nowrap">
+                              Read
+                            </span>
+                          )
+                        }
+                        summarySlot={
+                          <p className="text-[11px] text-[#63716E] line-clamp-1">{item.description}</p>
+                        }
+                        specs={[
+                          { label: "Category", value: item.category },
+                          { label: "Time", value: item.time },
+                        ]}
+                        note={item.description}
+                        actionsSlot={
+                          (item.actionText || item.unread) ? (
+                            <div className="flex items-center gap-2 w-full">
+                              {item.actionText && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleActionClick(item.title)}
+                                  className="flex-1 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                                >
+                                  <span>{item.actionText}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0" />
+                                </button>
+                              )}
+                              {item.unread && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSingleMarkAsRead(item.id)}
+                                  className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[#63716E] hover:text-[#203430] text-[11px] font-bold cursor-pointer"
+                                >
+                                  Mark Read
+                                </button>
+                              )}
+                            </div>
+                          ) : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  {/* Desktop Notifications Feed (>= sm) */}
+                  <div className="hidden sm:block space-y-4">
+                    {filteredNotifications.map((item) => (
+                      <div 
+                        key={item.id}
+                        className={`bg-white border hover:border-[#0E4D41]/30 rounded-2xl p-5 flex gap-4 transition-all shadow-4xs group relative items-start ${
+                          item.unread ? "border-[#0E4D41]/20 bg-[#F8FAF9]" : "border-[#EBECEB] opacity-95"
+                        }`}
+                      >
+                        {/* Item Checkbox */}
+                        <div className="pt-1 select-none shrink-0">
+                          <input 
+                            type="checkbox"
+                            checked={selectedIds.includes(item.id)}
+                            onChange={() => handleSelectOne(item.id)}
+                            className="w-4 h-4 rounded border-slate-300 accent-[#0E4D41] cursor-pointer"
+                          />
                         </div>
 
-                        {/* Unread circle element */}
-                        <div className="flex items-center gap-2">
-                          {item.unread && (
-                            <div className="w-2 h-2 bg-[#006b5f] rounded-full shrink-0 animate-pulse" />
+                        {/* Left Icon Panel Category Visualizer */}
+                        <div className="shrink-0 mt-0.5">
+                          {item.avatar ? (
+                            <div className="w-10 h-10 rounded-xl overflow-hidden border border-[#EBECEB] shadow-2xs">
+                              <img src={item.avatar} alt="User headshot" className="w-full h-full object-cover" />
+                            </div>
+                          ) : (
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
+                              item.unread 
+                                ? "bg-[#F2F4F3] text-[#0E4D41]" 
+                                : "bg-slate-100 text-slate-400"
+                            }`}>
+                              {item.iconType === "payroll" && <DollarSign className="h-5 w-5" />}
+                              {item.iconType === "system" && <ShieldAlert className="h-5 w-5" />}
+                              {item.iconType === "billing" && <Settings className="h-5 w-5" />}
+                              {item.iconType === "document" && <FileText className="h-5 w-5" />}
+                              {!item.iconType && <Bell className="h-5 w-5" />}
+                            </div>
                           )}
-                          
-                          {/* Quick single dismiss check button */}
-                          {item.unread && (
-                            <button 
-                              type="button"
-                              onClick={() => handleSingleMarkAsRead(item.id)}
-                              title="Mark as read"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 hover:bg-slate-50 text-slate-400 hover:text-[#006b5f] rounded-lg transition-all cursor-pointer"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
+                        </div>
+
+                        {/* Core Content Body */}
+                        <div className="flex-1 space-y-3">
+                          <div className="flex justify-between items-start gap-4">
+                            <div>
+                              <h3 className={`text-sm tracking-tight ${item.unread ? "font-bold text-[#203430]" : "font-semibold text-[#63716E]"}`}>
+                                {item.title}
+                              </h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-[10px] font-bold text-[#63716E] uppercase tracking-wide">
+                                  {item.category}
+                                </span>
+                                <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                                <span className="text-[10px] font-semibold text-[#63716E] tabular-nums">{item.time}</span>
+                              </div>
+                            </div>
+
+                            {/* Unread circle element */}
+                            <div className="flex items-center gap-2">
+                              {item.unread && (
+                                <div className="w-2 h-2 bg-[#0E4D41] rounded-full shrink-0" />
+                              )}
+                              
+                              {/* Quick single dismiss check button */}
+                              {item.unread && (
+                                <button 
+                                  type="button"
+                                  onClick={() => handleSingleMarkAsRead(item.id)}
+                                  title="Mark as read"
+                                  className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 hover:bg-[#F7F9F8] text-[#63716E] hover:text-[#0E4D41] rounded-lg transition-all cursor-pointer"
+                                >
+                                  <Check className="h-4 w-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="text-sm text-[#63716E] font-medium leading-relaxed max-w-2xl">
+                            {item.description}
+                          </p>
+
+                          {/* Secondary actions matching single CTA rule */}
+                          {item.actionText && (
+                            <div className="flex gap-2 pt-1 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => handleActionClick(item.title)}
+                                className="px-3.5 py-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <span>{item.actionText}</span>
+                                <ExternalLink className="h-3 w-3 shrink-0 text-[#0E4D41]" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSingleMarkAsRead(item.id)}
+                                className="px-3.5 py-1.5 text-[#63716E] hover:text-[#203430] hover:bg-[#F7F9F8] rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+                              >
+                                Dismiss
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
-
-                      <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-2xl">
-                        {item.description}
-                      </p>
-
-                      {/* Explicit CTA Actions matching screen logic */}
-                      {item.actionText && (
-                        <div className="flex gap-2 pt-1 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => handleActionClick(item.title)}
-                            className="px-3.5 py-1.5 bg-[#006b5f] hover:bg-[#005047] text-white rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition-colors cursor-pointer"
-                          >
-                            <span>{item.actionText}</span>
-                            <ExternalLink className="h-3 w-3 shrink-0" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSingleMarkAsRead(item.id)}
-                            className="px-3.5 py-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-                          >
-                            Dismiss
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    ))}
                   </div>
-                ))
+                </>
               )}
             </div>
 
@@ -569,7 +631,7 @@ export default function NotificationsPage() {
               <button 
                 type="button"
                 onClick={() => showToast("Older notifications cached successfully in local browser records!")}
-                className="text-[#006b5f] font-extrabold text-xs tracking-wider uppercase hover:underline py-4 inline-block cursor-pointer"
+                className="text-[#0E4D41] font-bold text-xs tracking-wider uppercase hover:underline py-4 inline-block cursor-pointer"
               >
                 Load more notifications
               </button>
@@ -581,39 +643,39 @@ export default function NotificationsPage() {
           <aside className="w-full xl:w-[340px] shrink-0 space-y-4 sm:space-y-6">
             
             {/* Critical Alerts Console (Important Alerts Section) */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-3xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <ShieldAlert className="h-5 w-5 text-[#006b5f] shrink-0" />
+            <div className="bg-white border border-[#EBECEB] rounded-2xl p-4 sm:p-6 shadow-3xs space-y-4">
+              <h3 className="font-display text-sm font-bold text-[#203430] flex items-center gap-2">
+                <ShieldAlert className="h-5 w-5 text-[#0E4D41] shrink-0" />
                 <span>Important Alerts</span>
               </h3>
 
               <div className="space-y-3 sm:space-y-4">
                 
                 {/* Bug Warning Alert */}
-                <div className="p-3.5 sm:p-4 bg-[#d4e7d8]/30 border border-[#006b5f]/25 text-slate-850 rounded-xl shadow-3xs space-y-2.5">
+                <div className="p-3.5 sm:p-4 bg-[#F8FAF9] border border-[#EBECEB] text-[#203430] rounded-xl space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <Info className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                    <span className="font-bold text-xs tracking-tight text-[#0f1f16]">Critical Bug Detected</span>
+                    <Info className="h-4.5 w-4.5 text-[#0E4D41] shrink-0" />
+                    <span className="font-bold text-xs tracking-tight text-[#203430]">Critical Bug Detected</span>
                   </div>
-                  <p className="text-[11px] text-[#57685d] font-bold leading-relaxed">
+                  <p className="text-[11px] text-[#63716E] font-medium leading-relaxed">
                     API integration latency bottleneck identified on secure outgoing cycles. Corrective updates are targeted currently.
                   </p>
                   <button 
                     type="button"
                     onClick={() => showToast("Dedicated enterprise support ticket generated automatically!")}
-                    className="w-full py-2 bg-[#006b5f] hover:bg-[#005047] text-white rounded-lg font-bold text-[11px] tracking-wide uppercase transition-all shadow-sm shadow-[#006b5f]/10 cursor-pointer text-center"
+                    className="w-full py-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-lg font-bold text-[11px] tracking-wide uppercase transition-all cursor-pointer text-center"
                   >
                     Contact Tech Support
                   </button>
                 </div>
 
                 {/* Profile alert */}
-                <div className="p-3.5 sm:p-4 bg-[#e8e2d4]/40 text-slate-800 rounded-xl border border-[#DCE2E0] shadow-3xs space-y-1.5">
-                  <div className="flex items-center gap-2 text-[#49473d]">
-                    <Sliders className="h-4.5 w-4.5 shrink-0" />
+                <div className="p-3.5 sm:p-4 bg-[#F8FAF9] text-[#203430] rounded-xl border border-[#EBECEB] space-y-1.5">
+                  <div className="flex items-center gap-2 text-[#203430]">
+                    <Sliders className="h-4.5 w-4.5 shrink-0 text-[#63716E]" />
                     <span className="font-bold text-xs">Profile Incomplete</span>
                   </div>
-                  <p className="text-[11px] text-slate-600 font-medium leading-relaxed">
+                  <p className="text-[11px] text-[#63716E] font-medium leading-relaxed">
                     Personal telephone verification requires parameters completion prior to enabling critical SMS backup.
                   </p>
                 </div>
@@ -622,9 +684,9 @@ export default function NotificationsPage() {
             </div>
 
             {/* Notification Toggles Console */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-3xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <SlidersHorizontal className="h-5 w-5 text-[#006b5f] shrink-0" />
+            <div className="bg-white rounded-2xl border border-[#EBECEB] p-4 sm:p-6 shadow-3xs space-y-4">
+              <h3 className="font-display text-sm font-bold text-[#203430] flex items-center gap-2">
+                <SlidersHorizontal className="h-5 w-5 text-[#0E4D41] shrink-0" />
                 <span>Notification Toggles</span>
               </h3>
 
@@ -632,13 +694,13 @@ export default function NotificationsPage() {
                 {/* Email Toggles */}
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Email Alerts</span>
-                    <span className="text-[10px] text-slate-400 font-semibold leading-normal mt-0.5">Daily summary & important digests</span>
+                    <span className="text-xs font-bold text-[#203430]">Email Alerts</span>
+                    <span className="text-[10px] text-[#63716E] font-semibold leading-normal mt-0.5">Daily summary & important digests</span>
                   </div>
                   <button 
                     type="button"
                     onClick={() => { setEmailAlerts(!emailAlerts); showToast(`Email alerts toggled ${!emailAlerts ? "ON" : "OFF"}`); }}
-                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${emailAlerts ? "bg-[#006b5f]" : "bg-slate-200"}`}
+                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${emailAlerts ? "bg-[#0E4D41]" : "bg-slate-200"}`}
                   >
                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${emailAlerts ? "translate-x-4" : "translate-x-0"}`} />
                   </button>
@@ -647,13 +709,13 @@ export default function NotificationsPage() {
                 {/* Push Toggle */}
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Push Notifications</span>
-                    <span className="text-[10px] text-slate-400 font-semibold leading-normal mt-0.5">Real-time team tags & messages</span>
+                    <span className="text-xs font-bold text-[#203430]">Push Notifications</span>
+                    <span className="text-[10px] text-[#63716E] font-semibold leading-normal mt-0.5">Real-time team tags & messages</span>
                   </div>
                   <button 
                     type="button"
                     onClick={() => { setPushNotifications(!pushNotifications); showToast(`Push notifications toggled ${!pushNotifications ? "ON" : "OFF"}`); }}
-                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${pushNotifications ? "bg-[#006b5f]" : "bg-slate-200"}`}
+                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${pushNotifications ? "bg-[#0E4D41]" : "bg-slate-200"}`}
                   >
                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${pushNotifications ? "translate-x-4" : "translate-x-0"}`} />
                   </button>
@@ -662,25 +724,25 @@ export default function NotificationsPage() {
                 {/* Desktop Toggle */}
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Desktop Popups</span>
-                    <span className="text-[10px] text-slate-400 font-semibold leading-normal mt-0.5">In-browser active floating reminders</span>
+                    <span className="text-xs font-bold text-[#203430]">Desktop Popups</span>
+                    <span className="text-[10px] text-[#63716E] font-semibold leading-normal mt-0.5">In-browser active floating reminders</span>
                   </div>
                   <button 
                     type="button"
                     onClick={() => { setDesktopPopups(!desktopPopups); showToast(`Desktop notifications toggled ${!desktopPopups ? "ON" : "OFF"}`); }}
-                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${desktopPopups ? "bg-[#006b5f]" : "bg-slate-200"}`}
+                    className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${desktopPopups ? "bg-[#0E4D41]" : "bg-slate-200"}`}
                   >
                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${desktopPopups ? "translate-x-4" : "translate-x-0"}`} />
                   </button>
                 </div>
 
                 {/* Chevron divider */}
-                <div className="h-px bg-slate-100 my-2" />
+                <div className="h-px bg-[#EBECEB] my-2" />
 
                 <button 
                   type="button"
                   onClick={() => showToast("Personal configurations redirected!")}
-                  className="w-full flex items-center justify-center gap-1 text-[#006b5f] hover:underline font-bold text-xs py-1 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1 text-[#0E4D41] hover:underline font-bold text-xs py-1 cursor-pointer"
                 >
                   <span>Manage All Settings</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -690,13 +752,13 @@ export default function NotificationsPage() {
             </div>
 
             {/* Clean Inbox? Auto-archiving Promo Card */}
-            <div className="bg-[#006b5f] text-white rounded-2xl relative overflow-hidden shadow-md p-4 sm:p-6 space-y-3 sm:space-y-4">
+            <div className="bg-[#0E4D41] text-white rounded-2xl relative overflow-hidden shadow-md p-4 sm:p-6 space-y-3 sm:space-y-4">
               <div className="absolute right-[-24px] bottom-[-24px] opacity-10">
                 <Sparkles className="h-36 w-36 rotate-12" />
               </div>
 
               <div className="relative z-10 space-y-2.5 sm:space-y-3">
-                <h4 className="text-base sm:text-lg font-black tracking-tight leading-none">Clean Inbox?</h4>
+                <h4 className="font-display text-base sm:text-lg font-bold tracking-tight leading-none">Clean Inbox?</h4>
                 <p className="text-xs leading-normal opacity-90 font-medium">
                   Automate your notification archiving criteria automatically to maintain your focus parameters perfectly.
                 </p>
@@ -704,7 +766,7 @@ export default function NotificationsPage() {
                   <button 
                     type="button"
                     onClick={handleSetArchivingRules}
-                    className="px-4 py-2 sm:px-4.5 sm:py-2.5 bg-white text-[#006b5f] rounded-xl font-bold text-xs hover:bg-slate-50 shadow-sm transition-all cursor-pointer active:scale-97"
+                    className="px-4 py-2 sm:px-4.5 sm:py-2.5 bg-white text-[#0E4D41] rounded-xl font-bold text-xs hover:bg-[#F7F9F8] shadow-sm transition-all cursor-pointer active:scale-97"
                   >
                     Set Archiving Rules
                   </button>
@@ -724,7 +786,7 @@ export default function NotificationsPage() {
             id: "notif-mark-read",
             label: "Mark All Read",
             icon: <CheckCheck className="h-3.5 w-3.5" />,
-            variant: "mint",
+            variant: "forest",
             onClick: handleMarkAllAsRead,
           },
           ...(isSystemAdmin
@@ -733,7 +795,7 @@ export default function NotificationsPage() {
                   id: "notif-system",
                   label: "System",
                   icon: <ShieldAlert className="h-3.5 w-3.5" />,
-                  variant: activeCategory === "system" ? ("forest" as const) : ("sage" as const),
+                  variant: "neutral" as const,
                   onClick: () => {
                     setActiveCategory("system");
                     setSelectedIds([]);
@@ -745,7 +807,7 @@ export default function NotificationsPage() {
                   id: "notif-requests",
                   label: "Requests",
                   icon: <Bell className="h-3.5 w-3.5" />,
-                  variant: activeCategory === "requests" ? ("forest" as const) : ("sage" as const),
+                  variant: "neutral" as const,
                   onClick: () => {
                     setActiveCategory("requests");
                     setSelectedIds([]);
@@ -756,7 +818,7 @@ export default function NotificationsPage() {
             id: "notif-all",
             label: "All Alerts",
             icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
-            variant: activeCategory === "all" ? "forest" : "neutral",
+            variant: "neutral",
             onClick: () => {
               setActiveCategory("all");
               setSelectedIds([]);

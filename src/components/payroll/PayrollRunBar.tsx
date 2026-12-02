@@ -167,9 +167,9 @@ export function PayrollRunBar({
             <button
               type="button"
               onClick={() => exportFile("bank")}
-              className="h-9 px-3 rounded-xl text-xs font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#D8ECBE] cursor-pointer flex items-center gap-1.5"
+              className="h-9 px-3 rounded-xl text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] cursor-pointer flex items-center gap-1.5"
             >
-              <Banknote className="h-3.5 w-3.5" /> Bank File
+              <Banknote className="h-3.5 w-3.5 text-[#0E4D41]" /> Bank File
             </button>
           )}
           {isMaker && run.status === "Open" && (
@@ -178,7 +178,7 @@ export function PayrollRunBar({
               disabled={!allProcessed}
               title={allProcessed ? "" : "Finalize every payslip first"}
               onClick={() => act(submitRun(period, actor, headcount), `${period} payroll sent to HR for approval`)}
-              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
             >
               <Send className="h-3.5 w-3.5" /> Submit for Approval
             </button>
@@ -188,14 +188,14 @@ export function PayrollRunBar({
               <button
                 type="button"
                 onClick={() => setReturning(true)}
-                className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
+                className="h-9 px-3 rounded-xl text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] cursor-pointer flex items-center gap-1.5"
               >
                 <Undo2 className="h-3.5 w-3.5" /> Send Back
               </button>
               <button
                 type="button"
                 onClick={() => act(approveRun(period, actor), `${period} payroll approved`)}
-                className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+                className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-2xs cursor-pointer flex items-center gap-1.5"
               >
                 <ShieldCheck className="h-3.5 w-3.5" /> Approve Payroll
               </button>
@@ -205,7 +205,7 @@ export function PayrollRunBar({
             <button
               type="button"
               onClick={() => setConfirmPay(true)}
-              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-2xs cursor-pointer flex items-center gap-1.5"
             >
               <Lock className="h-3.5 w-3.5" /> Disburse & Lock
             </button>
@@ -291,7 +291,7 @@ export function PayrollRunBar({
                 act(res, `${period} paid · ${res.paid ?? 0} payslips · ${res.claims ?? 0} medical claim(s) reimbursed`);
                 setConfirmPay(false);
               }}
-              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer"
+              className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] cursor-pointer"
             >
               Confirm Payment
             </button>

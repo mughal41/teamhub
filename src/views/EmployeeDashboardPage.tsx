@@ -11,6 +11,8 @@ import {
   PayrollItem,
 } from "../lib/db";
 import { Card } from "../components/ui/LayoutAddons";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import {
   MoreHorizontal,
   ChevronLeft,
@@ -894,12 +896,7 @@ export default function EmployeeDashboardPage() {
             <button
               type="button"
               onClick={handleToggleLivePunch}
-              className={cn(
-                "inline-flex items-center justify-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-[10px] border-none cursor-pointer transition-colors shadow-sm whitespace-nowrap shrink-0",
-                livePunch.clockedIn
-                  ? "bg-[#0E4D41] hover:bg-[#175f51] text-white"
-                  : "bg-[#28C2A9] hover:bg-[#209f8a] text-white"
-              )}
+              className="inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold px-3.5 py-2 rounded-[10px] border-none cursor-pointer transition-colors shadow-xs whitespace-nowrap shrink-0 bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
             >
               {livePunch.clockedIn ? (
                 <>
@@ -917,7 +914,7 @@ export default function EmployeeDashboardPage() {
             <button
               type="button"
               onClick={openLeaveModal}
-              className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] px-3.5 py-2 rounded-[10px] border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] px-3.5 py-2 rounded-[10px] cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span>Apply Leave</span>
@@ -950,16 +947,31 @@ export default function EmployeeDashboardPage() {
               sub: livePunch.clockedIn
                 ? `Shift 09:00–17:00 · ${livePunch.model}`
                 : "Shift ended · Tap Punch In to resume",
+              mobileSub: livePunch.clockedIn
+                ? `09:00–17:00 · ${livePunch.model || "Onsite"}`
+                : "Shift ended · Tap to punch",
               actions: [
                 {
                   label: livePunch.clockedIn ? "Punch Out Now" : "Punch In Now",
+                  description: livePunch.clockedIn
+                    ? "End your shift and save clock-out time"
+                    : "Start today's attendance shift",
+                  icon: livePunch.clockedIn ? <LogOut className="h-4 w-4" /> : <LogIn className="h-4 w-4" />,
+                  tone: "primary" as const,
                   act: handleToggleLivePunch,
                 },
                 {
                   label: "Request Punch Correction",
+                  description: "Fix a missed or wrong check-in/out time",
+                  icon: <Clock className="h-4 w-4" />,
                   act: () => openFixModal(myAttendance[0] ?? null),
                 },
-                { label: "Open My Attendance", act: () => navigate("/attendance") },
+                {
+                  label: "Open My Attendance",
+                  description: "See full monthly attendance history",
+                  icon: <CalendarDays className="h-4 w-4" />,
+                  act: () => navigate("/attendance"),
+                },
               ],
             },
             {
@@ -968,17 +980,25 @@ export default function EmployeeDashboardPage() {
               val: `${attendanceCounts.onTime}/${Math.max(1, myAttendance.length)}`,
               unit: "On-Time Shifts",
               sub: `${attendanceCounts.late} Late · ${attendanceCounts.pendingFix} Correction Pending`,
+              mobileSub: `${attendanceCounts.late} Late · ${attendanceCounts.pendingFix} Pending`,
               actions: [
                 {
                   label: "View Attendance Logs",
+                  description: "Jump to your recent shift records below",
+                  icon: <CalendarDays className="h-4 w-4" />,
                   act: () => setActiveTab("attendance"),
                 },
                 {
                   label: "Request Punch Correction",
+                  description: "Fix a missed or wrong punch time",
+                  icon: <Clock className="h-4 w-4" />,
+                  tone: "primary" as const,
                   act: () => openFixModal(myAttendance[0] ?? null),
                 },
                 {
                   label: "Open Attendance Page",
+                  description: "View full calendar & attendance stats",
+                  icon: <ArrowUpRight className="h-4 w-4" />,
                   act: () => navigate("/attendance"),
                 },
               ],
@@ -989,9 +1009,21 @@ export default function EmployeeDashboardPage() {
               val: `${leaveSummary.totalRemaining} Days`,
               unit: "Available",
               sub: `Annual ${leaveSummary.annual}d · Sick ${leaveSummary.sick}d · Casual ${leaveSummary.casual}d`,
+              mobileSub: `${leaveSummary.annual}d Annual · ${leaveSummary.sick}d Sick`,
               actions: [
-                { label: "Apply for Leave", act: openLeaveModal },
-                { label: "Open Leave History", act: () => navigate("/leave") },
+                {
+                  label: "Apply for Leave",
+                  description: "Submit a new annual, sick, or casual leave",
+                  icon: <Plus className="h-4 w-4" />,
+                  tone: "primary" as const,
+                  act: openLeaveModal,
+                },
+                {
+                  label: "Open Leave History",
+                  description: "Track approval status and remaining days",
+                  icon: <CalendarDays className="h-4 w-4" />,
+                  act: () => navigate("/leave"),
+                },
               ],
             },
             {
@@ -1000,10 +1032,22 @@ export default function EmployeeDashboardPage() {
               val: myPayslip?.total || "$3,400",
               unit: myPayslip?.status ? `Net ${myPayslip.status}` : "Net Paid",
               sub: `Issued ${myPayslip?.date || "28 Jun 35"} · View & Download PDF`,
+              mobileSub: `${(myPayslip?.date || "28 Jun 35").replace(/\s+20/, " ")} · View PDF`,
               onBannerClick: () => setIsPayslipOpen(true),
               actions: [
-                { label: "View & Download Payslip PDF", act: () => setIsPayslipOpen(true) },
-                { label: "Open My Payroll", act: () => navigate("/payroll") },
+                {
+                  label: "View & Download Payslip PDF",
+                  description: "Inspect earnings, deductions, and export PDF",
+                  icon: <Download className="h-4 w-4" />,
+                  tone: "primary" as const,
+                  act: () => setIsPayslipOpen(true),
+                },
+                {
+                  label: "Open My Payroll",
+                  description: "View salary history and past payslips",
+                  icon: <ArrowUpRight className="h-4 w-4" />,
+                  act: () => navigate("/payroll"),
+                },
               ],
             },
           ].map((stat) => (
@@ -1014,41 +1058,20 @@ export default function EmployeeDashboardPage() {
               <div className="space-y-1 sm:space-y-2">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11.5px] sm:text-[14px] text-[#63716E] truncate">{stat.label}</span>
-                  <div className="relative inline-block text-left">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveMenu(activeMenu === stat.id ? null : stat.id)
-                      }
-                      className="p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer border-none bg-transparent"
-                      aria-label={`${stat.label} options`}
-                    >
-                      <MoreHorizontal className="h-4 w-4 text-[#A4ACAB]" />
-                    </button>
-                    {activeMenu === stat.id && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-[199]"
-                          onClick={() => setActiveMenu(null)}
-                        />
-                        <div className="absolute right-0 top-7 z-[200] w-52 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1.5 text-left animate-in fade-in duration-100">
-                          {stat.actions.map((act, i) => (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => {
-                                act.act();
-                                setActiveMenu(null);
-                              }}
-                              className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold transition-colors cursor-pointer border-none bg-transparent"
-                            >
-                              {act.label}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <CardActionMenu
+                    open={activeMenu === stat.id}
+                    onOpenChange={(next) => setActiveMenu(next ? stat.id : null)}
+                    title={stat.label}
+                    subtitle={`${stat.val} · ${stat.unit}`}
+                    ariaLabel={`${stat.label} options`}
+                    actions={stat.actions.map((a) => ({
+                      label: a.label,
+                      description: a.description,
+                      icon: a.icon,
+                      tone: a.tone,
+                      onClick: a.act,
+                    }))}
+                  />
                 </div>
                 <div className="flex items-baseline gap-1.5 flex-wrap">
                   <span className="text-[19px] sm:text-[28px] font-bold text-[#203430] leading-none tabular-nums">
@@ -1063,16 +1086,18 @@ export default function EmployeeDashboardPage() {
                 <button
                   type="button"
                   onClick={stat.onBannerClick}
-                  className="bg-[#E4F2D3] hover:bg-[#d8ebc3] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px] text-left w-full border-none cursor-pointer transition-colors"
+                  className="bg-[#F7F9F8] hover:bg-[#F2F4F3] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px] text-left w-full cursor-pointer transition-colors"
                 >
                   <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                    {stat.sub}
+                    <span className="sm:hidden">{stat.mobileSub}</span>
+                    <span className="hidden sm:inline">{stat.sub}</span>
                   </p>
                 </button>
               ) : (
-                <div className="bg-[#E4F2D3] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px]">
+                <div className="bg-[#F7F9F8] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px]">
                   <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                    {stat.sub}
+                    <span className="sm:hidden">{stat.mobileSub}</span>
+                    <span className="hidden sm:inline">{stat.sub}</span>
                   </p>
                 </div>
               )}
@@ -1148,8 +1173,8 @@ export default function EmployeeDashboardPage() {
                                   className={cn(
                                     "py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer border-none transition-all text-center",
                                     calendarMonth === mIdx
-                                      ? "bg-[#35BFA3] text-white font-bold shadow-sm"
-                                      : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
+                                      ? "bg-[#0E4D41] text-white font-bold shadow-xs"
+                                      : "bg-[#F7F7F7] text-[#203430] hover:bg-[#EBECEB]"
                                   )}
                                 >
                                   {mName.slice(0, 3)}
@@ -1161,11 +1186,11 @@ export default function EmployeeDashboardPage() {
                       )}
                     </div>
 
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={handlePrevMonth}
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-[#F7F8F7] hover:bg-[#EBECEB] text-[#203430] border border-[#EBECEB] cursor-pointer transition-colors"
                         title="Previous Month"
                       >
                         <ChevronLeft className="h-4 w-4" />
@@ -1173,7 +1198,7 @@ export default function EmployeeDashboardPage() {
                       <button
                         type="button"
                         onClick={handleNextMonth}
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-[#F7F8F7] hover:bg-[#EBECEB] text-[#203430] border border-[#EBECEB] cursor-pointer transition-colors"
                         title="Next Month"
                       >
                         <ChevronRight className="h-4 w-4" />
@@ -1213,9 +1238,9 @@ export default function EmployeeDashboardPage() {
                             className={cn(
                               "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all tabular-nums relative",
                               isSelected
-                                ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#0E4D41]/20"
+                                ? "bg-[#0E4D41] text-white font-bold ring-2 ring-[#0E4D41]/20"
                                 : hasEvent
-                                  ? "bg-[#0E4D41] text-white font-bold"
+                                  ? "bg-[#F2F4F3] text-[#0E4D41] font-bold ring-1 ring-[#DCE2E0]"
                                   : "text-[#203430] hover:bg-[#F7F7F7]"
                             )}
                           >
@@ -1236,15 +1261,15 @@ export default function EmployeeDashboardPage() {
                 {/* Bottom Section: Toggleable My Schedules | Upcoming Events, Birthdays & Holidays */}
                 <div className="space-y-3 flex-1 flex flex-col justify-start overflow-y-auto pr-0.5">
                   <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
-                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                    <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                       <button
                         type="button"
                         onClick={() => setScheduleTab("schedule")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "schedule"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                         )}
                       >
                         My Schedules
@@ -1253,10 +1278,10 @@ export default function EmployeeDashboardPage() {
                         type="button"
                         onClick={() => setScheduleTab("upcoming")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "upcoming"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                         )}
                       >
                         Upcoming ({upcomingEvents.length})
@@ -1270,16 +1295,17 @@ export default function EmployeeDashboardPage() {
                           setScheduleTab("schedule");
                           setShowAddEvent(!showAddEvent);
                         }}
-                        className="text-[10px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2 py-1 rounded-[8px] cursor-pointer transition-colors border-none whitespace-nowrap"
+                        className="h-8 text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap inline-flex items-center gap-1"
                       >
-                        + Add Event
+                        <Plus className="h-3 w-3 text-[#0E4D41]" />
+                        <span>Add Event</span>
                       </button>
                       <TeamHubDatePicker
                         mode="date"
                         year={calendarYear}
                         month={calendarMonth}
                         day={selectedDay}
-                        buttonClassName="px-2.5 py-1 text-[12px]"
+                        buttonClassName="h-8 px-2.5 text-[11px]"
                         onChange={({ year: y, month: m, day: d }) => {
                           setCalendarYear(y);
                           setCalendarMonth(m);
@@ -1340,7 +1366,7 @@ export default function EmployeeDashboardPage() {
                           </button>
                           <button
                             type="submit"
-                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28A38B] cursor-pointer border-none"
+                            className="text-[10px] font-bold bg-[#0E4D41] text-white px-2.5 py-1 rounded hover:bg-[#0B3C32] cursor-pointer border-none"
                           >
                             Save
                           </button>
@@ -1387,7 +1413,7 @@ export default function EmployeeDashboardPage() {
                               {s.title}
                             </h4>
                             <div className="flex items-center justify-between pt-0.5">
-                              <span className="bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-medium px-2 py-0.5 rounded-[6px]">
+                              <span className="bg-[#F4F6F5] text-[#4A5754] border border-[#EBECEB] text-[10px] font-medium px-2 py-0.5 rounded-[6px]">
                                 {s.location}
                               </span>
                               {s.users.length > 0 && (
@@ -1415,54 +1441,63 @@ export default function EmployeeDashboardPage() {
                   ) : (
                     /* Upcoming Birthdays, Public Holidays, International Days & Meetings Tab */
                     <div className="space-y-1.5 mt-1">
-                      {upcomingEvents.map((ev, idx) => (
-                        <button
-                          key={ev.id || idx}
-                          type="button"
-                          onClick={() => {
-                            setCalendarMonth(ev.month);
-                            setSelectedDay(ev.day);
-                            setScheduleTab("schedule");
-                          }}
-                          className="w-full text-left bg-[#F7F7F7]/80 hover:bg-[#E4F2D3]/45 px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 transition-colors border-none cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div
-                              className={cn(
-                                "h-6 w-6 rounded-lg flex items-center justify-center shrink-0",
-                                ev.kind === "birthday"
-                                  ? "bg-amber-100 text-amber-700"
-                                  : ev.kind === "holiday"
-                                    ? "bg-[#0E4D41] text-white"
-                                    : ev.kind === "international"
-                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                      : "bg-white text-[#35BFA3] border border-[#E5E6E6]"
-                              )}
-                            >
-                              {ev.kind === "birthday" ? (
-                                <Cake className="h-3.5 w-3.5" />
-                              ) : ev.kind === "holiday" ? (
-                                <Sparkles className="h-3.5 w-3.5" />
-                              ) : ev.kind === "international" ? (
-                                <Globe className="h-3.5 w-3.5" />
-                              ) : (
-                                <CalendarDays className="h-3.5 w-3.5" />
-                              )}
+                      {upcomingEvents.length === 0 ? (
+                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F7F7]/50">
+                          <CalendarDays className="h-6 w-6 text-[#A4ACAB]" />
+                          <p className="text-[12px] font-bold text-[#63716E]">
+                            No upcoming events or milestones
+                          </p>
+                        </div>
+                      ) : (
+                        upcomingEvents.map((ev, idx) => (
+                          <button
+                            key={ev.id || idx}
+                            type="button"
+                            onClick={() => {
+                              setCalendarMonth(ev.month);
+                              setSelectedDay(ev.day);
+                              setScheduleTab("schedule");
+                            }}
+                            className="w-full text-left bg-[#F7F7F7]/80 hover:bg-[#F4F6F5] px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 transition-colors border-none cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div
+                                className={cn(
+                                  "h-6 w-6 rounded-lg flex items-center justify-center shrink-0",
+                                  ev.kind === "birthday"
+                                    ? "bg-amber-100 text-amber-700"
+                                    : ev.kind === "holiday"
+                                      ? "bg-[#0E4D41] text-white"
+                                      : ev.kind === "international"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : "bg-white text-[#0E4D41] border border-[#E5E6E6]"
+                                )}
+                              >
+                                {ev.kind === "birthday" ? (
+                                  <Cake className="h-3.5 w-3.5" />
+                                ) : ev.kind === "holiday" ? (
+                                  <Sparkles className="h-3.5 w-3.5" />
+                                ) : ev.kind === "international" ? (
+                                  <Globe className="h-3.5 w-3.5" />
+                                ) : (
+                                  <CalendarDays className="h-3.5 w-3.5" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold text-[#203430] truncate">
+                                  {ev.title}
+                                </p>
+                                <p className="text-[10px] text-[#63716E] truncate">
+                                  {ev.category} · {ev.location}
+                                </p>
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-semibold text-[#203430] truncate">
-                                {ev.title}
-                              </p>
-                              <p className="text-[10px] text-[#63716E] truncate">
-                                {ev.category} · {ev.location}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="text-[10px] font-bold text-[#0E4D41] bg-white px-2 py-0.5 rounded-[6px] border border-[#E5E6E6] shrink-0 tabular-nums">
-                            {ev.day} {MONTH_NAMES[ev.month].slice(0, 3)}
-                          </span>
-                        </button>
-                      ))}
+                            <span className="text-[10px] font-bold text-[#0E4D41] bg-white px-2 py-0.5 rounded-[6px] border border-[#E5E6E6] shrink-0 tabular-nums">
+                              {ev.day} {MONTH_NAMES[ev.month].slice(0, 3)}
+                            </span>
+                          </button>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
@@ -1483,7 +1518,7 @@ export default function EmployeeDashboardPage() {
                       onPresetSelect={(p) => setAttendanceTimeframe(p)}
                       onChange={({ label: l }) => setAttendanceTimeframe(l)}
                       icon={false}
-                      buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] px-3 py-1 font-medium"
+                      buttonClassName="text-[12px] px-3 py-1 font-semibold"
                     />
                   </div>
 
@@ -1543,48 +1578,29 @@ export default function EmployeeDashboardPage() {
                     <h3 className="text-[16px] font-semibold text-[#203430]">
                       My Performance & Goals
                     </h3>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveMenu(activeMenu === "gaugeMenu" ? null : "gaugeMenu")
-                        }
-                        className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                        aria-label="Performance options"
-                      >
-                        <MoreHorizontal className="h-5 w-5 text-[#363B3F]" />
-                      </button>
-                      {activeMenu === "gaugeMenu" && (
-                        <>
-                          <div
-                            className="fixed inset-0 z-[199]"
-                            onClick={() => setActiveMenu(null)}
-                          />
-                          <div className="absolute right-0 top-7 z-[200] w-52 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenu(null);
-                                navigate("/my-profile");
-                              }}
-                              className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                            >
-                              View Full Employee Profile
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenu(null);
-                                navigate("/calendar");
-                              }}
-                              className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                            >
-                              Open 1:1 Review Calendar
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    <CardActionMenu
+                      open={activeMenu === "gaugeMenu"}
+                      onOpenChange={(next) => setActiveMenu(next ? "gaugeMenu" : null)}
+                      title="My Performance & Goals"
+                      subtitle="Profile and review options"
+                      ariaLabel="Performance options"
+                      triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                      iconClassName="h-5 w-5 text-[#363B3F]"
+                      actions={[
+                        {
+                          label: "View Full Employee Profile",
+                          description: "Open personal & performance details",
+                          icon: <ArrowUpRight className="h-4 w-4" />,
+                          onClick: () => navigate("/my-profile"),
+                        },
+                        {
+                          label: "Open 1:1 Review Calendar",
+                          description: "Check upcoming review meetings",
+                          icon: <CalendarDays className="h-4 w-4" />,
+                          onClick: () => navigate("/calendar"),
+                        },
+                      ]}
+                    />
                   </div>
 
                   {/* Semi-Circular Gauge SVG (Overall Evaluation Score) */}
@@ -1633,7 +1649,7 @@ export default function EmployeeDashboardPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/my-profile")}
-                    className="bg-[#E4F2D3] hover:bg-[#d8ebc3] p-2 rounded-[8px] text-center w-full border-none cursor-pointer transition-colors"
+                    className="bg-[#F7F9F8] hover:bg-[#F2F4F3] border border-[#EBECEB] p-2 rounded-[8px] text-center w-full cursor-pointer transition-colors"
                   >
                     <p className="text-[11px] text-[#63716E]">
                       Next 1:1 Check-In:{" "}
@@ -1682,13 +1698,129 @@ export default function EmployeeDashboardPage() {
 
             {/* Bottom Sub-row: Interactive Self-Service Table Card (448px height on desktop) */}
             <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between gap-3 h-auto lg:h-[448px]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Mobile Header & Toolbar (< 640px) — calm tabs + single neutral filter row (primary CTA lives in thumb bar) */}
+              <div className="sm:hidden space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[15.5px] font-bold text-[#203430]">
+                    My Logs
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-[#F4F6F5] border border-[#EBECEB] text-[#4A5754] text-[10.5px] font-semibold tabular-nums">
+                    {leaveSummary.totalRemaining}d Leave Left
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
+                  {(
+                    [
+                      {
+                        id: "attendance",
+                        label: `Attendance (${myAttendance.length})`,
+                        icon: Clock,
+                      },
+                      {
+                        id: "leaves",
+                        label: `Leaves (${myLeaves.length})`,
+                        icon: CalendarDays,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const TabIcon = tab.icon;
+                    return (
+                      <button
+                        key={`mob-tab-${tab.id}`}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          setTablePage(1);
+                        }}
+                        className={cn(
+                          "h-8 px-2 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
+                          activeTab === tab.id
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-medium"
+                        )}
+                      >
+                        <TabIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <TeamHubDatePicker
+                    mode="hybrid"
+                    label={tableTimeframe}
+                    presets={["This Week", "This Month", "Last Month"]}
+                    onPresetSelect={(p) => setTableTimeframe(p)}
+                    onChange={({ label: l }) => setTableTimeframe(l)}
+                    icon={false}
+                    buttonClassName="text-[11.5px] h-8 px-3 font-semibold rounded-[8px]"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(activeTab === "attendance" ? "/attendance" : "/leave")}
+                    className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0E4D41] hover:underline bg-transparent border-none cursor-pointer px-1 py-1 whitespace-nowrap"
+                  >
+                    <span>{activeTab === "attendance" ? "Full Attendance" : "Leave History"}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Contextual Mobile 3-Stat Strip */}
+                {activeTab === "attendance" ? (
+                  <div className="grid grid-cols-3 rounded-xl bg-[#F7F9F8] border border-[#EBECEB] py-2 px-1 text-center divide-x divide-[#E5E6E6]">
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {attendanceCounts.onTime}
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">On-Time</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {attendanceCounts.late}
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">Late</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {attendanceCounts.pendingFix}
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">Pending Fix</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 rounded-xl bg-[#F7F9F8] border border-[#EBECEB] py-2 px-1 text-center divide-x divide-[#E5E6E6]">
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {leaveSummary.annual}d
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">Annual</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {leaveSummary.sick}d
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">Sick</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-bold text-[#203430] tabular-nums leading-none">
+                        {leaveSummary.casual}d
+                      </p>
+                      <p className="text-[10px] text-[#63716E] mt-1">Casual</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop / Tablet Header */}
+              <div className="hidden sm:flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3 flex-wrap">
-                  <h3 className="text-[16px] font-semibold text-[#203430]">
+                  <h3 className="text-[16px] font-bold text-[#203430]">
                     My Attendance & Leave Logs
                   </h3>
-                  {/* Interactive Segmented Tabs (Timesheet halted) */}
-                  <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                  <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                     {(
                       [
                         { id: "attendance", label: "Attendance" },
@@ -1703,10 +1835,10 @@ export default function EmployeeDashboardPage() {
                           setTablePage(1);
                         }}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap shrink-0",
+                          "px-2.5 py-1 text-[11px] rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap shrink-0",
                           activeTab === tab.id
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-medium hover:text-[#203430]"
                         )}
                       >
                         {tab.label}
@@ -1723,16 +1855,16 @@ export default function EmployeeDashboardPage() {
                     onPresetSelect={(p) => setTableTimeframe(p)}
                     onChange={({ label: l }) => setTableTimeframe(l)}
                     icon={false}
-                    buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] px-3 py-1.5 font-medium"
+                    buttonClassName="text-[12px] px-3 py-1.5 font-semibold"
                   />
 
                   {activeTab === "attendance" && (
                     <button
                       type="button"
                       onClick={() => openFixModal(myAttendance[0] ?? null)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#35BFA3] hover:bg-[#28C2A9] text-white px-2.5 sm:px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold bg-[#0E4D41] hover:bg-[#0B3C32] text-white px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-xs"
                     >
-                      <Clock className="h-3 w-3" />
+                      <Clock className="h-3.5 w-3.5" />
                       <span>Request Correction</span>
                     </button>
                   )}
@@ -1741,138 +1873,201 @@ export default function EmployeeDashboardPage() {
                     <button
                       type="button"
                       onClick={openLeaveModal}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#28C2A9] hover:bg-[#209f8a] text-white px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold bg-[#0E4D41] hover:bg-[#0B3C32] text-white px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-xs"
                     >
-                      <Plus className="h-3 w-3" />
-                      Apply Leave
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Apply Leave</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Numbers Summary Row with Dividers (4-col compact grid on mobile, inline flex on sm+) */}
-              <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 sm:gap-6 py-1 border-b border-[#E5E6E6] pb-2.5 sm:pb-3">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 sm:pr-6 border-r border-[#E5E6E6] pr-1.5">
-                  <span className="text-[18px] sm:text-[28px] font-bold text-[#203430] tabular-nums leading-none">
+              {/* Desktop Numbers Summary Row with Dividers (unchanged >= 640px) */}
+              <div className="hidden sm:flex items-center gap-6 py-1 border-b border-[#E5E6E6] pb-3">
+                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
+                  <span className="text-[28px] font-bold text-[#203430] tabular-nums leading-none">
                     {attendanceCounts.onTime}
                   </span>
-                  <span className="text-[9.5px] sm:text-[11px] text-[#63716E] leading-tight mt-0.5 sm:mt-0">On-Time</span>
+                  <span className="text-[11px] text-[#63716E] leading-tight">On-Time</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 sm:pr-6 border-r border-[#E5E6E6] pr-1.5">
-                  <span className="text-[18px] sm:text-[28px] font-bold text-[#203430] tabular-nums leading-none">
+                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
+                  <span className="text-[28px] font-bold text-[#203430] tabular-nums leading-none">
                     {attendanceCounts.late}
                   </span>
-                  <span className="text-[9.5px] sm:text-[11px] text-[#63716E] leading-tight mt-0.5 sm:mt-0">Late</span>
+                  <span className="text-[11px] text-[#63716E] leading-tight">Late</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 sm:pr-6 border-r border-[#E5E6E6] pr-1.5">
-                  <span className="text-[18px] sm:text-[28px] font-bold text-[#203430] tabular-nums leading-none">
+                <div className="flex items-center gap-2 pr-6 border-r border-[#E5E6E6]">
+                  <span className="text-[28px] font-bold text-[#203430] tabular-nums leading-none">
                     {attendanceCounts.pendingFix}
                   </span>
-                  <span className="text-[9.5px] sm:text-[11px] text-[#63716E] leading-tight mt-0.5 sm:mt-0">Fixes</span>
+                  <span className="text-[11px] text-[#63716E] leading-tight">Fixes</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                  <span className="text-[18px] sm:text-[28px] font-bold text-[#203430] tabular-nums leading-none">
+                <div className="flex items-center gap-2">
+                  <span className="text-[28px] font-bold text-[#203430] tabular-nums leading-none">
                     {leaveSummary.totalRemaining}d
                   </span>
-                  <span className="text-[9.5px] sm:text-[11px] text-[#63716E] leading-tight mt-0.5 sm:mt-0">Leave Left</span>
+                  <span className="text-[11px] text-[#63716E] leading-tight">Leave Left</span>
                 </div>
               </div>
 
-              {/* Mobile Thumb-Friendly Compact List (sm:hidden) */}
-              <div className="sm:hidden divide-y divide-[#EBECEB] border-y border-[#EBECEB] -mx-4 px-4">
+              {/* Mobile Progressive-Disclosure Cardons (sm:hidden) */}
+              <div className="sm:hidden space-y-2.5">
                 {activeTab === "attendance" &&
                   (pagedAttendance.length === 0 ? (
-                    <div className="py-5 text-center space-y-2">
-                      <p className="text-[11.5px] text-[#63716E]">
-                        No attendance logs recorded yet.
+                    <div className="py-7 text-center space-y-2 rounded-xl bg-[#F7F9F8] border border-dashed border-[#DCE2E0] p-4">
+                      <Clock className="h-6 w-6 text-[#A4ACAB] mx-auto" />
+                      <p className="text-[12.5px] font-bold text-[#203430]">
+                        No attendance logs yet
+                      </p>
+                      <p className="text-[11px] text-[#63716E]">
+                        Punch in or submit a missing attendance request below.
                       </p>
                       <button
                         type="button"
                         onClick={() => openFixModal(null)}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#35BFA3] text-white text-[11px] font-bold border-none cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold border-none cursor-pointer"
                       >
                         <Clock className="h-3.5 w-3.5" />
                         Request Attendance
                       </button>
                     </div>
                   ) : (
-                    pagedAttendance.map((a, idx) => (
-                      <div
-                        key={`mob-att-${a.date}-${idx}`}
-                        className="py-2.5 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-[12px] font-bold text-[#203430] tabular-nums">
-                              {a.date}
-                            </p>
-                            <p className="text-[11px] text-[#63716E] tabular-nums">
-                              {a.in} – {a.out || "—"} · {a.duration} · {a.model}
-                            </p>
-                          </div>
-                          <span
-                            className={cn(
-                              "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10px] font-semibold whitespace-nowrap shrink-0",
-                              a.status === "On-Time"
-                                ? "bg-[#35BFA3] text-white"
-                                : a.status === "Late"
-                                  ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                  : "bg-[#E5E6E6] text-[#203430]"
-                            )}
-                          >
-                            {a.forwardedStatus === "Pending" ? `${a.status} · Pending` : a.status}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openFixModal(a)}
-                            className="flex-1 h-8 text-[11px] font-semibold text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#E4F2D3] px-2.5 rounded-lg border border-[#DCE2E0] cursor-pointer transition-colors whitespace-nowrap"
-                          >
-                            {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
-                          </button>
-                          {a.forwardedStatus === "Pending" && (
-                            <button
-                              type="button"
-                              onClick={() => handleWithdrawAttendanceFix(a)}
-                              className="h-8 px-2.5 rounded-lg text-[11px] font-semibold text-[#475569] hover:text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F7F7] cursor-pointer transition-colors whitespace-nowrap"
+                    pagedAttendance.map((a, idx) => {
+                      const timeLine = `${a.in || "—"} – ${a.out || "—"}`;
+                      const cleanMeta = [a.duration, a.model]
+                        .map((v) => (v || "").trim())
+                        .filter(Boolean)
+                        .join(" · ");
+                      return (
+                        <MobileCardon
+                          key={`mob-att-${a.date}-${idx}`}
+                          defaultExpanded={false}
+                          title={a.date}
+                          subtitle={cleanMeta || "Workday punch record"}
+                          badge={
+                            <span
+                              className={cn(
+                                "inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0",
+                                a.status === "On-Time"
+                                  ? "bg-[#35BFA3] text-white"
+                                  : a.status === "Late"
+                                    ? "bg-[#F4F6F5] text-[#203430] border border-[#DCE2E0]"
+                                    : "bg-[#E5E6E6] text-[#203430]"
+                              )}
                             >
-                              Withdraw
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))
+                              {a.forwardedStatus === "Pending" ? `${a.status} · Pending` : a.status}
+                            </span>
+                          }
+                          summarySlot={
+                            <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
+                              <span className="text-[#63716E]">
+                                Punch: <strong className="text-[#203430] font-semibold">{timeLine}</strong>
+                              </span>
+                            </div>
+                          }
+                          specs={[
+                            { label: "Check In", value: a.in || "—" },
+                            { label: "Check Out", value: a.out || "—" },
+                            { label: "Duration", value: a.duration || "Calculated on sign-out" },
+                            { label: "Work Mode", value: a.model || "Onsite" },
+                          ]}
+                          note={
+                            a.forwardedStatus === "Pending"
+                              ? "Fix request sent and awaiting review."
+                              : "Tap Fix Punch if your clock-in or clock-out needs an update."
+                          }
+                          actionsSlot={
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <button
+                                type="button"
+                                onClick={() => openFixModal(a)}
+                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] cursor-pointer transition-colors whitespace-nowrap"
+                              >
+                                <Clock className="h-3.5 w-3.5 text-[#63716E]" />
+                                <span>{a.forwardedStatus === "Pending" ? "Update Fix" : "Fix Punch"}</span>
+                              </button>
+                              <div className="flex items-center gap-1.5">
+                                {a.forwardedStatus === "Pending" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawAttendanceFix(a)}
+                                    className="h-8 px-2.5 rounded-lg text-[11px] font-semibold text-[#63716E] hover:text-[#203430] bg-white border border-[#DCE2E0] cursor-pointer whitespace-nowrap"
+                                  >
+                                    Withdraw
+                                  </button>
+                                )}
+                                <CardActionMenu
+                                  open={activeMenu === `mob-att-menu-${idx}`}
+                                  onOpenChange={(next) =>
+                                    setActiveMenu(next ? `mob-att-menu-${idx}` : null)
+                                  }
+                                  title={`Shift · ${a.date}`}
+                                  subtitle={timeLine}
+                                  actions={[
+                                    {
+                                      label: a.forwardedStatus === "Pending" ? "Update Punch Fix" : "Request Punch Fix",
+                                      icon: <Clock className="h-4 w-4" />,
+                                      tone: "primary",
+                                      onClick: () => openFixModal(a),
+                                    },
+                                    {
+                                      label: "Open Full Attendance",
+                                      icon: <CalendarDays className="h-4 w-4" />,
+                                      onClick: () => navigate("/attendance"),
+                                    },
+                                    ...(a.forwardedStatus === "Pending"
+                                      ? [
+                                          {
+                                            label: "Withdraw Fix Request",
+                                            icon: <RotateCcw className="h-4 w-4" />,
+                                            tone: "danger" as const,
+                                            onClick: () => handleWithdrawAttendanceFix(a),
+                                          },
+                                        ]
+                                      : []),
+                                  ]}
+                                />
+                              </div>
+                            </div>
+                          }
+                        />
+                      );
+                    })
                   ))}
 
                 {activeTab === "leaves" &&
                   (pagedLeaves.length === 0 ? (
-                    <div className="py-6 text-center text-[11.5px] text-[#63716E]">
-                      No leave requests submitted yet.
+                    <div className="py-7 text-center space-y-2 rounded-xl bg-[#F7F9F8] border border-dashed border-[#DCE2E0] p-4">
+                      <CalendarDays className="h-6 w-6 text-[#A4ACAB] mx-auto" />
+                      <p className="text-[12.5px] font-bold text-[#203430]">
+                        No leave requests yet
+                      </p>
+                      <p className="text-[11px] text-[#63716E]">
+                        Your submitted time-off requests will appear here.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openLeaveModal}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold border-none cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Apply Leave
+                      </button>
                     </div>
                   ) : (
                     pagedLeaves.map((lv, idx) => (
-                      <div
+                      <MobileCardon
                         key={`mob-lv-${lv.submit}-${idx}`}
-                        className="py-2.5 space-y-1.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-[12px] font-bold text-[#203430] truncate">
-                              {lv.type} · {lv.duration}
-                            </p>
-                            <p className="text-[11px] text-[#63716E] tabular-nums">
-                              {lv.period}
-                            </p>
-                          </div>
+                        title={lv.type}
+                        subtitle={lv.period}
+                        badge={
                           <span
                             className={cn(
-                              "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10px] font-semibold whitespace-nowrap shrink-0",
+                              "inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0",
                               lv.status === "Approved"
                                 ? "bg-[#35BFA3] text-white"
                                 : lv.status === "Pending"
-                                  ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                  ? "bg-[#F4F6F5] text-[#203430] border border-[#DCE2E0]"
                                   : lv.status === "Cancelled"
                                     ? "bg-slate-200 text-slate-600"
                                     : "bg-[#0E4D41] text-white"
@@ -1880,24 +2075,32 @@ export default function EmployeeDashboardPage() {
                           >
                             {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
                           </span>
-                        </div>
-
-                        {(lv.comment || lv.reason) && (
-                          <p className="text-[11px] text-[#63716E] line-clamp-1">
-                            {lv.comment || lv.reason}
-                          </p>
-                        )}
-
-                        {lv.status === "Pending" && (
-                          <button
-                            type="button"
-                            onClick={() => handleWithdrawLeave(lv)}
-                            className="w-full h-8 text-[11px] font-semibold text-[#475569] hover:text-[#203430] bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] rounded-lg cursor-pointer transition-colors whitespace-nowrap"
-                          >
-                            Withdraw Request
-                          </button>
-                        )}
-                      </div>
+                        }
+                        summarySlot={
+                          <span className="text-[11.5px] text-[#63716E]">
+                            Duration: <strong className="text-[#203430] font-semibold">{lv.duration}</strong>
+                          </span>
+                        }
+                        specs={[
+                          { label: "Leave Type", value: lv.type },
+                          { label: "Duration", value: lv.duration },
+                          { label: "Dates", value: lv.period, fullWidth: true },
+                        ]}
+                        note={lv.comment || lv.reason || undefined}
+                        actionsSlot={
+                          lv.status === "Pending" ? (
+                            <div className="flex items-center justify-end w-full">
+                              <button
+                                type="button"
+                                onClick={() => handleWithdrawLeave(lv)}
+                                className="h-8 px-3 text-[11px] font-semibold text-[#63716E] hover:text-[#203430] bg-white border border-[#DCE2E0] rounded-lg cursor-pointer whitespace-nowrap"
+                              >
+                                Withdraw Request
+                              </button>
+                            </div>
+                          ) : undefined
+                        }
+                      />
                     ))
                   ))}
               </div>
@@ -1917,63 +2120,71 @@ export default function EmployeeDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E6E6]">
-                      {pagedAttendance.map((a, idx) => (
-                        <tr
-                          key={`${a.date}-${idx}`}
-                          className="h-[48px] hover:bg-[#F7F7F7]/50 transition-colors"
-                        >
-                          <td className="px-3 py-1">
-                            <p className="text-[11px] font-medium text-[#203430] tabular-nums">
-                              {a.date}
-                            </p>
-                            <p className="text-[10px] text-[#63716E]">{a.model}</p>
-                          </td>
-                          <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
-                            {a.in}
-                          </td>
-                          <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
-                            {a.out || "—"}
-                          </td>
-                          <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
-                            {a.duration}
-                          </td>
-                          <td className="px-3 py-1">
-                            <span
-                              className={cn(
-                                "inline-flex items-center justify-center px-2.5 py-0.5 rounded-[9px] text-[11px] font-normal whitespace-nowrap",
-                                a.status === "On-Time"
-                                  ? "bg-[#35BFA3] text-white"
-                                  : a.status === "Late"
-                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                    : "bg-[#E5E6E6] text-[#203430]"
-                              )}
-                            >
-                              {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
-                            </span>
-                          </td>
-                          <td className="px-3 py-1 text-right">
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openFixModal(a)}
-                                className="text-[11px] font-semibold text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#E4F2D3] px-2.5 py-1 rounded-[8px] border border-[#E5E6E6] cursor-pointer transition-colors whitespace-nowrap"
-                              >
-                                {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
-                              </button>
-                              {a.forwardedStatus === "Pending" && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleWithdrawAttendanceFix(a)}
-                                  className="text-[11px] font-semibold text-[#63716E] hover:text-[#203430] bg-white hover:bg-[#F7F7F7] px-2.5 py-1 rounded-[8px] border border-[#DCE2E0] cursor-pointer transition-colors whitespace-nowrap"
-                                  title="Withdraw pending correction"
-                                >
-                                  Withdraw
-                                </button>
-                              )}
-                            </div>
+                      {pagedAttendance.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-10 text-center text-[12px] text-[#63716E]">
+                            No attendance logs recorded yet.
                           </td>
                         </tr>
-                      ))}
+                      ) : (
+                        pagedAttendance.map((a, idx) => (
+                          <tr
+                            key={`${a.date}-${idx}`}
+                            className="h-[48px] hover:bg-[#F7F7F7]/50 transition-colors"
+                          >
+                            <td className="px-3 py-1">
+                              <p className="text-[11px] font-medium text-[#203430] tabular-nums">
+                                {a.date}
+                              </p>
+                              <p className="text-[10px] text-[#63716E]">{a.model}</p>
+                            </td>
+                            <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
+                              {a.in}
+                            </td>
+                            <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
+                              {a.out || "—"}
+                            </td>
+                            <td className="px-3 py-1 text-[11px] text-[#203430] tabular-nums">
+                              {a.duration}
+                            </td>
+                            <td className="px-3 py-1">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center justify-center px-2.5 py-0.5 rounded-[9px] text-[11px] font-normal whitespace-nowrap",
+                                  a.status === "On-Time"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : a.status === "Late"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : "bg-[#E5E6E6] text-[#203430]"
+                                )}
+                              >
+                                {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1 text-right">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openFixModal(a)}
+                                  className="text-[11px] font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] px-2.5 py-1 rounded-[8px] border border-[#DCE2E0] cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                  {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
+                                </button>
+                                {a.forwardedStatus === "Pending" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawAttendanceFix(a)}
+                                    className="text-[11px] font-semibold text-[#63716E] hover:text-[#203430] bg-white hover:bg-[#F7F7F7] px-2.5 py-1 rounded-[8px] border border-[#DCE2E0] cursor-pointer transition-colors whitespace-nowrap"
+                                    title="Withdraw pending correction"
+                                  >
+                                    Withdraw
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 )}
@@ -2180,70 +2391,56 @@ export default function EmployeeDashboardPage() {
                   <button
                     type="button"
                     onClick={openAddTaskModal}
-                    className="inline-flex items-center gap-1 text-[11px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2.5 py-1 rounded-[8px] cursor-pointer border-none transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3 w-3 text-[#0E4D41]" />
                     Add Task
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveMenu(activeMenu === "empTasksMenu" ? null : "empTasksMenu")
-                    }
-                    className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                  >
-                    <MoreHorizontal className="h-5 w-5 text-[#363B3F]" />
-                  </button>
-                  {activeMenu === "empTasksMenu" && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[199]"
-                        onClick={() => setActiveMenu(null)}
-                      />
-                      <div className="absolute right-0 top-7 z-[200] w-48 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveMenu(null);
-                            openAddTaskModal();
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          New Personal Task...
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const remaining = tasks.filter((t) => !t.completed);
-                            setTasks(remaining);
-                            localStorage.setItem(
-                              `db_emp_tasks_${selfId}`,
-                              JSON.stringify(remaining)
-                            );
-                            setActiveMenu(null);
-                            showToast("Cleared completed tasks");
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Clear Completed
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTasks(DEFAULT_EMPLOYEE_TASKS);
-                            localStorage.setItem(
-                              `db_emp_tasks_${selfId}`,
-                              JSON.stringify(DEFAULT_EMPLOYEE_TASKS)
-                            );
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Reset Tasks
-                        </button>
-                      </div>
-                    </>
-                  )}
+                  <CardActionMenu
+                    open={activeMenu === "empTasksMenu"}
+                    onOpenChange={(next) => setActiveMenu(next ? "empTasksMenu" : null)}
+                    title="My Tasks"
+                    subtitle="Personal checklist options"
+                    ariaLabel="Task options"
+                    desktopMenuWidthClass="w-48"
+                    triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                    iconClassName="h-5 w-5 text-[#363B3F]"
+                    actions={[
+                      {
+                        label: "New Personal Task...",
+                        description: "Add a personal to-do item",
+                        icon: <Plus className="h-4 w-4" />,
+                        tone: "primary",
+                        onClick: openAddTaskModal,
+                      },
+                      {
+                        label: "Clear Completed",
+                        description: "Remove tasks you have already finished",
+                        icon: <Trash2 className="h-4 w-4" />,
+                        onClick: () => {
+                          const remaining = tasks.filter((t) => !t.completed);
+                          setTasks(remaining);
+                          localStorage.setItem(
+                            `db_emp_tasks_${selfId}`,
+                            JSON.stringify(remaining)
+                          );
+                          showToast("Cleared completed tasks");
+                        },
+                      },
+                      {
+                        label: "Reset Tasks",
+                        description: "Restore starter checklist items",
+                        icon: <RotateCcw className="h-4 w-4" />,
+                        onClick: () => {
+                          setTasks(DEFAULT_EMPLOYEE_TASKS);
+                          localStorage.setItem(
+                            `db_emp_tasks_${selfId}`,
+                            JSON.stringify(DEFAULT_EMPLOYEE_TASKS)
+                          );
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -2351,26 +2548,34 @@ export default function EmployeeDashboardPage() {
                 </button>
               </div>
 
-              <div className="divide-y divide-[#F0F1F0] flex-1 overflow-y-auto pr-0.5">
-                {recentUpdates.slice(0, 6).map((item) => (
-                  <div key={item.id} className="flex gap-3 items-center py-2.5 first:pt-0.5 last:pb-0.5">
-                    <img
-                      src={item.avatar}
-                      className="h-8 w-8 rounded-full shrink-0 object-cover"
-                      alt={item.actor}
-                    />
-                    <div className="space-y-0.5 min-w-0">
-                      <p className="text-[12px] leading-snug text-[#203430]">
-                        <span className="font-bold">{item.actor}</span>{" "}
-                        <span>{item.action}</span>
-                      </p>
-                      <p className="text-[10px] text-[#63716E]">
-                        19 June 2035 – {item.time}
-                      </p>
+              {recentUpdates.length === 0 ? (
+                <div className="py-8 text-center border border-dashed border-[#DCE2E0] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F9F8] flex-1">
+                  <Clock className="h-6 w-6 text-[#A4ACAB]" />
+                  <p className="text-[12px] font-bold text-[#203430]">No recent requests</p>
+                  <p className="text-[11px] text-[#63716E]">Updates on your leaves and punch fixes appear here.</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#F0F1F0] flex-1 overflow-y-auto pr-0.5">
+                  {recentUpdates.slice(0, 6).map((item) => (
+                    <div key={item.id} className="flex gap-3 items-center py-2.5 first:pt-0.5 last:pb-0.5">
+                      <img
+                        src={item.avatar}
+                        className="h-8 w-8 rounded-full shrink-0 object-cover"
+                        alt={item.actor}
+                      />
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="text-[12px] leading-snug text-[#203430]">
+                          <span className="font-bold">{item.actor}</span>{" "}
+                          <span>{item.action}</span>
+                        </p>
+                        <p className="text-[10px] text-[#63716E]">
+                          19 June 2035 – {item.time}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </Card>
           </div>
         </div>

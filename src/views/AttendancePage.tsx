@@ -38,6 +38,7 @@ import { useGlobalModals } from "../context/GlobalModalsContext";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -554,7 +555,7 @@ export default function AttendancePage() {
                   setToastMessage(null);
                   undoFn?.();
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F2F4F3] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
               >
                 Undo
               </button>
@@ -791,16 +792,21 @@ export default function AttendancePage() {
                 />
               </div>
 
-              {/* Filter Button (#E4F2D3 with Funnel Icon) */}
+              {/* Filter Button (Crisp Neutral Secondary) */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className="h-[34px] px-3 rounded-[8px] bg-[#E4F2D3] text-[#203430] text-[12px] font-medium flex items-center gap-1.5 hover:bg-[#d9edc3] transition-colors cursor-pointer"
+                  className={cn(
+                    "h-[34px] px-3 rounded-[8px] border text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
+                    isFilterOpen || filterStatus !== "All" || filterModel !== "All"
+                      ? "bg-[#F4F6F5] border-[#0E4D41] text-[#0E4D41]"
+                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
+                  )}
                 >
-                  <Filter className="h-3.5 w-3.5 text-[#203430]" />
+                  <Filter className="h-3.5 w-3.5 text-[#63716E]" />
                   <span>Filter</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
                 </button>
 
                 {isFilterOpen && (
@@ -815,7 +821,7 @@ export default function AttendancePage() {
                           setFilterStatus(e.target.value);
                           setCurrentPage(1);
                         }}
-                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border-none cursor-pointer"
+                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border border-[#EBECEB] cursor-pointer"
                       >
                         <option value="All">All Statuses</option>
                         <option value="On-Time">On-Time</option>
@@ -835,7 +841,7 @@ export default function AttendancePage() {
                           setFilterModel(e.target.value);
                           setCurrentPage(1);
                         }}
-                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border-none cursor-pointer"
+                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border border-[#EBECEB] cursor-pointer"
                       >
                         <option value="All">All Models</option>
                         <option value="Hybrid">Hybrid</option>
@@ -869,16 +875,16 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Sort By Section */}
+              {/* Sort By Section (Crisp Neutral Secondary) */}
               <div className="flex items-center gap-1.5 relative">
                 <span className="text-[11px] text-[#6E6F78]">Sort by:</span>
                 <button
                   type="button"
                   onClick={() => setIsSortOpen(!isSortOpen)}
-                  className="h-[34px] px-3 rounded-[8px] bg-[#E4F2D3] text-[#203430] text-[12px] font-medium flex items-center gap-1 hover:bg-[#d9edc3] transition-colors cursor-pointer"
+                  className="h-[34px] px-3 rounded-[8px] bg-white border border-[#DCE2E0] text-[#203430] text-[12px] font-semibold flex items-center gap-1 hover:bg-[#F7F9F8] transition-colors cursor-pointer"
                 >
                   <span>{sortBy}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
                 </button>
 
                 {isSortOpen && (
@@ -903,7 +909,7 @@ export default function AttendancePage() {
                         className={cn(
                           "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer",
                           sortBy === col
-                            ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                            ? "bg-[#F4F6F5] text-[#0E4D41] font-bold"
                             : "text-[#203430] hover:bg-slate-50"
                         )}
                       >
@@ -914,16 +920,16 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Self-Service Punch Fix & HR Mark Attendance */}
+              {/* Self-Service Punch Fix & HR Mark Attendance (hidden on mobile; handled cleanly by MobileQuickActionBar) */}
               {canRequestOwnFix && (
                 <button
                   type="button"
                   onClick={handleOpenOwnCorrection}
                   className={cn(
-                    "flex h-[34px] px-3 sm:px-3.5 rounded-[8px] text-[11.5px] sm:text-[12px] font-semibold items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
+                    "hidden sm:inline-flex h-[34px] px-3.5 rounded-[8px] text-[12px] font-semibold items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
                     canManageAttendance
-                      ? "bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F7F7]"
-                      : "bg-[#35BFA3] text-white hover:bg-[#28C2A9] shadow-2xs"
+                      ? "bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
+                      : "bg-[#0E4D41] text-white hover:bg-[#0B3C32] shadow-xs"
                   )}
                   title="Request an attendance correction or apply for a missing date"
                 >
@@ -936,7 +942,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => setIsApplyModalOpen(true)}
-                  className="hidden sm:flex h-[34px] px-3.5 rounded-[8px] bg-[#35BFA3] text-white text-[12px] font-semibold hover:bg-[#28C2A9] items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="hidden sm:inline-flex h-[34px] px-3.5 rounded-[8px] bg-[#0E4D41] text-white text-[12px] font-semibold hover:bg-[#0B3C32] items-center gap-1.5 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
                   title="Directly mark employee attendance punches"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -946,107 +952,141 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* Mobile Attendance Card Stack */}
-          <div className="sm:hidden divide-y divide-[#EBECEB]" id="attendance-list-section">
+          {/* Mobile Attendance Cardons (< sm) */}
+          <div className="sm:hidden space-y-2.5" id="attendance-list-section">
             {paginatedRecords.length === 0 ? (
-              <div className="py-8 text-center space-y-2.5">
-                <p className="text-xs text-[#63716E]">
-                  No employee attendance records match your active filter.
-                </p>
-                {canRequestOwnFix && (
-                  <button
-                    type="button"
-                    onClick={handleOpenOwnCorrection}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#35BFA3] text-white text-[11px] font-bold border-none cursor-pointer"
-                  >
-                    <Clock className="h-3.5 w-3.5" />
-                    Request Attendance / Correction
-                  </button>
-                )}
+              <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-[#DCE2E0] bg-[#F7F9F8] space-y-2.5">
+                <div className="h-10 w-10 rounded-full bg-white border border-[#EBECEB] flex items-center justify-center text-[#63716E] mx-auto">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[13px] font-bold text-[#203430]">
+                    No attendance records found
+                  </p>
+                  <p className="text-[11px] text-[#63716E] mt-0.5">
+                    Try adjusting your search or filter, or log a new request.
+                  </p>
+                </div>
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  {(searchQuery || filterStatus !== "All" || filterModel !== "All" || chartFilter) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setFilterStatus("All");
+                        setFilterModel("All");
+                        setChartFilter(null);
+                        setCurrentPage(1);
+                      }}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                  {canRequestOwnFix && (
+                    <button
+                      type="button"
+                      onClick={handleOpenOwnCorrection}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold border-none cursor-pointer"
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      Request Correction
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               paginatedRecords.map((r, i) => {
                 const ownRec = isOwnRecord(r);
                 const isPendingFix = r.forwardedStatus === "Pending";
                 return (
-                  <div
+                  <MobileCardon
                     key={`mob-att-${r.id}-${r.date}-${i}`}
-                    onClick={() => handleOpenDetails(r)}
-                    className="py-3 space-y-2 cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={r.avatar}
-                          alt={r.name}
-                          className="h-8 w-8 rounded-full object-cover shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                            {attendanceOwnOnly ? r.date : r.name}
-                          </p>
-                          <p className="text-[11px] text-[#63716E] truncate">
-                            {attendanceOwnOnly ? `${r.model} · ${r.duration || "8h 00m"}` : `${r.date} · ${r.model}`}
-                          </p>
-                        </div>
-                      </div>
+                    avatar={
+                      <img
+                        src={r.avatar}
+                        alt={r.name}
+                        className="h-8.5 w-8.5 rounded-full object-cover border border-[#EBECEB]"
+                        referrerPolicy="no-referrer"
+                      />
+                    }
+                    title={attendanceOwnOnly ? r.date : r.name}
+                    subtitle={
+                      attendanceOwnOnly
+                        ? `${r.model} · ${r.duration || "8h 00m"}`
+                        : `${r.date} · ${r.model}`
+                    }
+                    badge={
                       <span
                         className={cn(
-                          "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold leading-none whitespace-nowrap shrink-0",
+                          "inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap shrink-0",
                           r.status === "On-Time" && "bg-[#35BFA3] text-white",
-                          r.status === "Late" && "bg-[#E4F2D3] text-[#0E4D41]",
+                          r.status === "Late" && "bg-[#F4F6F5] text-[#203430] border border-[#DCE2E0]",
                           r.status === "On Leave" && "bg-[#E5E6E6] text-[#203430]",
                           r.status === "Absent" && "bg-[#0E4D41] text-white"
                         )}
                       >
-                        {isPendingFix ? `${r.status} · Fix Pending` : r.status}
+                        {isPendingFix ? `${r.status} · Pending` : r.status}
                       </span>
-                    </div>
-
-                    <div className="flex items-center justify-between bg-[#F7F7F7] rounded-xl px-3 py-1.5 text-[11px]">
-                      <div>
-                        <span className="text-[#63716E] mr-1">In</span>
-                        <span className="font-semibold text-[#203430]">{r.in || "—"}</span>
+                    }
+                    summarySlot={
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
+                        <span className="text-[#63716E]">
+                          In: <strong className="text-[#203430] font-semibold">{r.in || "—"}</strong>
+                        </span>
+                        <span className="text-[#63716E]">
+                          Out: <strong className="text-[#203430] font-semibold">{r.out || "—"}</strong>
+                        </span>
                       </div>
-                      <div>
-                        <span className="text-[#63716E] mr-1">Out</span>
-                        <span className="font-semibold text-[#203430]">{r.out || "—"}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      {ownRec && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenDetails(r)}
-                            className="px-2.5 py-1 rounded-lg bg-[#F7F7F7] hover:bg-[#EBECEB] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                          >
-                            {isPendingFix ? "Update Fix" : "Fix Punch"}
-                          </button>
-                          {isPendingFix && (
+                    }
+                    specs={[
+                      { label: "Check In", value: r.in || "—" },
+                      { label: "Check Out", value: r.out || "—" },
+                      { label: "Duration", value: r.duration || "—" },
+                      { label: "Work Model", value: r.model || "—" },
+                      ...(!attendanceOwnOnly ? [{ label: "Role", value: `${r.role} (${r.dept})`, fullWidth: true }] : []),
+                    ]}
+                    note={
+                      isPendingFix
+                        ? "Correction request submitted and awaiting supervisor review."
+                        : r.comment || undefined
+                    }
+                    actionsSlot={
+                      ownRec || (!ownRec && canApproveAttendance && isPendingFix) ? (
+                        <div className="flex items-center justify-end gap-2 w-full">
+                          {ownRec && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDetails(r)}
+                                className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                {isPendingFix ? "Update Fix" : "Fix Punch"}
+                              </button>
+                              {isPendingFix && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleWithdrawOwnFix(r)}
+                                  className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#63716E] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  Withdraw
+                                </button>
+                              )}
+                            </>
+                          )}
+                          {!ownRec && canApproveAttendance && isPendingFix && (
                             <button
                               type="button"
-                              onClick={() => handleWithdrawOwnFix(r)}
-                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                              onClick={() => handleOpenDetails(r)}
+                              className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
                             >
-                              Withdraw
+                              Review
                             </button>
                           )}
-                        </>
-                      )}
-                      {!ownRec && canApproveAttendance && isPendingFix && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDetails(r)}
-                          className="px-2.5 py-1 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
-                        >
-                          Review
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                        </div>
+                      ) : undefined
+                    }
+                  />
                 );
               })
             )}
@@ -1137,8 +1177,33 @@ export default function AttendancePage() {
               <tbody className="divide-y divide-[#E5E6E6]">
                 {paginatedRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-xs text-[#63716E]">
-                      No employee attendance records match your active filter.
+                    <td colSpan={8} className="py-14 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-2.5 max-w-sm mx-auto">
+                        <div className="h-10 w-10 rounded-full bg-[#F7F9F8] border border-[#EBECEB] flex items-center justify-center text-[#63716E]">
+                          <Clock className="h-5 w-5" />
+                        </div>
+                        <p className="text-[13px] font-bold text-[#203430]">
+                          No attendance records found
+                        </p>
+                        <p className="text-[11px] text-[#63716E]">
+                          No logs match your current search or filter settings.
+                        </p>
+                        {(searchQuery || filterStatus !== "All" || filterModel !== "All" || chartFilter) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery("");
+                              setFilterStatus("All");
+                              setFilterModel("All");
+                              setChartFilter(null);
+                              setCurrentPage(1);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer"
+                          >
+                            Reset Filters
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -1626,7 +1691,7 @@ export default function AttendancePage() {
                 label: "Fix My Punch",
                 icon: <Clock className="h-3.5 w-3.5" />,
                 onClick: handleOpenOwnCorrection,
-                variant: "mint",
+                variant: "forest",
               },
               {
                 id: "late-filter",
@@ -1636,7 +1701,7 @@ export default function AttendancePage() {
                   setFilterStatus((prev) => (prev === "Late" ? "All" : "Late"));
                   setCurrentPage(1);
                 },
-                variant: "sage",
+                variant: "neutral",
               },
             ];
             return selfActions;

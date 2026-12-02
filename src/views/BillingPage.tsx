@@ -1,7 +1,9 @@
 import * as React from "react"
 import { useState } from "react"
 import { AppLayout } from "../components/layout/AppLayout"
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
 import { getCollection, saveCollection } from "../lib/db"
+import { MobileCardon } from "../components/ui/MobileCardon"
 import { 
   CreditCard, 
   Sparkles, 
@@ -72,6 +74,8 @@ type ViewState = "billing" | "usage" | "subscription"
 
 export default function BillingPage() {
   const [activeView, setActiveView] = useState<ViewState>("billing")
+  const [mobilePricingTier, setMobilePricingTier] = useState<SubscriptionPlan>("pro")
+  const [showAllMobilePlans, setShowAllMobilePlans] = useState(false)
   
   const [currentPlan, setCurrentPlanState] = useState<SubscriptionPlan>(() => {
     return (localStorage.getItem("db_current_plan") as SubscriptionPlan) || "pro";
@@ -400,13 +404,13 @@ export default function BillingPage() {
                   
                   <div className="space-y-4 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 text-[10px] font-extrabold uppercase tracking-wide">
+                      <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0E4D41] text-[10px] font-bold uppercase tracking-wide">
                         {isPro ? "Enterprise Pro" : isBasic ? "TeamHub Basic" : "TeamHub Enterprise"}
                       </span>
                       <span className="text-xs text-slate-400 font-semibold">• Active Account</span>
                     </div>
                     <div>
-                      <h3 className="text-xl font-black text-slate-900">
+                      <h3 className="text-xl font-bold text-slate-900">
                         {isPro ? "USD $99.00" : isBasic ? "USD $49.00" : "Custom Contracting"} / month
                       </h3>
                       <p className="text-xs text-slate-450 font-medium mt-1">
@@ -418,13 +422,13 @@ export default function BillingPage() {
                     <div className="space-y-1.5 max-w-md pt-2">
                       <div className="flex justify-between items-center text-xs font-bold text-slate-550">
                         <span>Assigned Seats Used</span>
-                        <span className="text-slate-800 font-mono font-bold">
+                        <span className="text-slate-800 tabular-nums font-bold">
                           {activeSeats} / {isEnterprise ? "Unlimited" : `${allowedSeats} Seats`}
                         </span>
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                         <div 
-                          className="bg-teal-600 h-full rounded-full transition-all duration-500" 
+                          className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" 
                           style={{ width: `${isEnterprise ? 4 : (activeSeats / allowedSeats) * 100}%` }} 
                         />
                       </div>
@@ -438,18 +442,21 @@ export default function BillingPage() {
                   </div>
 
                   {/* Pricing action buttons */}
-                  <div className="flex sm:flex-col gap-2.5 sm:gap-3 shrink-0 self-end sm:self-center w-full sm:w-auto">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-col gap-2 sm:gap-2.5 shrink-0 w-full sm:w-auto sm:self-center">
                     <button 
-                      onClick={() => setShowManagePlanModal(true)}
-                      className="flex-1 sm:flex-none px-3.5 sm:px-4.5 py-2.5 sm:py-3 bg-[#006b5f] hover:bg-[#005047] text-white rounded-xl text-xs font-bold text-center shadow-md transition-all active:scale-95 cursor-pointer"
+                      onClick={() => {
+                        setMobilePricingTier(currentPlan);
+                        setActiveView("subscription");
+                      }}
+                      className="h-9 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl text-xs font-bold text-center shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      Manage Plan
+                      Change Plan
                     </button>
                     <button 
-                      onClick={() => setActiveView("usage")}
-                      className="flex-1 sm:flex-none px-3.5 sm:px-4.5 py-2.5 sm:py-3 border border-slate-200 hover:border-slate-300 text-slate-700 font-bold bg-white text-xs rounded-xl text-center transition-all hover:bg-slate-50 cursor-pointer"
+                      onClick={() => setShowManagePlanModal(true)}
+                      className="h-9 px-4 border border-[#DCE2E0] text-[#203430] font-semibold bg-white text-xs rounded-xl text-center transition-colors hover:bg-[#F7F9F8] cursor-pointer whitespace-nowrap"
                     >
-                      View Detailed Plan Info
+                      Plan &amp; Usage
                     </button>
                   </div>
                 </div>
@@ -459,7 +466,7 @@ export default function BillingPage() {
                   <div className="p-4 sm:p-6 border-b border-slate-50 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-slate-550/10">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-850 flex items-center justify-center shrink-0">
-                        <CreditCard className="h-5 w-5 text-[#006b5f]" />
+                        <CreditCard className="h-5 w-5 text-[#0E4D41]" />
                       </div>
                       <div>
                         <h3 className="text-sm sm:text-base font-bold text-slate-900">Saved Payment Methods</h3>
@@ -468,9 +475,9 @@ export default function BillingPage() {
                     </div>
                     <button 
                       onClick={() => setShowAddCardModal(true)}
-                      className="px-3.5 py-2 hover:bg-teal-50 text-[#006b5f] border border-teal-500/20 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+                      className="h-9 px-3.5 bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-3.5 w-3.5 text-[#0E4D41]" />
                       Add New Card
                     </button>
                   </div>
@@ -497,7 +504,7 @@ export default function BillingPage() {
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-xs sm:text-sm font-bold text-slate-800">•••• •••• •••• {method.last4}</p>
                                 {method.isDefault && (
-                                  <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-100 text-emerald-700 text-[9px] font-extrabold tracking-wide">PRIMARY DEFAULT</span>
+                                  <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-100 text-emerald-700 text-[9px] font-bold tracking-wide">PRIMARY DEFAULT</span>
                                 )}
                               </div>
                               <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Expires {method.expiry} • Holder: {method.holder}</p>
@@ -553,34 +560,55 @@ export default function BillingPage() {
                     <p className="text-xs text-slate-400 font-medium mt-0.5">Track and download previous business transaction invoices</p>
                   </div>
 
-                  {/* Mobile Invoice Cards */}
-                  <div className="sm:hidden divide-y divide-slate-100">
+                  {/* Mobile Invoice Cardons */}
+                  <div className="sm:hidden p-3 space-y-2.5">
                     {invoices.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-slate-400 text-xs font-medium">
-                        No configured billing or transaction invoices found.
+                      <div className="py-8 px-4 text-center border border-dashed border-[#DCE2E0] rounded-xl bg-[#F7F9F8] space-y-2">
+                        <p className="text-xs font-bold text-[#203430]">No billing invoices yet</p>
+                        <p className="text-[11px] text-[#63716E]">
+                          Statements will appear here once a billing cycle completes.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={restoreDemoBilling}
+                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-xs font-semibold text-[#203430] cursor-pointer"
+                        >
+                          Load Sample Invoices
+                        </button>
                       </div>
                     ) : (
                       invoices.map((inv) => (
-                        <div key={inv.id} className="p-4 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-xs text-slate-800">{inv.id}</span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-50 border border-teal-100 text-teal-800">
-                              <span className="w-1.5 h-1.5 bg-teal-600 rounded-full" />
+                        <MobileCardon
+                          key={inv.id}
+                          title={inv.id}
+                          subtitle={inv.date}
+                          badge={
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41]">
                               {inv.status}
                             </span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-500 font-semibold">{inv.date}</span>
-                            <span className="font-extrabold text-slate-800 font-mono">{inv.amount}</span>
-                          </div>
-                          <button
-                            onClick={() => triggerToast(`Invoice ${inv.id} receipt loaded. Initiating secure PDF ledger transmission.`)}
-                            className="w-full py-2 rounded-xl border border-[#DCE2E0] text-xs font-bold text-[#006b5f] hover:bg-teal-50/50 flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <DownloadCloud className="h-4 w-4 shrink-0" />
-                            Download Receipt
-                          </button>
-                        </div>
+                          }
+                          summarySlot={
+                            <span className="text-xs font-bold text-[#203430] tabular-nums">
+                              {inv.amount}
+                            </span>
+                          }
+                          specs={[
+                            { label: "Invoice ID", value: inv.id },
+                            { label: "Date", value: inv.date },
+                            { label: "Amount", value: inv.amount },
+                            { label: "Status", value: inv.status },
+                          ]}
+                          actionsSlot={
+                            <button
+                              type="button"
+                              onClick={() => triggerToast(`Invoice ${inv.id} receipt loaded. Initiating secure PDF ledger transmission.`)}
+                              className="h-8 px-3 rounded-lg border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <DownloadCloud className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                              <span>Download Receipt</span>
+                            </button>
+                          }
+                        />
                       ))
                     )}
                   </div>
@@ -589,7 +617,7 @@ export default function BillingPage() {
                   <div className="hidden sm:block overflow-x-auto">
                     <table className="w-full text-left border-collapse whitespace-nowrap">
                       <thead>
-                        <tr className="bg-slate-550/10 bg-slate-50 font-bold uppercase tracking-wider text-[10px] text-slate-400 border-b border-slate-100">
+                        <tr className="bg-slate-50 font-bold uppercase tracking-wider text-[10px] text-slate-400 border-b border-slate-100">
                           <th className="px-6 py-4">Invoice ID</th>
                           <th className="px-6 py-4">Transaction Date</th>
                           <th className="px-6 py-4">Charged Amount</th>
@@ -609,17 +637,17 @@ export default function BillingPage() {
                           <tr key={inv.id} className="hover:bg-slate-50/50 transition-colors">
                             <td className="px-6 py-4 font-bold text-slate-800">{inv.id}</td>
                             <td className="px-6 py-4 text-slate-500 font-semibold text-xs">{inv.date}</td>
-                            <td className="px-6 py-4 font-extrabold text-slate-800 font-mono text-xs">{inv.amount}</td>
+                            <td className="px-6 py-4 font-bold text-slate-800 tabular-nums text-xs">{inv.amount}</td>
                             <td className="px-6 py-4 text-center">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-50 border border-teal-100 text-teal-800">
-                                <span className="w-1.5 h-1.5 bg-teal-600 rounded-full"></span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41]">
+                                <span className="w-1.5 h-1.5 bg-[#0E4D41] rounded-full"></span>
                                 {inv.status}
                               </span>
                             </td>
                             <td className="px-6 py-4 text-right">
                               <button 
                                 onClick={() => triggerToast(`Invoice ${inv.id} receipt loaded. Initiating secure PDF ledger transmission.`)}
-                                className="text-xs font-bold text-[#006b5f] hover:text-[#005047] flex items-center justify-end gap-1.5 ml-auto hover:underline cursor-pointer"
+                                className="text-xs font-bold text-[#0E4D41] hover:text-[#0B3C32] flex items-center justify-end gap-1.5 ml-auto hover:underline cursor-pointer"
                               >
                                 <DownloadCloud className="h-4.5 w-4.5 shrink-0" />
                                 Download Receipt
@@ -640,7 +668,7 @@ export default function BillingPage() {
                 
                 {/* Billing Address profiles matching screen */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm flex flex-col gap-4">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 border-b border-slate-50 pb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-50 pb-2">
                     Billing Profiles
                   </h4>
                   <div className="space-y-4 text-xs font-sans">
@@ -662,7 +690,7 @@ export default function BillingPage() {
                     </div>
                     <div className="space-y-1 pt-1">
                       <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">Accounts Email Receipt</span>
-                      <p className="font-bold text-[#006b5f] break-all">finance-accounts@teamhubtech.io</p>
+                      <p className="font-bold text-[#0E4D41] break-all">finance-accounts@teamhubtech.io</p>
                     </div>
                   </div>
                 </div>
@@ -670,11 +698,11 @@ export default function BillingPage() {
                 {/* Secure Payment Shield */}
                 <div className="rounded-2xl border border-slate-100 bg-[#f8f9fa] p-4 sm:p-5 space-y-4 flex flex-col justify-between shadow-3xs">
                   <div className="flex gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center shrink-0">
-                      <Lock className="h-5 w-5 text-[#006b5f]" />
+                    <div className="w-10 h-10 rounded-xl bg-[#E4F2D3]/60 text-[#0E4D41] flex items-center justify-center shrink-0">
+                      <Lock className="h-5 w-5 text-[#0E4D41]" />
                     </div>
                     <div className="space-y-0.5">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-750">Secure Payments Shield</h4>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-750">Secure Payments Shield</h4>
                       <p className="text-[11px] text-slate-400 font-semibold leading-relaxed">
                         Purchases are securely synchronized via Stripe cryptographic systems. Zero credit details ever visible.
                       </p>
@@ -701,12 +729,12 @@ export default function BillingPage() {
               <div>
                 <button 
                   onClick={() => setActiveView("billing")}
-                  className="flex items-center text-[#006b5f] hover:text-[#005047] font-bold text-xs gap-1.5 mb-2.5 sm:mb-3 hover:-translate-x-1 transition-transform cursor-pointer"
+                  className="flex items-center text-[#0E4D41] hover:text-[#0B3C32] font-bold text-xs gap-1.5 mb-2.5 sm:mb-3 hover:-translate-x-1 transition-transform cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Back to Billing Overview
                 </button>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Detailed Usage Report</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Detailed Usage Report</h2>
                 <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
                   Monitoring system telemetries, computing volumes, and quota scopes across modules.
                 </p>
@@ -714,22 +742,22 @@ export default function BillingPage() {
               
               {/* Action toggles */}
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                <div className="relative inline-flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-3xs text-xs font-extrabold text-slate-600">
+                <div className="relative inline-flex items-center bg-[#F2F4F3] rounded-[10px] p-1 text-xs font-semibold text-[#63716E]">
                   <button 
                     onClick={() => { setUsagePeriod("7"); triggerToast("Telemetry meters updated to showcase Last 7 Days scope.") }}
-                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${usagePeriod === "7" ? "bg-teal-50 text-[#006b5f]" : "hover:text-slate-900"}`}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-[8px] transition-all cursor-pointer ${usagePeriod === "7" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "hover:text-[#203430]"}`}
                   >
                     7 Days
                   </button>
                   <button 
                     onClick={() => { setUsagePeriod("30"); triggerToast("Telemetry meters updated to showcase Last 30 Days scope.") }}
-                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${usagePeriod === "30" ? "bg-teal-50 text-[#006b5f]" : "hover:text-slate-900"}`}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-[8px] transition-all cursor-pointer ${usagePeriod === "30" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "hover:text-[#203430]"}`}
                   >
                     30 Days
                   </button>
                   <button 
                     onClick={() => { setUsagePeriod("90"); triggerToast("Telemetry meters updated to showcase Last 90 Days scope.") }}
-                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${usagePeriod === "90" ? "bg-teal-50 text-[#006b5f]" : "hover:text-slate-900"}`}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-[8px] transition-all cursor-pointer ${usagePeriod === "90" ? "bg-white text-[#0E4D41] font-bold shadow-xs" : "hover:text-[#203430]"}`}
                   >
                     90 Days
                   </button>
@@ -738,7 +766,7 @@ export default function BillingPage() {
                 <button 
                   onClick={exportReport}
                   disabled={isExporting}
-                  className="bg-[#006b5f] hover:bg-[#005047] text-white px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+                  className="h-9 bg-[#0E4D41] hover:bg-[#0B3C32] text-white px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isExporting ? (
                     <>
@@ -759,12 +787,12 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               
               {/* API requests quota meter */}
-              <div className="bg-[#d4e7d8] rounded-2xl p-4 sm:p-6 border border-slate-200/40 shadow-sm flex flex-col justify-between group">
+              <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#0E4D41]/25 shadow-sm flex flex-col justify-between group">
                 <div className="flex justify-between items-start mb-4 sm:mb-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#006b5f] rounded-xl flex items-center justify-center text-white shadow-md">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#0E4D41] rounded-xl flex items-center justify-center text-white shadow-sm">
                     <Zap className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <div className="flex items-center gap-1 text-[#004941] bg-[#5cdac7]/20 border border-[#5cdac7]/10 px-2 py-0.5 rounded-full text-[10px] font-black">
+                  <div className="flex items-center gap-1 text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-full text-[10px] font-bold">
                     <TrendingUp className="h-3 w-3" />
                     +5.2%
                   </div>
@@ -772,15 +800,15 @@ export default function BillingPage() {
                 <div>
                   <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1">Monthly API Requests</h3>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+                    <span className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
                       {apiCallVolume.toLocaleString()}
                     </span>
                     <span className="text-slate-600 text-xs font-medium">/ 1M calls</span>
                   </div>
-                  <div className="w-full bg-slate-900/10 h-2 rounded-full mt-4 overflow-hidden">
-                    <div className="bg-[#006b5f] h-full rounded-full transition-all duration-500" style={{ width: `${(apiCallVolume / 1000000) * 100}%` }} />
+                  <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
+                    <div className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" style={{ width: `${(apiCallVolume / 1000000) * 100}%` }} />
                   </div>
-                  <p className="text-[10px] text-slate-600 font-bold mt-2">
+                  <p className="text-[10px] text-slate-600 font-semibold mt-2">
                     {((apiCallVolume / 1000000) * 100).toFixed(1)}% usage of monthly quota limits
                   </p>
                 </div>
@@ -789,21 +817,21 @@ export default function BillingPage() {
               {/* Secure storage usage card */}
               <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between">
                 <div className="flex justify-between items-start mb-4 sm:mb-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-[#006b5f] shadow-3xs">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-[#0E4D41] shadow-3xs">
                     <Database className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <div className="text-xs text-slate-500 font-extrabold bg-slate-50 px-2.5 py-0.5 rounded-full border border-slate-100">
+                  <div className="text-xs text-slate-500 font-bold bg-slate-50 px-2.5 py-0.5 rounded-full border border-slate-100">
                     +1.4 GB / day
                   </div>
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-400 text-xs uppercase tracking-wider mb-1">Secure Media Storage</h3>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-xl sm:text-2xl font-black text-slate-800 font-mono font-medium">{storageSize}</span>
+                    <span className="text-xl sm:text-2xl font-bold text-slate-800 tabular-nums">{storageSize}</span>
                     <span className="text-slate-400 text-xs font-medium">/ {storageCap}</span>
                   </div>
-                  <div className="w-full bg-slate-150 bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
-                    <div className="bg-[#006b5f] h-full rounded-full transition-all duration-500" style={{ width: `${storagePercent}%` }} />
+                  <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
+                    <div className="bg-[#0E4D41] h-full rounded-full transition-all duration-500" style={{ width: `${storagePercent}%` }} />
                   </div>
                   <p className="text-[10px] text-slate-400 font-semibold mt-2">
                     Storage usage is nearing active limits ({storagePercent.toFixed(1)}%)
@@ -814,17 +842,17 @@ export default function BillingPage() {
               {/* Seats monitor details */}
               <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between">
                 <div className="flex justify-between items-start mb-4 sm:mb-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-[#006b5f] shadow-3xs">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-[#0E4D41] shadow-3xs">
                     <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <div className="text-xs text-[#006b5f] font-extrabold bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-100">
+                  <div className="text-xs text-[#0E4D41] font-bold bg-[#E4F2D3] px-2.5 py-0.5 rounded-full">
                     {isEnterprise ? "Unlimited" : `${allowedSeats - activeSeats} Free Slots`}
                   </div>
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-400 text-xs uppercase tracking-wider mb-1">Active Employee Seats</h3>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-black text-slate-800 font-mono font-medium">{activeSeats}</span>
+                    <span className="text-2xl font-bold text-slate-800 tabular-nums">{activeSeats}</span>
                     <span className="text-slate-400 text-xs font-medium">/ {isEnterprise ? "No Limit" : `${allowedSeats} seats`}</span>
                   </div>
                   
@@ -835,7 +863,7 @@ export default function BillingPage() {
                         key={i} 
                         className={`h-4.5 flex-1 rounded-sm transition-colors ${
                           i < Math.min(16, Math.floor((activeSeats / allowedSeats) * 16)) 
-                            ? "bg-[#006b5f]" 
+                            ? "bg-[#0E4D41]" 
                             : "bg-slate-150"
                         }`} 
                       />
@@ -855,10 +883,10 @@ export default function BillingPage() {
               {/* API Requests daily volume (Span 8) */}
               <div className="lg:col-span-8 bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-sm space-y-5 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-widest">API Request Volume (Daily Trend)</h3>
-                  <div className="flex flex-wrap gap-3 sm:gap-4 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-widest">API Request Volume (Daily Trend)</h3>
+                  <div className="flex flex-wrap gap-3 sm:gap-4 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#006b5f]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#0E4D41]" />
                       <span>Success (99.8%)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -872,7 +900,7 @@ export default function BillingPage() {
                 <div className="h-60 w-full relative flex items-end justify-between border-b border-l border-slate-100 px-4 pt-4 pb-1 overflow-hidden" style={{ backgroundImage: "radial-gradient(#e2e8f0 1.5px, transparent 1.5px)", backgroundSize: "24px 24px" }}>
                   
                   {/* Left horizontal values */}
-                  <div className="absolute left-2 inset-y-4 flex flex-col justify-between text-[9px] font-mono font-bold text-slate-400 pointer-events-none z-0 select-none">
+                  <div className="absolute left-2 inset-y-4 flex flex-col justify-between text-[9px] tabular-nums font-bold text-slate-400 pointer-events-none z-0 select-none">
                     <span>50k</span>
                     <span>40k</span>
                     <span>30k</span>
@@ -884,8 +912,8 @@ export default function BillingPage() {
                   <svg className="absolute inset-x-4 inset-y-1 w-[calc(100%-2rem)] h-[calc(100%-1.25rem)] pointer-events-none z-10" preserveAspectRatio="none" viewBox="0 0 700 240">
                     <defs>
                       <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#006b5f" stopOpacity="0.2" />
-                        <stop offset="100%" stopColor="#006b5f" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#0E4D41" stopOpacity="0.2" />
+                        <stop offset="100%" stopColor="#0E4D41" stopOpacity="0" />
                       </linearGradient>
                     </defs>
                     
@@ -899,7 +927,7 @@ export default function BillingPage() {
                     <polyline 
                       points="0,160 50,142 100,165 150,115 200,80 250,105 300,128 350,96 400,62 450,88 500,112 550,48 600,64 650,93 700,45" 
                       fill="none" 
-                      stroke="#006b5f" 
+                      stroke="#0E4D41" 
                       strokeWidth="2.5" 
                       strokeLinecap="round" 
                       className="drop-shadow-sm"
@@ -907,7 +935,7 @@ export default function BillingPage() {
                   </svg>
 
                   {/* Display simple dates matching graph intervals */}
-                  <div className="absolute bottom-1 inset-x-8 flex justify-between text-[9px] font-mono font-bold text-slate-400 select-none pointer-events-none">
+                  <div className="absolute bottom-1 inset-x-8 flex justify-between text-[9px] tabular-nums font-bold text-slate-400 select-none pointer-events-none">
                     <span>May 05</span>
                     <span>May 10</span>
                     <span>May 15</span>
@@ -921,21 +949,21 @@ export default function BillingPage() {
               {/* Storage projection Growth metric indicator (Span 4) */}
               <div className="lg:col-span-4 bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col justify-between">
                 <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-widest mb-4">Storage Growth Trend</h3>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-widest mb-4">Storage Growth Trend</h3>
                   
                   {/* Mini filled graph mock */}
                   <div className="h-28 w-full bg-slate-50 border border-slate-100 rounded-xl relative overflow-hidden mb-4 p-2">
                     <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
                       <defs>
                         <linearGradient id="storageGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#3abfad" stopOpacity="0.3" />
-                          <stop offset="100%" stopColor="#3abfad" stopOpacity="0" />
+                          <stop offset="0%" stopColor="#35BFA3" stopOpacity="0.3" />
+                          <stop offset="100%" stopColor="#35BFA3" stopOpacity="0" />
                         </linearGradient>
                       </defs>
                       <path d="M0,100 L0,78 C20,72 40,58 60,42 C85,30 100,22 100,22 L100,100 Z" fill="url(#storageGrad)" />
-                      <path d="M0,78 C20,72 40,58 60,42 C85,30 100,22 100,22" fill="none" stroke="#2dd4bf" strokeWidth="2.5" />
+                      <path d="M0,78 C20,72 40,58 60,42 C85,30 100,22 100,22" fill="none" stroke="#35BFA3" strokeWidth="2.5" />
                     </svg>
-                    <div className="absolute top-2 right-2 flex items-center text-[9px] font-bold text-[#0D9488] bg-teal-50 border border-teal-100 px-2 rounded-full leading-normal">
+                    <div className="absolute top-2 right-2 flex items-center text-[9px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 rounded-full leading-normal">
                       Projection Trend
                     </div>
                   </div>
@@ -943,11 +971,11 @@ export default function BillingPage() {
                   <div className="space-y-3 Divide-y divide-slate-100 pt-1 text-xs">
                     <div className="flex justify-between items-center py-2 first:pt-0">
                       <span className="text-slate-550 text-slate-400 font-medium">Daily Storage Rate Increase</span>
-                      <span className="font-extrabold text-[#006b5f]">1.42 GB</span>
+                      <span className="font-bold text-[#0E4D41] tabular-nums">1.42 GB</span>
                     </div>
                     <div className="flex justify-between items-center py-2">
                       <span className="text-slate-400 font-medium">Projected Remaining Scope</span>
-                      <span className="font-extrabold text-slate-800">12 Days</span>
+                      <span className="font-bold text-slate-800 tabular-nums">12 Days</span>
                     </div>
                     <div className="flex justify-between items-center py-2 last:pb-0">
                       <span className="text-slate-400 font-medium">Media Retention Duration</span>
@@ -965,13 +993,91 @@ export default function BillingPage() {
               {/* Category table */}
               <div className="lg:col-span-8 bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden flex flex-col">
                 <div className="px-4 sm:px-6 py-3.5 sm:py-4.5 border-b border-slate-150 flex flex-wrap justify-between items-center gap-2 bg-slate-50/10">
-                  <h3 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-widest">Usage Breakdown by Category</h3>
-                  <button onClick={() => triggerToast("Fully expanded granular telemetry logs loaded.")} className="text-[#006b5f] hover:text-[#005047] font-bold text-xs hover:underline cursor-pointer">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-widest">Usage Breakdown by Category</h3>
+                  <button onClick={() => triggerToast("Fully expanded granular telemetry logs loaded.")} className="text-[#0E4D41] hover:text-[#0B3C32] font-bold text-xs hover:underline cursor-pointer">
                     View Granular Logs
                   </button>
                 </div>
 
-                <div className="overflow-x-auto whitespace-nowrap">
+                {/* Mobile Usage Breakdown Cardons (< sm) */}
+                <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
+                  {[
+                    {
+                      key: "api",
+                      title: "Core Portal API Synchronizations",
+                      icon: <Zap className="h-4 w-4 text-[#0E4D41]" />,
+                      units: Math.round(284120 * metricMultiplier).toLocaleString(),
+                      meter: "GET/POST Routes",
+                      fee: "$0.00",
+                      included: true,
+                    },
+                    {
+                      key: "idp",
+                      title: "External Identity Provider syncs",
+                      icon: <Activity className="h-4 w-4 text-emerald-500" />,
+                      units: Math.round(92400 * metricMultiplier).toLocaleString(),
+                      meter: "Metadata Events",
+                      fee: "$0.00",
+                      included: true,
+                    },
+                    {
+                      key: "s3",
+                      title: "Secured media record uploads",
+                      icon: <Database className="h-4 w-4 text-indigo-500" />,
+                      units: "12.5 GB",
+                      meter: "Encrypted S3",
+                      fee: "$14.50",
+                      included: false,
+                    },
+                    {
+                      key: "voice",
+                      title: "Interactive transcript uploads",
+                      icon: <Video className="h-4 w-4 text-amber-500" />,
+                      units: "450 Hours",
+                      meter: "Transcribed Voice",
+                      fee: "$22.00",
+                      included: false,
+                    },
+                    {
+                      key: "d3",
+                      title: "Custom generated analytics digests",
+                      icon: <Layers className="h-4 w-4 text-teal-500" />,
+                      units: "38 Charts",
+                      meter: "D3 Exports",
+                      fee: "$0.00",
+                      included: true,
+                    },
+                  ].map((item) => (
+                    <MobileCardon
+                      key={item.key}
+                      avatar={
+                        <div className="h-8 w-8 rounded-lg bg-[#F7F9F8] border border-[#EBECEB] flex items-center justify-center">
+                          {item.icon}
+                        </div>
+                      }
+                      title={item.title}
+                      subtitle={item.meter}
+                      badge={
+                        <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10.5px] font-bold whitespace-nowrap">
+                          {item.fee}
+                        </span>
+                      }
+                      summarySlot={
+                        <div className="flex items-center justify-between text-[11px] text-[#63716E]">
+                          <span>Last {usagePeriod} Days</span>
+                          <span className="tabular-nums font-bold text-[#203430]">{item.units}</span>
+                        </div>
+                      }
+                      specs={[
+                        { label: "Units Used", value: item.units },
+                        { label: "Sizing Meter", value: item.meter },
+                        { label: "Pro-rated Fee", value: item.included ? `${item.fee} (Incl. Plan)` : item.fee, fullWidth: true },
+                      ]}
+                    />
+                  ))}
+                </div>
+
+                <div className="hidden sm:block overflow-x-auto whitespace-nowrap">
                   <table className="w-full text-left text-xs font-sans">
                     <thead className="bg-slate-50 font-bold uppercase tracking-wider text-[10px] text-slate-400 border-b border-slate-100">
                       <tr>
@@ -985,12 +1091,12 @@ export default function BillingPage() {
                       
                       <tr className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-6 py-4.5 font-bold flex items-center gap-2.5">
-                          <Zap className="h-4 w-4 text-[#006b5f]" />
+                          <Zap className="h-4 w-4 text-[#0E4D41]" />
                           <span>Core Portal API Synchronizations</span>
                         </td>
-                        <td className="px-6 py-4.5 font-mono font-bold">{Math.round(284120 * metricMultiplier).toLocaleString()}</td>
+                        <td className="px-6 py-4.5 tabular-nums font-bold">{Math.round(284120 * metricMultiplier).toLocaleString()}</td>
                         <td className="px-6 py-4.5 text-slate-400 font-semibold">GET/POST Routes</td>
-                        <td className="px-6 py-4.5 text-right font-extrabold text-[#006b5f]">
+                        <td className="px-6 py-4.5 text-right font-bold text-[#0E4D41] tabular-nums">
                           $0.00 <span className="text-[9px] font-normal text-slate-450 ml-1">(Incl. Plan)</span>
                         </td>
                       </tr>
@@ -1000,9 +1106,9 @@ export default function BillingPage() {
                           <Activity className="h-4 w-4 text-emerald-500" />
                           <span>External Identity Provider syncs</span>
                         </td>
-                        <td className="px-6 py-4.5 font-mono font-bold">{Math.round(92400 * metricMultiplier).toLocaleString()}</td>
-                        <td className="px-6 py-4.5 text-slate-400 font-semibold">Metadata Eventsons</td>
-                        <td className="px-6 py-4.5 text-right font-extrabold text-[#006b5f]">
+                        <td className="px-6 py-4.5 tabular-nums font-bold">{Math.round(92400 * metricMultiplier).toLocaleString()}</td>
+                        <td className="px-6 py-4.5 text-slate-400 font-semibold">Metadata Events</td>
+                        <td className="px-6 py-4.5 text-right font-bold text-[#0E4D41] tabular-nums">
                           $0.00 <span className="text-[9px] font-normal text-slate-450 ml-1">(Incl. Plan)</span>
                         </td>
                       </tr>
@@ -1012,9 +1118,9 @@ export default function BillingPage() {
                           <Database className="h-4 w-4 text-indigo-500" />
                           <span>Secured media record documents uploads</span>
                         </td>
-                        <td className="px-6 py-4.5 font-mono font-bold">12.5 GB</td>
+                        <td className="px-6 py-4.5 tabular-nums font-bold">12.5 GB</td>
                         <td className="px-6 py-4.5 text-slate-400 font-semibold">Encrypted S3</td>
-                        <td className="px-6 py-4.5 text-right font-extrabold text-slate-800">$14.50</td>
+                        <td className="px-6 py-4.5 text-right font-bold text-slate-800 tabular-nums">$14.50</td>
                       </tr>
 
                       <tr className="hover:bg-slate-50/50 transition-colors">
@@ -1022,9 +1128,9 @@ export default function BillingPage() {
                           <Video className="h-4 w-4 text-amber-500" />
                           <span>Interactive transcript meeting uploads</span>
                         </td>
-                        <td className="px-6 py-4.5 font-mono font-bold">450 Hours</td>
+                        <td className="px-6 py-4.5 tabular-nums font-bold">450 Hours</td>
                         <td className="px-6 py-4.5 text-slate-400 font-semibold">Transcribed Voice</td>
-                        <td className="px-6 py-4.5 text-right font-extrabold text-slate-800">$22.00</td>
+                        <td className="px-6 py-4.5 text-right font-bold text-slate-800 tabular-nums">$22.00</td>
                       </tr>
 
                       <tr className="hover:bg-slate-50/50 transition-colors">
@@ -1032,9 +1138,9 @@ export default function BillingPage() {
                           <Layers className="h-4 w-4 text-teal-500" />
                           <span>Custom generated analytics digests</span>
                         </td>
-                        <td className="px-6 py-4.5 font-mono font-bold">38 Charts</td>
+                        <td className="px-6 py-4.5 tabular-nums font-bold">38 Charts</td>
                         <td className="px-6 py-4.5 text-slate-400 font-semibold">D3 Exports</td>
-                        <td className="px-6 py-4.5 text-right font-extrabold text-[#006b5f]">
+                        <td className="px-6 py-4.5 text-right font-bold text-[#0E4D41] tabular-nums">
                           $0.00 <span className="text-[9px] font-normal text-slate-450 ml-1">(Incl. Plan)</span>
                         </td>
                       </tr>
@@ -1072,7 +1178,7 @@ export default function BillingPage() {
                       </div>
                       <button 
                         onClick={() => { setAlertApi(!alertApi); triggerToast(`API capacity (80%) rule alert ${!alertApi ? "activated" : "disabled"}!`) }}
-                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertApi ? "bg-[#006b5f]" : "bg-slate-300"}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertApi ? "bg-[#0E4D41]" : "bg-slate-300"}`}
                       >
                         <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${alertApi ? "translate-x-5" : ""}`} />
                       </button>
@@ -1086,7 +1192,7 @@ export default function BillingPage() {
                       </div>
                       <button 
                         onClick={() => { setAlertStorage(!alertStorage); triggerToast(`Storage critical (90%) rule alert ${!alertStorage ? "activated" : "disabled"}!`) }}
-                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertStorage ? "bg-[#006b5f]" : "bg-slate-300"}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative focus:outline-none shrink-0 cursor-pointer ${alertStorage ? "bg-[#0E4D41]" : "bg-slate-300"}`}
                       >
                         <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${alertStorage ? "translate-x-5" : ""}`} />
                       </button>
@@ -1113,14 +1219,14 @@ export default function BillingPage() {
                     ))}
 
                     {showNewAlertInput ? (
-                      <form onSubmit={handleSaveNewAlert} className="p-3 bg-white/80 rounded-xl border border-[#006b5f]/30 space-y-2">
+                      <form onSubmit={handleSaveNewAlert} className="p-3 bg-white/80 rounded-xl border border-[#0E4D41]/30 space-y-2">
                         <input
                           type="text"
                           value={newAlertTitle}
                           onChange={(e) => setNewAlertTitle(e.target.value)}
                           placeholder="e.g. Memory Breach Watcher"
                           autoFocus
-                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#006b5f] text-slate-800 font-semibold"
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#0E4D41] text-slate-800 font-semibold"
                         />
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -1132,7 +1238,7 @@ export default function BillingPage() {
                           </button>
                           <button
                             type="submit"
-                            className="px-3 py-1.5 text-xs font-bold bg-[#006b5f] text-white rounded-lg hover:bg-[#005047] cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-bold bg-[#0E4D41] text-white rounded-lg hover:bg-[#0B3C32] cursor-pointer"
                           >
                             Add Rule
                           </button>
@@ -1142,7 +1248,7 @@ export default function BillingPage() {
                       <button 
                         type="button"
                         onClick={() => setShowNewAlertInput(true)}
-                        className="w-full mt-2 py-3 border-2 border-dashed border-[#49473d]/20 text-[#1d1c13] hover:text-[#006b5f] font-bold text-xs rounded-xl hover:bg-white/30 hover:border-[#006b5f]/50 transition-colors cursor-pointer"
+                        className="w-full mt-2 py-3 border border-[#DCE2E0] bg-white text-[#203430] hover:text-[#0E4D41] font-bold text-xs rounded-xl hover:bg-[#F7F9F8] transition-colors cursor-pointer"
                       >
                         + Add New Alert Threshold
                       </button>
@@ -1151,10 +1257,10 @@ export default function BillingPage() {
                 </div>
 
                 {/* Optimization card panel */}
-                <div className="bg-white border-2 border-[#5cdac7] rounded-xl p-5 shadow-xs flex flex-col gap-2.5">
+                <div className="bg-white border border-[#DCE2E0] rounded-xl p-5 shadow-xs flex flex-col gap-2.5">
                   <div className="flex items-center gap-2 text-slate-800">
-                    <Sparkles className="h-5 w-5 text-teal-500 animate-pulse" />
-                    <h4 className="text-xs font-black uppercase tracking-widest text-[#006b5f]">Optimization Advice</h4>
+                    <Sparkles className="h-5 w-5 text-[#0E4D41]" />
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-[#0E4D41]">Optimization Advice</h4>
                   </div>
                   <p className="text-xs text-slate-500 leading-normal font-medium">
                     {automationConfigured 
@@ -1165,13 +1271,13 @@ export default function BillingPage() {
                   {!automationConfigured ? (
                     <button 
                       onClick={() => { setAutomationConfigured(true); triggerToast("Obsolete media archiving routines activated automatically!") }}
-                      className="text-[#006b5f] hover:text-[#005047] font-bold text-xs flex items-center gap-1 group mt-1 cursor-pointer"
+                      className="text-[#0E4D41] hover:text-[#0B3C32] font-bold text-xs flex items-center gap-1 group mt-1 cursor-pointer"
                     >
                       Configure Automation
                       <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </button>
                   ) : (
-                    <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider inline-flex items-center gap-1 mt-1">
+                    <span className="text-[10px] font-bold uppercase text-emerald-600 tracking-wider inline-flex items-center gap-1 mt-1">
                       ✓ Automation Active
                     </span>
                   )}
@@ -1182,15 +1288,17 @@ export default function BillingPage() {
             </div>
 
             {/* Mesh banner photo element inspired by provided layout */}
-            <div className="mt-6 sm:mt-8 rounded-2xl overflow-hidden h-56 sm:h-64 relative shadow-sm border border-slate-100">
+            <div className="mt-6 sm:mt-8 rounded-2xl overflow-hidden h-48 sm:h-64 relative shadow-sm border border-slate-100 bg-gradient-to-br from-[#0E4D41] via-[#0E4D41] to-[#203430]">
               <img 
                 src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&q=80" 
                 alt="HQ Business Workstations Analytics" 
+                referrerPolicy="no-referrer"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
                 className="w-full h-full object-cover select-none pointer-events-none brightness-75"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#006b5f]/95 to-transparent flex flex-col justify-center px-5 sm:px-12 text-white">
-                <span className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-[#5cdac7] mb-2">Enterprise Telemetries</span>
-                <h3 className="text-lg sm:text-2xl font-black max-w-sm tracking-tight leading-tight">Precision HR Analytics at your fingertips.</h3>
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0E4D41]/95 to-transparent flex flex-col justify-center px-5 sm:px-12 text-white">
+                <span className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#E4F2D3] mb-2">Enterprise Telemetries</span>
+                <h3 className="font-display text-lg sm:text-2xl font-bold max-w-sm tracking-tight leading-tight">Precision HR Analytics at your fingertips.</h3>
                 <p className="text-xs max-w-xs mt-2.5 sm:mt-3 opacity-90 font-medium leading-relaxed">
                   Real-time storage capacities, access events logging, and seat growth insights to assist you scale elegantly.
                 </p>
@@ -1202,157 +1310,205 @@ export default function BillingPage() {
 
         {/* ----------------- SUB-SCREEN 2: CHANGE SUBSCRIPTION (PRICING GRID) ----------------- */}
         {activeView === "subscription" && (
-          <div className="space-y-5 sm:space-y-8 animate-fade-in duration-200">
+          <div className="space-y-4 sm:space-y-7 animate-fade-in duration-200 pb-6">
             
             {/* Header section backing controls */}
-            <div className="border-b border-slate-100 pb-5 sm:pb-6 flex flex-col gap-2">
-              <button 
-                onClick={() => setActiveView("billing")}
-                className="flex items-center text-[#006b5f] hover:text-[#005047] font-bold text-xs gap-1.5 self-start hover:-translate-x-1 transition-transform cursor-pointer"
+            <div className="border-b border-slate-100 pb-4 sm:pb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+              <div className="space-y-1.5">
+                <button 
+                  type="button"
+                  onClick={() => setActiveView("billing")}
+                  className="flex items-center text-[#0E4D41] hover:text-[#0B3C32] font-bold text-xs gap-1.5 self-start hover:-translate-x-1 transition-transform cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Back to Billing
+                </button>
+                <h2 className="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight">Subscription Pricing</h2>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                  Compare team limits and switch plans anytime. Changes are pro-rated automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllMobilePlans((v) => !v)}
+                className="lg:hidden self-start h-8 text-[11px] font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 rounded-lg transition-colors cursor-pointer"
               >
-                <ChevronLeft className="h-4 w-4" />
-                Back to Billing Accounts
+                {showAllMobilePlans ? "Focused Single View" : "Compare All 3 Plans"}
               </button>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Change Subscription</h2>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Choose the perfect automated plan match for your organization's administrative scale and operations.
-              </p>
             </div>
 
-            {/* 3 Pricing Plans Bento Grid comparison */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8 max-w-7xl">
+            {/* Mobile Quick Plan Switcher (< lg) */}
+            {!showAllMobilePlans && (
+              <div className="lg:hidden grid grid-cols-3 gap-1 p-1 bg-[#F2F4F3] rounded-[10px]">
+                {(
+                  [
+                    { id: "basic", label: "Basic", price: "$49" },
+                    { id: "pro", label: "Pro", price: "$99" },
+                    { id: "enterprise", label: "Enterprise", price: "Custom" },
+                  ] as const
+                ).map((tier) => {
+                  const selected = mobilePricingTier === tier.id;
+                  const active = currentPlan === tier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => setMobilePricingTier(tier.id)}
+                      className={`py-2 px-2 rounded-[8px] text-center transition-all cursor-pointer ${
+                        selected
+                          ? "bg-white text-[#0E4D41] shadow-xs font-bold"
+                          : "text-[#63716E] hover:text-[#203430] font-medium"
+                      }`}
+                    >
+                      <span className="block text-[11px] leading-tight truncate">
+                        {tier.label} {active ? "•" : ""}
+                      </span>
+                      <span className="block text-[10px] tabular-nums opacity-80 mt-0.5">
+                        {tier.price}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* 3 Pricing Plans Grid comparison */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 max-w-7xl items-stretch">
               
               {/* Category card 1: BASIC PLAN */}
               <div 
-                className={`bg-white rounded-2xl border p-5 sm:p-8 flex flex-col justify-between transition-all hover:shadow-md ${
+                className={`bg-white rounded-2xl border p-4 sm:p-7 flex-col justify-between transition-all hover:shadow-md ${
+                  !showAllMobilePlans && mobilePricingTier !== "basic" ? "hidden lg:flex" : "flex"
+                } ${
                   isBasic 
-                    ? "border-2 border-[#006b5f] ring-4 ring-teal-500/10 shadow-sm relative overflow-hidden" 
+                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-sm" 
                     : "border-slate-100"
                 }`}
               >
-                {isBasic && (
-                  <div className="absolute top-0 right-0 bg-[#006b5f] text-white text-[9px] font-black px-4.5 py-1.5 uppercase tracking-widest rounded-bl-xl shadow-sm">
-                    Current Plan
-                  </div>
-                )}
-                
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
-                    <span className="text-xs font-black uppercase text-slate-400 tracking-widest block mb-2">TeamHub Basic</span>
-                    <div className="flex items-baseline mb-2">
-                      <span className="text-4xl font-black text-slate-900 font-mono">$49</span>
-                      <span className="text-slate-450 font-semibold text-xs ml-1.5">/ month</span>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">TeamHub Basic</span>
+                      {isBasic && (
+                        <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                          Current Plan
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-baseline mb-1.5">
+                      <span className="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums">$49</span>
+                      <span className="text-slate-500 font-semibold text-xs ml-1.5">/ month</span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                      Essential automation resources for bootstrap teams managing fundamental payroll & directories.
+                      For early-stage teams managing core payroll and staff directories.
                     </p>
                   </div>
 
                   <hr className="border-slate-100" />
 
-                  {/* Checklist of parameters */}
-                  <div className="space-y-3.5 text-xs font-medium text-slate-700">
+                  <div className="space-y-2.5 sm:space-y-3 text-xs font-medium text-slate-700">
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
                       <span>Up to 50 active employee slots</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Standard reports & PDF exporting</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>Standard reports &amp; PDF payslips</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Core Slack Integration</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>Core Slack integration</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>24/5 Shared email ticket assistance</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>24/5 email ticket support</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-slate-50">
+                <div className="mt-6 pt-4 border-t border-slate-100">
                   <button 
                     disabled={isBasic}
                     onClick={() => handlePlanChange("basic")}
-                    className={`w-full py-3.5 px-4 rounded-xl text-xs font-bold text-center transition-all ${
+                    className={`w-full h-10 px-4 rounded-xl text-xs font-bold text-center transition-all ${
                       isBasic 
-                        ? "bg-[#d4e7d8] text-[#004941] font-extrabold cursor-default opacity-80" 
-                        : "border border-slate-200 hover:border-slate-350 bg-white hover:bg-slate-50 text-slate-700 active:scale-97 cursor-pointer"
+                        ? "bg-[#F2F4F3] text-[#0E4D41] cursor-default" 
+                        : "border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] cursor-pointer"
                     }`}
                   >
-                    {isBasic ? "Active Subscription" : "Downgrade to Basic"}
+                    {isBasic ? "Active Subscription" : "Switch to Basic"}
                   </button>
                 </div>
               </div>
 
-              {/* Category card 2: PRO PLAN (Selected default current plan) */}
+              {/* Category card 2: PRO PLAN */}
               <div 
-                className={`bg-white rounded-2xl border p-5 sm:p-8 flex flex-col justify-between transition-all hover:shadow-xl relative ${
+                className={`bg-white rounded-2xl border p-4 sm:p-7 flex-col justify-between transition-all hover:shadow-xl relative ${
+                  !showAllMobilePlans && mobilePricingTier !== "pro" ? "hidden lg:flex" : "flex"
+                } ${
                   isPro 
-                    ? "border-2 border-[#006b5f] ring-4 ring-[#006b5f]/10 shadow-lg transform lg:scale-[1.03]" 
-                    : "border-slate-100"
+                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-lg" 
+                    : "border-slate-200 shadow-sm"
                 }`}
               >
-                {/* Popular badges on high-conversion item */}
-                <div className="absolute top-0 right-0 flex items-center gap-1.5">
-                  <span className="bg-teal-500 text-white text-[9px] font-black px-3 py-1.5 uppercase tracking-widest font-mono rounded-bl-xl shadow-sm">
-                    POPULAR Choice
-                  </span>
-                  {isPro && (
-                    <span className="bg-[#006b5f] text-white text-[9px] font-black px-3.5 py-1.5 uppercase tracking-widest rounded-bl-xl shadow-sm">
-                      Current Plan
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
-                    <span className="text-xs font-black uppercase text-[#006b5f] tracking-widest block mb-2">TeamHub Pro</span>
-                    <div className="flex items-baseline mb-2">
-                      <span className="text-4xl font-black text-slate-900 font-mono">$99</span>
-                      <span className="text-slate-450 font-semibold text-xs ml-1.5">/ month</span>
+                    <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                      <span className="text-xs font-bold uppercase text-[#0E4D41] tracking-wider">TeamHub Pro</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap">
+                          Popular
+                        </span>
+                        {isPro && (
+                          <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                            Current Plan
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-baseline mb-1.5">
+                      <span className="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums">$99</span>
+                      <span className="text-slate-500 font-semibold text-xs ml-1.5">/ month</span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                      Advanced reporting dashboards, higher active member caps, and extended database quotas for growing enterprises.
+                      For scaling organizations needing detailed analytics, higher seat caps, and extended storage.
                     </p>
                   </div>
 
                   <hr className="border-slate-100" />
 
-                  {/* Checklist */}
-                  <div className="space-y-3.5 text-xs font-medium text-slate-700">
+                  <div className="space-y-2.5 sm:space-y-3 text-xs font-medium text-slate-700">
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-slate-950">Up to 250 active employee slots</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-slate-900">Up to 250 active employee slots</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-slate-950">Deep detailed utilization reporting</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-slate-900">Detailed utilization &amp; finance reports</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-slate-950">Advanced integrations & workspace sync</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-slate-900">Workspace sync &amp; integrations</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-slate-950">50 GB Secure document archive vault</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-slate-900">100 GB secure document vault</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-slate-950">Priority email & live chat assistance (24/7)</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-slate-900">24/7 priority email &amp; live chat</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-slate-50">
+                <div className="mt-6 pt-4 border-t border-slate-100">
                   <button 
                     disabled={isPro}
                     onClick={() => handlePlanChange("pro")}
-                    className={`w-full py-4 px-5 rounded-xl text-xs font-black text-center shadow-md active:scale-97 transition-all ${
+                    className={`w-full h-10 px-5 rounded-xl text-xs font-bold text-center shadow-2xs transition-all ${
                       isPro 
-                        ? "bg-[#d4e7d8] text-[#004941] cursor-default opacity-80 shadow-none border-none" 
-                        : "bg-[#006b5f] hover:bg-[#005047] text-white cursor-pointer"
+                        ? "bg-[#F2F4F3] text-[#0E4D41] cursor-default shadow-none" 
+                        : "bg-[#0E4D41] hover:bg-[#0B3C32] text-white cursor-pointer"
                     }`}
                   >
                     {isPro ? "Active Subscription" : "Upgrade to Pro"}
@@ -1362,62 +1518,64 @@ export default function BillingPage() {
 
               {/* Category card 3: ENTERPRISE PLAN */}
               <div 
-                className={`bg-white rounded-2xl border p-5 sm:p-8 flex flex-col justify-between transition-all hover:shadow-md ${
+                className={`bg-white rounded-2xl border p-4 sm:p-7 flex-col justify-between transition-all hover:shadow-md ${
+                  !showAllMobilePlans && mobilePricingTier !== "enterprise" ? "hidden lg:flex" : "flex"
+                } ${
                   isEnterprise 
-                    ? "border-2 border-[#006b5f] ring-4 ring-teal-500/10 shadow-sm relative overflow-hidden" 
+                    ? "border-2 border-[#0E4D41] ring-4 ring-[#0E4D41]/10 shadow-sm" 
                     : "border-slate-100"
                 }`}
               >
-                {isEnterprise && (
-                  <div className="absolute top-0 right-0 bg-[#006b5f] text-white text-[9px] font-black px-4.5 py-1.5 uppercase tracking-widest rounded-bl-xl shadow-sm">
-                    Current Plan
-                  </div>
-                )}
-
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
-                    <span className="text-xs font-black uppercase text-slate-400 tracking-widest block mb-1">TeamHub Enterprise</span>
-                    <div className="flex items-baseline mb-2">
-                      <span className="text-3xl font-black text-slate-900 font-sans">Contact Sales</span>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">TeamHub Enterprise</span>
+                      {isEnterprise && (
+                        <span className="bg-[#0E4D41] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                          Current Plan
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-baseline mb-1.5">
+                      <span className="text-2xl sm:text-3xl font-bold text-slate-900">Custom Pricing</span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                      Infinite organizational slots, custom compliance keys gateway, dedicated servers support, and customized SLA.
+                      Unlimited staff slots, SAML SSO, custom compliance vaults, and dedicated SLA support.
                     </p>
                   </div>
 
                   <hr className="border-slate-100" />
 
-                  {/* Checklist */}
-                  <div className="space-y-3.5 text-xs font-medium text-slate-700">
+                  <div className="space-y-2.5 sm:space-y-3 text-xs font-medium text-slate-700">
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Unlimited employees directory slots</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>Unlimited employee directory slots</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Sovereign localized cloud storage (500 GB+)</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>500 GB+ localized cloud storage</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Custom API & SAML SSO configuration</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>Custom API &amp; SAML SSO setup</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span>Dedicated Account Manager & SLA uptime support</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span>Dedicated Account Manager &amp; SLA</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="h-4.5 w-4.5 text-[#006b5f] shrink-0" />
-                      <span className="font-bold text-[#0D9488]">Advanced Compliance Vaults</span>
+                      <Check className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <span className="font-bold text-[#0E4D41]">Advanced compliance vaults</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-slate-150">
+                <div className="mt-6 pt-4 border-t border-slate-100">
                   <button 
                     onClick={() => {
                       triggerToast("Enterprise customization request logged. Our account directors will reach out within 1 hour.")
                     }}
-                    className="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-850 text-white rounded-xl text-xs font-bold text-center transition-all active:scale-97 cursor-pointer"
+                    className="w-full h-10 px-4 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] rounded-xl text-xs font-bold text-center transition-colors cursor-pointer"
                   >
                     Request Enterprise Quote
                   </button>
@@ -1427,17 +1585,17 @@ export default function BillingPage() {
             </div>
 
             {/* Bottom auxiliary terms banner */}
-            <footer className="mt-6 sm:mt-8 p-4 sm:p-6 bg-slate-50 rounded-2xl border border-slate-200/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 text-xs">
+            <footer className="mt-4 sm:mt-6 p-4 sm:p-5 bg-slate-50 rounded-2xl border border-slate-200/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs">
               <div>
-                <h4 className="font-bold text-slate-800">Need specific custom quotes?</h4>
-                <p className="text-slate-400 mt-0.5 leading-normal font-semibold">
-                  We provide volume discounts for high density entities over 1,000 employees.
+                <h4 className="font-bold text-slate-800">Need a custom volume quote?</h4>
+                <p className="text-slate-500 mt-0.5 leading-normal font-medium">
+                  Volume discounts apply automatically for entities with 1,000+ employees.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3 sm:gap-4 font-bold text-[#006b5f]">
-                <a href="#tos" onClick={(e) => { e.preventDefault(); triggerToast("TeamHub Subscription Service Agreement Terms are active for your workspace.") }} className="hover:underline">Read Terms of Service</a>
-                <span className="text-slate-300">|</span>
-                <a href="#refund" onClick={(e) => { e.preventDefault(); triggerToast("Pro-rated credits apply automatically on mid-cycle plan adjustments.") }} className="hover:underline">Refund Policy Guidelines</a>
+              <div className="flex flex-wrap gap-3 font-bold text-[#0E4D41]">
+                <a href="#tos" onClick={(e) => { e.preventDefault(); triggerToast("TeamHub Subscription Service Agreement Terms are active for your workspace.") }} className="hover:underline">Terms of Service</a>
+                <span className="text-slate-300">·</span>
+                <a href="#refund" onClick={(e) => { e.preventDefault(); triggerToast("Pro-rated credits apply automatically on mid-cycle plan adjustments.") }} className="hover:underline">Refund Policy</a>
               </div>
             </footer>
 
@@ -1462,7 +1620,7 @@ export default function BillingPage() {
                 <Sparkles className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </div>
               <div>
-                <h3 className="text-[15px] sm:text-base font-extrabold text-slate-900">Confirm Plan Change</h3>
+                <h3 className="text-[15px] sm:text-base font-bold text-slate-900">Confirm Plan Change</h3>
                 <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
                   Transition your organization to{" "}
                   <strong className="text-slate-800">
@@ -1476,14 +1634,14 @@ export default function BillingPage() {
               <button
                 type="button"
                 onClick={() => setPendingPlanChange(null)}
-                className="h-9 px-3.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="h-9 px-3.5 rounded-xl text-xs font-semibold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmPlanTransition}
-                className="h-9 px-4 rounded-xl text-xs font-bold bg-[#006b5f] hover:bg-[#005047] text-white shadow-sm transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-xl text-xs font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white shadow-sm transition-colors cursor-pointer"
               >
                 Confirm Plan Change
               </button>
@@ -1511,8 +1669,8 @@ export default function BillingPage() {
             {/* Header layout */}
             <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center shrink-0">
               <div>
-                <h3 className="text-[15px] sm:text-base font-extrabold text-slate-900">Add Payment Method</h3>
-                <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest mt-0.5">Secure payment card setup</p>
+                <h3 className="font-display text-[15px] sm:text-base font-bold text-slate-900">Add Payment Method</h3>
+                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-widest mt-0.5">Secure payment card setup</p>
               </div>
               <button 
                 type="button"
@@ -1612,7 +1770,7 @@ export default function BillingPage() {
                   type="checkbox" 
                   checked={isDefaultCheckbox}
                   onChange={(e) => setIsDefaultCheckbox(e.target.checked)}
-                  className="rounded text-[#006b5f] focus:ring-[#006b5f] h-4 w-4 cursor-pointer"
+                  className="rounded text-[#0E4D41] focus:ring-[#0E4D41] h-4 w-4 cursor-pointer"
                 />
                 <span className="text-xs font-bold text-slate-600">Set as primary default payment credential</span>
               </label>
@@ -1630,13 +1788,13 @@ export default function BillingPage() {
                 <button 
                   type="button" 
                   onClick={() => { setShowAddCardModal(false); setCardFormError("") }}
-                  className="h-9 px-3.5 hover:bg-slate-150 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                  className="h-9 px-3.5 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] rounded-xl text-xs font-semibold text-[#203430] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
-                  className="h-9 px-4 bg-[#006b5f] text-white hover:bg-[#005047] rounded-xl text-xs font-bold shadow-md cursor-pointer"
+                  className="h-9 px-4 bg-[#0E4D41] text-white hover:bg-[#0B3C32] rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                 >
                   Save Card
                 </button>
@@ -1664,7 +1822,7 @@ export default function BillingPage() {
             {/* Modal Header */}
             <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-slate-100 bg-white flex justify-between items-center shrink-0">
               <div>
-                <h3 className="text-base sm:text-xl font-bold text-[#006b5f] tracking-tight">Plan Details & Usage</h3>
+                <h3 className="text-base sm:text-xl font-bold text-[#0E4D41] tracking-tight">Plan Details & Usage</h3>
                 <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Review your enterprise subscription and resource consumption</p>
               </div>
               <button 
@@ -1682,17 +1840,17 @@ export default function BillingPage() {
                 {/* Left Column: Plan Summary & Features (col-span-12 to col-span-5) */}
                 <div className="lg:col-span-5 space-y-5 sm:space-y-6 flex flex-col">
                   {/* Plan Card */}
-                  <div className="bg-[#d4e7d8] p-4 sm:p-6 rounded-xl border border-[#006b5f]/10 flex flex-col justify-between relative overflow-hidden">
+                  <div className="bg-[#d4e7d8] p-4 sm:p-6 rounded-xl border border-[#0E4D41]/10 flex flex-col justify-between relative overflow-hidden">
                     <div className="flex justify-between items-start mb-4">
                       <div>
-                        <span className="bg-[#006b5f] text-white px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest mb-2.5 inline-block">
+                        <span className="bg-[#0E4D41] text-white px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest mb-2.5 inline-block">
                           CURRENT PLAN
                         </span>
-                        <h4 className="text-xl sm:text-2xl font-black text-[#191c1d] tracking-tight leading-none">
+                        <h4 className="text-xl sm:text-2xl font-bold text-[#191c1d] tracking-tight leading-none">
                           {isPro ? "Enterprise Pro" : isBasic ? "TeamHub Basic" : "Enterprise Tonal"}
                         </h4>
                       </div>
-                      <Shield className="h-7 w-7 sm:h-8 sm:w-8 text-[#006b5f] shrink-0" />
+                      <Shield className="h-7 w-7 sm:h-8 sm:w-8 text-[#0E4D41] shrink-0" />
                     </div>
                     
                     <p className="text-xs font-medium text-[#3a4b40] leading-relaxed mb-5 sm:mb-6">
@@ -1708,34 +1866,34 @@ export default function BillingPage() {
                   {/* Included Features List */}
                   <div className="bg-white border border-slate-100 rounded-xl p-4 sm:p-6 shadow-3xs space-y-4">
                     <h5 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                      <CheckCircle2 className="h-4.5 w-4.5 text-[#006b5f]" />
+                      <CheckCircle2 className="h-4.5 w-4.5 text-[#0E4D41]" />
                       Included Features
                     </h5>
                     
                     <ul className="space-y-4">
                       <li className="flex items-start gap-2.5">
-                        <Check className="h-4 w-4 text-[#006b5f] mt-0.5 shrink-0" />
+                        <Check className="h-4 w-4 text-[#0E4D41] mt-0.5 shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-slate-800">Unlimited Employees</p>
                           <p className="text-[10px] text-slate-400 font-semibold leading-normal">No per-seat limitations for your growing team</p>
                         </div>
                       </li>
                       <li className="flex items-start gap-2.5">
-                        <Check className="h-4 w-4 text-[#006b5f] mt-0.5 shrink-0" />
+                        <Check className="h-4 w-4 text-[#0E4D41] mt-0.5 shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-slate-800">Advanced Analytics</p>
                           <p className="text-[10px] text-slate-400 font-semibold leading-normal">Predictive turnover and labor cost forecasting</p>
                         </div>
                       </li>
                       <li className="flex items-start gap-2.5">
-                        <Check className="h-4 w-4 text-[#006b5f] mt-0.5 shrink-0" />
+                        <Check className="h-4 w-4 text-[#0E4D41] mt-0.5 shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-slate-800">Full API Access</p>
                           <p className="text-[10px] text-slate-400 font-semibold leading-normal">Integrate with ERP and custom internal tools</p>
                         </div>
                       </li>
                       <li className="flex items-start gap-2.5">
-                        <Check className="h-4 w-4 text-[#006b5f] mt-0.5 shrink-0" />
+                        <Check className="h-4 w-4 text-[#0E4D41] mt-0.5 shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-slate-800">Priority Support 24/7</p>
                           <p className="text-[10px] text-slate-400 font-semibold leading-normal">Dedicated account manager and tech support</p>
@@ -1755,10 +1913,10 @@ export default function BillingPage() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-bold text-slate-750">Monthly Active Employees</span>
-                          <span className="font-extrabold text-[#006b5f]">1,240 <span className="text-slate-400 font-medium">/ Unlimited</span></span>
+                          <span className="font-bold text-[#0E4D41] tabular-nums">1,240 <span className="text-slate-400 font-medium">/ Unlimited</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#006b5f] rounded-full transition-all duration-500" style={{ width: "45%" }} />
+                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "45%" }} />
                         </div>
                         <p className="text-[10px] text-slate-400 font-semibold leading-relaxed">Active seats across all regional departments</p>
                       </div>
@@ -1767,17 +1925,17 @@ export default function BillingPage() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-bold text-slate-755">Secure Document Storage</span>
-                          <span className="font-extrabold text-[#006b5f]">84.2 GB <span className="text-slate-400 font-medium">/ 100 GB</span></span>
+                          <span className="font-bold text-[#0E4D41] tabular-nums">84.2 GB <span className="text-slate-400 font-medium">/ 100 GB</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#006b5f] rounded-full transition-all duration-500" style={{ width: "84.2%" }} />
+                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "84.2%" }} />
                         </div>
                         <div className="flex justify-between items-center text-[10px]">
                           <p className="text-slate-400 font-semibold">Approaching storage limit</p>
                           <button 
                             type="button" 
                             onClick={() => { setShowManagePlanModal(false); triggerToast("Obsoletes archiving routines activated automatically to release space!") }}
-                            className="text-[#006b5f] font-extrabold hover:underline"
+                            className="text-[#0E4D41] font-bold hover:underline cursor-pointer"
                           >
                             UPGRADE STORAGE
                           </button>
@@ -1788,10 +1946,10 @@ export default function BillingPage() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-bold text-slate-760">API Calls (Monthly)</span>
-                          <span className="font-extrabold text-[#006b5f]">412k <span className="text-slate-400 font-medium">/ 1M</span></span>
+                          <span className="font-bold text-[#0E4D41] tabular-nums">412k <span className="text-slate-400 font-medium">/ 1M</span></span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#006b5f] rounded-full transition-all duration-500" style={{ width: "41.2%" }} />
+                          <div className="h-full bg-[#0E4D41] rounded-full transition-all duration-500" style={{ width: "41.2%" }} />
                         </div>
                         <p className="text-[10px] text-slate-400 font-semibold leading-relaxed">Resets on Nov 24, 2025</p>
                       </div>
@@ -1801,12 +1959,12 @@ export default function BillingPage() {
                     <div className="grid grid-cols-2 gap-4 pt-2">
                       <div className="p-4 bg-[#e8e2d4]/50 rounded-xl flex flex-col items-center text-center border border-[#cbc6b9]/40">
                         <Shield className="h-5 w-5 text-[#49473d] mb-1.5 shrink-0" />
-                        <p className="text-[11px] font-black text-[#1d1c13]">Compliance Vault</p>
+                        <p className="text-[11px] font-bold text-[#1d1c13]">Compliance Vault</p>
                         <p className="text-[10px] text-slate-500 font-semibold leading-normal mt-0.5">Active</p>
                       </div>
                       <div className="p-4 bg-[#d4e7d8]/50 rounded-xl flex flex-col items-center text-center border border-[#bbc9c5]/40">
                         <Globe className="h-5 w-5 text-[#57685d] mb-1.5 shrink-0" />
-                        <p className="text-[11px] font-black text-slate-800">Global Taxing</p>
+                        <p className="text-[11px] font-bold text-slate-800">Global Taxing</p>
                         <p className="text-[10px] text-slate-500 font-semibold leading-normal mt-0.5">12 Regions</p>
                       </div>
                     </div>
@@ -1819,7 +1977,7 @@ export default function BillingPage() {
               <div className="bg-slate-100 border border-slate-200/60 p-4 rounded-xl flex items-center justify-between shadow-3xs">
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center shrink-0">
-                    <CreditCard className="h-5 w-5 text-[#006b5f]" />
+                    <CreditCard className="h-5 w-5 text-[#0E4D41]" />
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-800">Mastercard ending in 4412</p>
@@ -1829,7 +1987,7 @@ export default function BillingPage() {
                 <button 
                   type="button" 
                   onClick={() => { setShowManagePlanModal(false); setShowAddCardModal(true); }}
-                  className="text-[#006b5f] font-bold text-xs hover:underline cursor-pointer"
+                  className="text-[#0E4D41] font-bold text-xs hover:underline cursor-pointer"
                 >
                   Manage
                 </button>
@@ -1842,14 +2000,14 @@ export default function BillingPage() {
               <button 
                 type="button" 
                 onClick={() => setShowManagePlanModal(false)}
-                className="h-9 px-3.5 sm:px-5 border border-slate-250 hover:border-slate-350 bg-white hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer shadow-3xs hover:shadow-2xs"
+                className="h-9 px-3.5 sm:px-5 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] rounded-xl text-xs font-semibold text-[#203430] transition-colors cursor-pointer"
               >
                 Dismiss
               </button>
               <button 
                 type="button" 
                 onClick={() => { setShowManagePlanModal(false); setActiveView("subscription"); }}
-                className="h-9 px-3.5 sm:px-5 bg-[#006b5f] text-white rounded-xl text-xs font-black hover:bg-[#005047] transition-all cursor-pointer shadow-md shadow-teal-650/10"
+                className="h-9 px-3.5 sm:px-5 bg-[#0E4D41] text-white rounded-xl text-xs font-bold hover:bg-[#0B3C32] transition-colors cursor-pointer shadow-xs"
               >
                 Change Subscription
               </button>
@@ -1858,6 +2016,34 @@ export default function BillingPage() {
         </div>
       )}
 
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "billing-overview",
+            label: "Overview",
+            icon: <CreditCard className="h-3.5 w-3.5" />,
+            variant: activeView === "billing" ? "forest" : "neutral",
+            onClick: () => setActiveView("billing"),
+          },
+          {
+            id: "billing-usage",
+            label: "Usage",
+            icon: <Activity className="h-3.5 w-3.5" />,
+            variant: activeView === "usage" ? "forest" : "neutral",
+            onClick: () => setActiveView("usage"),
+          },
+          {
+            id: "billing-plans",
+            label: "Plans",
+            icon: <Sparkles className="h-3.5 w-3.5" />,
+            variant: activeView === "subscription" ? "forest" : "neutral",
+            onClick: () => {
+              setMobilePricingTier(currentPlan);
+              setActiveView("subscription");
+            },
+          },
+        ]}
+      />
     </AppLayout>
   )
 }

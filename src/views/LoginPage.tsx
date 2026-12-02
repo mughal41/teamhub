@@ -113,8 +113,8 @@ export default function LoginPage() {
                 disabled={isLoading}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
                   selectedRole === demo.roleId
-                    ? "bg-[#35BFA3] border-[#35BFA3] text-white"
-                    : "bg-white border-[#E2E8F0] text-[#475569] hover:border-[#35BFA3] hover:text-[#0E4D41]"
+                    ? "bg-[#0E4D41] border-[#0E4D41] text-white"
+                    : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
                 }`}
               >
                 {demo.roleLabel}
@@ -144,7 +144,7 @@ export default function LoginPage() {
               placeholder="e.g. name@company.com"
               required
               autoComplete="email"
-              className="w-full h-12 px-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#35BFA3] focus:ring-2 focus:ring-[#35BFA3]/20 transition-all"
+              className="w-full h-12 px-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#0E4D41] focus:ring-2 focus:ring-[#0E4D41]/20 transition-all"
             />
           </div>
         </div>
@@ -171,7 +171,7 @@ export default function LoginPage() {
               placeholder="Enter your password"
               required
               autoComplete="current-password"
-              className="w-full h-12 pl-4 pr-11 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#35BFA3] focus:ring-2 focus:ring-[#35BFA3]/20 transition-all"
+              className="w-full h-12 pl-4 pr-11 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#0E4D41] focus:ring-2 focus:ring-[#0E4D41]/20 transition-all"
             />
             <button
               type="button"
@@ -195,7 +195,7 @@ export default function LoginPage() {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-[#CBD5E1] text-[#35BFA3] focus:ring-[#35BFA3] cursor-pointer accent-[#35BFA3]"
+              className="h-4 w-4 rounded border-[#CBD5E1] text-[#0E4D41] focus:ring-[#0E4D41] cursor-pointer accent-[#0E4D41]"
             />
             <span className="text-sm font-medium text-[#64748B] group-hover:text-[#111827] transition-colors">
               Remember Me
@@ -208,17 +208,17 @@ export default function LoginPage() {
               setForgotSent(false);
               setIsForgotModalOpen(true);
             }}
-            className="text-sm font-semibold text-[#35BFA3] hover:text-[#2da88f] transition-colors cursor-pointer focus:outline-none focus:underline"
+            className="text-sm font-semibold text-[#0E4D41] hover:text-[#0B3C32] transition-colors cursor-pointer focus:outline-none focus:underline"
           >
             Forgot Password?
           </button>
         </div>
 
-        {/* Log In Button — Exact 48px height, #35BFA3, rounded-[10px] */}
+        {/* Log In Button */}
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-12 rounded-[10px] bg-[#35BFA3] hover:bg-[#2da88f] active:bg-[#259b83] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#35BFA3]/40"
+          className="w-full h-12 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] active:bg-[#082C25] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0E4D41]/40"
         >
           {isLoading ? (
             <>
@@ -235,7 +235,7 @@ export default function LoginPage() {
           Don't have an account?{" "}
           <Link
             to="/signup"
-            className="font-bold text-[#35BFA3] hover:text-[#2da88f] hover:underline underline-offset-4 transition-colors"
+            className="font-bold text-[#0E4D41] hover:text-[#0B3C32] hover:underline underline-offset-4 transition-colors"
           >
             Register now
           </Link>
@@ -255,12 +255,12 @@ export default function LoginPage() {
             <div className="sm:hidden flex justify-center -mt-1 pb-1">
               <div className="w-9 h-1 rounded-full bg-slate-300" />
             </div>
-            <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-              <h3 className="text-base sm:text-lg font-bold text-[#111827]">Reset Password</h3>
+            <div className="flex items-center justify-between pb-2 border-b border-[#EBECEB]">
+              <h3 className="font-display text-base sm:text-lg font-bold text-[#203430]">Reset Password</h3>
               <button
                 type="button"
                 onClick={() => setIsForgotModalOpen(false)}
-                className="h-8 w-8 rounded-full hover:bg-[#F1F5F9] flex items-center justify-center text-[#64748B] hover:text-[#111827] transition-colors cursor-pointer"
+                className="h-8 w-8 rounded-full hover:bg-[#F7F9F8] flex items-center justify-center text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="h-4 w-4" />
@@ -269,18 +269,18 @@ export default function LoginPage() {
 
             {forgotSent ? (
               <div className="text-center py-4 space-y-3">
-                <CheckCircle2 className="h-12 w-12 text-[#35BFA3] mx-auto" />
-                <h4 className="text-base font-bold text-[#111827]">
+                <CheckCircle2 className="h-12 w-12 text-[#0E4D41] mx-auto" />
+                <h4 className="font-display text-base font-bold text-[#203430]">
                   Recovery Email Dispatched
                 </h4>
-                <p className="text-sm text-[#64748B]">
+                <p className="text-sm text-[#63716E]">
                   Instructions have been sent to{" "}
-                  <span className="font-semibold text-[#111827]">{forgotEmail}</span> if an active corporate profile exists.
+                  <span className="font-semibold text-[#203430]">{forgotEmail}</span> if an active corporate profile exists.
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsForgotModalOpen(false)}
-                  className="w-full mt-4 h-11 rounded-[10px] bg-[#35BFA3] hover:bg-[#2da88f] text-white font-semibold text-sm transition-colors cursor-pointer"
+                  className="w-full mt-4 h-11 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold text-sm transition-colors cursor-pointer"
                 >
                   Return to Sign In
                 </button>
@@ -298,13 +298,13 @@ export default function LoginPage() {
                 }}
                 className="space-y-4"
               >
-                <p className="text-sm text-[#64748B]">
+                <p className="text-sm text-[#63716E]">
                   Enter your registered work email address below to receive password recovery instructions.
                 </p>
                 <div>
                   <label
                     htmlFor="forgot-email"
-                    className="block text-xs font-semibold text-[#111827] mb-1"
+                    className="block text-xs font-semibold text-[#203430] mb-1"
                   >
                     Email Address
                   </label>
@@ -315,21 +315,21 @@ export default function LoginPage() {
                     onChange={(e) => setForgotEmail(e.target.value)}
                     placeholder="e.g. name@company.com"
                     required
-                    className="w-full h-11 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm focus:outline-none focus:border-[#35BFA3] focus:bg-white transition-colors"
+                    className="w-full h-11 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-sm focus:outline-none focus:border-[#0E4D41] focus:bg-white transition-colors"
                   />
                 </div>
                 <div className="flex gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsForgotModalOpen(false)}
-                    className="flex-1 h-11 rounded-[10px] border border-[#E2E8F0] text-[#64748B] hover:text-[#111827] font-medium text-sm transition-colors cursor-pointer"
+                    className="flex-1 h-11 rounded-[10px] bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] font-medium text-sm transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading || !forgotEmail}
-                    className="flex-1 h-11 rounded-[10px] bg-[#35BFA3] hover:bg-[#2da88f] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 h-11 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     {forgotLoading ? (
                       <>

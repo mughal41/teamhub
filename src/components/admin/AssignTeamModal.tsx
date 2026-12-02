@@ -127,7 +127,7 @@ export function AssignTeamModal({
               className="h-10 w-10 rounded-full object-cover border border-slate-200 shrink-0"
             />
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-[#203430] truncate">
+              <h3 className="font-display text-sm sm:text-base font-bold text-[#203430] truncate">
                 Assign Team to {leader.name}
               </h3>
               <p className="text-[11px] text-[#63716E] truncate">
@@ -154,12 +154,12 @@ export function AssignTeamModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search staff by name, department, or role..."
-              className="w-full h-9 pl-8 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-[#203430] focus:outline-none focus:border-[#28C2A9]"
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-[#203430] focus:outline-none focus:border-[#0E4D41]"
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-[#63716E]">
             <span className="inline-flex items-center gap-1 font-semibold text-[#0E4D41]">
-              <Users className="h-3.5 w-3.5 text-[#28C2A9]" />
+              <Users className="h-3.5 w-3.5 text-[#0E4D41]" />
               {selectedIds.length} member(s) selected
             </span>
             <span>Higher roles locked automatically</span>
@@ -200,7 +200,7 @@ export function AssignTeamModal({
                     className={cn(
                       "w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left transition-all cursor-pointer",
                       checked
-                        ? "border-[#28C2A9] bg-[#F8FCF3]"
+                        ? "border-[#0E4D41]/50 bg-[#F7F9F8]"
                         : "border-slate-100 bg-white hover:bg-slate-50"
                     )}
                   >
@@ -209,7 +209,7 @@ export function AssignTeamModal({
                         className={cn(
                           "h-4.5 w-4.5 rounded-md flex items-center justify-center shrink-0 border",
                           checked
-                            ? "bg-[#28C2A9] border-[#28C2A9] text-white"
+                            ? "bg-[#0E4D41] border-[#0E4D41] text-white"
                             : "border-slate-300 bg-white"
                         )}
                       >
@@ -281,21 +281,21 @@ export function AssignTeamModal({
         {/* Footer */}
         <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-white flex items-center justify-between gap-2">
           <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#63716E]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#28C2A9]" />
+            <ShieldCheck className="h-3.5 w-3.5 text-[#0E4D41]" />
             Updates Team Lead visibility immediately
           </span>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#203430] cursor-pointer"
+              className="h-9 px-4 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="h-9 px-4 rounded-xl bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold cursor-pointer shadow-2xs"
+              className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold cursor-pointer shadow-2xs"
             >
               Save Team ({selectedIds.length})
             </button>

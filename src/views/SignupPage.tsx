@@ -36,12 +36,12 @@ export default function SignupPage() {
           required
         />
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
            <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700">Employment Type</label>
               <div className="relative">
-                <select className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand outline-none cursor-pointer">
-                  <option disabled selected>Select employment type</option>
+                <select defaultValue="" className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#0E4D41]/20 focus:border-[#0E4D41] outline-none cursor-pointer">
+                  <option value="" disabled>Select employment type</option>
                   <option>Full-Time</option>
                   <option>Part-Time</option>
                   <option>Contract</option>
@@ -53,8 +53,8 @@ export default function SignupPage() {
            <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700">Department</label>
               <div className="relative">
-                <select className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand outline-none cursor-pointer">
-                  <option disabled selected>Choose your department</option>
+                <select defaultValue="" className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#0E4D41]/20 focus:border-[#0E4D41] outline-none cursor-pointer">
+                  <option value="" disabled>Choose your department</option>
                   <option>Product Design</option>
                   <option>Engineering</option>
                   <option>Marketing</option>
@@ -67,8 +67,8 @@ export default function SignupPage() {
         <div className="space-y-1.5 pt-2">
             <label className="text-sm font-medium text-slate-700">Work Model</label>
             <div className="relative">
-              <select className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand outline-none cursor-pointer">
-                <option disabled selected>Select your work model</option>
+              <select defaultValue="" className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#0E4D41]/20 focus:border-[#0E4D41] outline-none cursor-pointer">
+                <option value="" disabled>Select your work model</option>
                 <option>On-Site</option>
                 <option>Remote</option>
                 <option>Hybrid</option>
@@ -77,10 +77,10 @@ export default function SignupPage() {
             </div>
         </div>
 
-        <Button className="w-full h-12 text-base font-bold shadow-lg shadow-brand/20 mt-4">Sign Up</Button>
+        <Button variant="primary" className="w-full h-12 text-base font-bold shadow-sm mt-4">Sign Up</Button>
 
         <p className="text-center text-sm text-slate-500">
-          Already have an account? <Link to="/login" className="font-bold text-brand hover:underline underline-offset-4">Login here</Link>
+          Already have an account? <Link to="/login" className="font-bold text-[#0E4D41] hover:text-[#0B3C32] hover:underline underline-offset-4">Login here</Link>
         </p>
       </form>
     </AuthLayout>

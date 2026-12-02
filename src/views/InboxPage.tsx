@@ -54,6 +54,7 @@ import {
 import { cn } from "@/src/lib/utils";
 import { getCollection, saveCollection } from "../lib/db";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
 
 const labels = [
   { color: "bg-[#35BFA3]", label: "HR" },
@@ -732,7 +733,7 @@ export default function InboxPage() {
             <button
               type="button"
               onClick={handleOpenNewMessage}
-              className="h-9 px-3 rounded-[10px] bg-brand text-white text-[12px] font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-xs cursor-pointer"
+              className="h-9 px-3 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-xs cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>New</span>
@@ -751,8 +752,8 @@ export default function InboxPage() {
                   className={cn(
                     "h-9 px-3 rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap border transition-colors cursor-pointer",
                     isActive
-                      ? "bg-[#0E4D41] text-white border-[#0E4D41] font-semibold"
-                      : "bg-white text-[#63716E] border-[#E5E6E6]"
+                      ? "bg-white text-[#0E4D41] border-[#0E4D41] font-bold shadow-xs"
+                      : "bg-[#F2F4F3] text-[#63716E] border-transparent hover:text-[#203430]"
                   )}
                 >
                   <cat.icon className="h-3.5 w-3.5 shrink-0" />
@@ -760,8 +761,8 @@ export default function InboxPage() {
                   {!!cat.count && (
                     <span
                       className={cn(
-                        "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none",
-                        isActive ? "bg-white/20 text-white" : "bg-[#E4F2D3] text-[#0E4D41]"
+                        "px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none",
+                        isActive ? "bg-[#E4F2D3] text-[#0E4D41]" : "bg-white text-[#63716E]"
                       )}
                     >
                       {cat.count}
@@ -785,7 +786,7 @@ export default function InboxPage() {
                   className={cn(
                     "h-7 px-2.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap border transition-colors cursor-pointer",
                     isActive
-                      ? "bg-[#E4F2D3] text-[#0E4D41] border-[#35BFA3] font-semibold"
+                      ? "bg-white text-[#0E4D41] border-[#0E4D41] font-bold shadow-xs"
                       : "bg-white text-[#63716E] border-[#E5E6E6]"
                   )}
                 >
@@ -816,14 +817,14 @@ export default function InboxPage() {
                )}
                title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
              >
-               {isSidebarCollapsed ? <PanelLeftOpen className="h-5 w-5 text-[#006b5f]" /> : <PanelLeftClose className="h-5 w-5" />}
+               {isSidebarCollapsed ? <PanelLeftOpen className="h-5 w-5 text-[#0E4D41]" /> : <PanelLeftClose className="h-5 w-5" />}
              </button>
            </div>
 
            <button 
              onClick={handleOpenNewMessage}
              className={cn(
-               "bg-brand h-[44px] rounded-[12px] flex items-center justify-center text-white font-semibold hover:bg-[#005047] transition-all shadow-md hover:scale-[1.02] active:scale-[0.98] duration-150 overflow-hidden cursor-pointer",
+               "bg-[#0E4D41] h-[44px] rounded-[12px] flex items-center justify-center text-white font-semibold hover:bg-[#0B3C32] transition-all shadow-sm duration-150 overflow-hidden cursor-pointer",
                isSidebarCollapsed ? "w-[44px] self-center p-0" : "w-full gap-2 px-3.5"
              )}
              title={isSidebarCollapsed ? "New Message" : undefined}
@@ -849,19 +850,19 @@ export default function InboxPage() {
                        isActive ? "bg-white text-[#203430] shadow-sm font-bold" : "text-[#63716E] hover:bg-white/50"
                      )}
                     >
-                       <cat.icon className={cn("h-5 w-5 transition-colors shrink-0", isActive ? "text-[#203430]" : "text-[#63716E] group-hover:text-[#203430]")} />
+                       <cat.icon className={cn("h-5 w-5 transition-colors shrink-0", isActive ? "text-[#0E4D41]" : "text-[#63716E] group-hover:text-[#203430]")} />
                        {!isSidebarCollapsed && (
                          <>
                            <span className="text-[14px] font-medium flex-1 truncate">{cat.label}</span>
                            {!!cat.count && (
-                             <div className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0", isActive ? "bg-brand" : "bg-white border border-[#E5E6E6]")}>
+                             <div className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 tabular-nums", isActive ? "bg-[#0E4D41]" : "bg-white border border-[#E5E6E6]")}>
                                 <span className={cn("text-[11px] font-bold", isActive ? "text-white" : "text-[#63716E]")}>{cat.count}</span>
                              </div>
                            )}
                          </>
                        )}
                        {isSidebarCollapsed && !!cat.count && (
-                         <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-brand text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-[#F7F7F7]">
+                         <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-[#0E4D41] text-white text-[10px] font-bold tabular-nums rounded-full flex items-center justify-center border-2 border-[#F7F7F7]">
                            {cat.count}
                          </span>
                        )}
@@ -926,10 +927,10 @@ export default function InboxPage() {
                   type="button"
                   onClick={() => setShowFilterPopover(!showFilterPopover)}
                   className={cn(
-                    "h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-[10px] transition-all cursor-pointer border-none shadow-xs",
+                    "h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-[10px] transition-all cursor-pointer border shadow-xs",
                     showFilterPopover || filterReadStatus !== "all" || selectedLabel
-                      ? "bg-[#006b5f] text-white shadow-sm ring-2 ring-[#006b5f]/20"
-                      : "bg-[#E4F2D3] text-[#203430] hover:bg-brand hover:text-white"
+                      ? "bg-[#0E4D41] border-[#0E4D41] text-white shadow-sm"
+                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
                   )}
                   title="Filter Messages"
                 >
@@ -950,14 +951,14 @@ export default function InboxPage() {
                       {/* Header */}
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-lg bg-[#E4F2D3] flex items-center justify-center text-[#006b5f]">
+                          <div className="w-6 h-6 rounded-lg bg-[#F7F9F8] border border-[#DCE2E0] flex items-center justify-center text-[#0E4D41]">
                             <SlidersHorizontal className="h-3.5 w-3.5" />
                           </div>
                           <span className="text-xs font-bold text-[#203430]">
                             Filter Messages
                           </span>
                           {(filterReadStatus !== "all" || selectedLabel) && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#006b5f]/10 text-[#006b5f]">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41]">
                               Active
                             </span>
                           )}
@@ -1014,7 +1015,7 @@ export default function InboxPage() {
                             className={cn(
                               "px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-all flex items-center gap-1.5",
                               !selectedLabel
-                                ? "bg-[#006b5f]/10 border-[#006b5f] text-[#006b5f] font-bold shadow-xs"
+                                ? "bg-[#F4F8F6] border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
                                 : "bg-white border-slate-200 text-[#63716E] hover:border-[#bbc9c5] hover:text-[#203430]"
                             )}
                           >
@@ -1030,7 +1031,7 @@ export default function InboxPage() {
                                 className={cn(
                                   "px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-all flex items-center gap-1.5",
                                   isSelected
-                                    ? "bg-[#006b5f]/10 border-[#006b5f] text-[#006b5f] font-bold shadow-xs"
+                                    ? "bg-[#F4F8F6] border-[#0E4D41] text-[#0E4D41] font-bold shadow-xs"
                                     : "bg-white border-slate-200 text-[#63716E] hover:border-[#bbc9c5] hover:text-[#203430]"
                                 )}
                               >
@@ -1062,7 +1063,7 @@ export default function InboxPage() {
                             setShowFilterPopover(false);
                             showToast("Filters applied");
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-brand hover:bg-[#005047] text-white text-xs font-semibold shadow-xs cursor-pointer transition-all"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold shadow-xs cursor-pointer transition-all"
                         >
                           Apply Filters
                         </button>
@@ -1081,12 +1082,34 @@ export default function InboxPage() {
                   </div>
                   <div>
                     <h4 className="text-[13px] font-bold text-[#203430]">No emails found</h4>
-                    <p className="text-[11px] text-[#63716E] max-w-[190px] mt-1 leading-normal mx-auto">
+                    <p className="text-[11px] text-[#63716E] max-w-[210px] mt-1 leading-normal mx-auto">
                       {emailsStore.length === 0 
-                        ? "This mailbox holds no logs. Activate test emails to explore full interactions."
-                        : "No matching criteria. Click the reset icon to clear criteria filters."}
+                        ? "This mailbox has no messages yet. Compose a message or load sample emails."
+                        : "No messages match your search or active filters."}
                     </p>
                   </div>
+                  {(search || selectedLabel || filterReadStatus !== "all" || currentCategory !== "Inbox") ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch("");
+                        setSelectedLabel(null);
+                        setFilterReadStatus("all");
+                        setCurrentCategory("Inbox");
+                      }}
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  ) : emailsStore.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleSeedDemo}
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Load Sample Emails
+                    </button>
+                  ) : null}
                 </div>
               ) : (
                 filteredEmails.map(e => (
@@ -1200,104 +1223,70 @@ export default function InboxPage() {
                      >
                         <Printer className="h-4 w-4" />
                      </button>
-                     <div className="relative">
-                       <button 
-                         type="button"
-                         onClick={() => setShowDetailMoreMenu(!showDetailMoreMenu)}
-                         className={cn(
-                           "h-7 w-7 flex items-center justify-center text-[#63716E] hover:text-[#203430] rounded-lg hover:bg-white transition-colors",
-                           showDetailMoreMenu && "bg-white text-[#203430] shadow-xs"
-                         )}
-                         title="More options"
-                       >
-                          <MoreHorizontal className="h-4 w-4" />
-                       </button>
-
-                       {/* More Options Dropdown Menu */}
-                       {showDetailMoreMenu && (
-                         <>
-                           <div 
-                             className="fixed inset-0 z-20 cursor-default" 
-                             onClick={() => setShowDetailMoreMenu(false)} 
-                           />
-                           <div className="absolute left-0 top-8 z-30 bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5 w-52 animate-in fade-in zoom-in-95 duration-150 text-left">
-                             <button
-                               type="button"
-                               onClick={() => {
-                                 setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, unread: true } : m));
-                                 showToast("Marked as unread");
-                                 setShowDetailMoreMenu(false);
-                                 setActiveEmailId(null);
-                               }}
-                               className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430] font-medium"
-                             >
-                               <FileText className="h-3.5 w-3.5 text-[#63716E]" /> Mark as unread
-                             </button>
-                             <button
-                               type="button"
-                               onClick={() => {
-                                 setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, starred: !m.starred } : m));
-                                 showToast(activeEmail.starred ? "Removed from Starred" : "Starred conversation");
-                                 setShowDetailMoreMenu(false);
-                               }}
-                               className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430] font-medium"
-                             >
-                               <Star className={cn("h-3.5 w-3.5", activeEmail.starred ? "text-[#F8C947] fill-[#F8C947]" : "text-[#63716E]")} />
-                               {activeEmail.starred ? "Unstar conversation" : "Star conversation"}
-                             </button>
-                             <button
-                               type="button"
-                               onClick={() => {
-                                 setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, category: "Spam" } : m));
-                                 showToast("Reported and moved to Spam");
-                                 setShowDetailMoreMenu(false);
-                                 const remaining = filteredEmails.filter(e => e.id !== activeEmail.id);
-                                 setActiveEmailId(remaining.length > 0 ? remaining[0].id : null);
-                               }}
-                               className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430] font-medium"
-                             >
-                               <AlertOctagon className="h-3.5 w-3.5 text-[#63716E]" /> Report as Spam
-                             </button>
-                             <div className="h-px bg-[#E5E6E6] my-1" />
-                             <div className="px-3 py-1 text-[10px] font-bold text-[#63716E] uppercase tracking-wider">Change Label</div>
-                             {labels.map(l => (
-                               <button
-                                 key={l.label}
-                                 type="button"
-                                 onClick={() => {
-                                   setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, label: l.color, tagName: l.label } : m));
-                                   showToast(`Label set to "${l.label}"`);
-                                   setShowDetailMoreMenu(false);
-                                 }}
-                                 className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430]"
-                               >
-                                 <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", l.color)} />
-                                 <span>{l.label}</span>
-                               </button>
-                             ))}
-                             <div className="h-px bg-[#E5E6E6] my-1" />
-                             <button
-                               type="button"
-                               onClick={handleExportText}
-                               className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430] font-medium"
-                             >
-                               <FileDown className="h-3.5 w-3.5 text-[#63716E]" /> Export as Text (.txt)
-                             </button>
-                             <button
-                               type="button"
-                               onClick={() => {
-                                 navigator.clipboard.writeText(activeEmail.title);
-                                 showToast("Subject copied to clipboard");
-                                 setShowDetailMoreMenu(false);
-                               }}
-                               className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-xs text-[#203430] font-medium"
-                             >
-                               <Copy className="h-3.5 w-3.5 text-[#63716E]" /> Copy Subject
-                             </button>
-                           </div>
-                         </>
+                     <CardActionMenu
+                       open={showDetailMoreMenu}
+                       onOpenChange={setShowDetailMoreMenu}
+                       title="Message Actions"
+                       subtitle={activeEmail.title}
+                       desktopAlign="left"
+                       desktopMenuWidthClass="w-52"
+                       triggerClassName={cn(
+                         "h-7 w-7 flex items-center justify-center text-[#63716E] hover:text-[#203430] rounded-lg hover:bg-white p-0",
+                         showDetailMoreMenu && "bg-white text-[#203430] shadow-xs"
                        )}
-                     </div>
+                       iconClassName="h-4 w-4 text-[#63716E]"
+                       actions={[
+                         {
+                           label: "Mark as unread",
+                           icon: <FileText className="h-3.5 w-3.5" />,
+                           onClick: () => {
+                             setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, unread: true } : m));
+                             showToast("Marked as unread");
+                             setActiveEmailId(null);
+                           },
+                         },
+                         {
+                           label: activeEmail.starred ? "Unstar conversation" : "Star conversation",
+                           icon: <Star className={cn("h-3.5 w-3.5", activeEmail.starred ? "text-[#F8C947] fill-[#F8C947]" : "")} />,
+                           onClick: () => {
+                             setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, starred: !m.starred } : m));
+                             showToast(activeEmail.starred ? "Removed from Starred" : "Starred conversation");
+                           },
+                         },
+                         {
+                           label: "Report as Spam",
+                           icon: <AlertOctagon className="h-3.5 w-3.5" />,
+                           tone: "danger",
+                           onClick: () => {
+                             setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, category: "Spam" } : m));
+                             showToast("Reported and moved to Spam");
+                             const remaining = filteredEmails.filter(e => e.id !== activeEmail.id);
+                             setActiveEmailId(remaining.length > 0 ? remaining[0].id : null);
+                           },
+                         },
+                         ...labels.map((l) => ({
+                           label: `Label: ${l.label}`,
+                           icon: <span className={cn("h-2.5 w-2.5 rounded-full inline-block", l.color)} />,
+                           onClick: () => {
+                             setEmailsStore(prev => prev.map(m => m.id === activeEmail.id ? { ...m, label: l.color, tagName: l.label } : m));
+                             showToast(`Label set to "${l.label}"`);
+                           },
+                         })),
+                         {
+                           label: "Export as Text (.txt)",
+                           icon: <FileDown className="h-3.5 w-3.5" />,
+                           onClick: handleExportText,
+                         },
+                         {
+                           label: "Copy Subject",
+                           icon: <Copy className="h-3.5 w-3.5" />,
+                           onClick: () => {
+                             navigator.clipboard.writeText(activeEmail.title);
+                             showToast("Subject copied to clipboard");
+                           },
+                         },
+                       ]}
+                     />
                   </div>
                   <div className="flex items-center gap-2 pr-1">
                      <span className="text-[12px] text-[#63716E] font-medium">
@@ -1350,20 +1339,20 @@ export default function InboxPage() {
                            <button 
                              type="button"
                              onClick={handleReplyClick}
-                             className="flex items-center gap-1.5 bg-[#F7F7F7] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#006b5f] transition-all cursor-pointer shadow-2xs"
+                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#0E4D41] hover:border-[#0E4D41] transition-all cursor-pointer shadow-2xs"
                              title="Reply to message"
                            >
                               <Reply className="h-3 w-3 text-[#203430] group-hover:text-white transition-colors" />
-                              <span className="text-[11px] font-bold text-[#203430] group-hover:text-white transition-colors">Reply</span>
+                              <span className="text-[11px] font-semibold text-[#203430] group-hover:text-white transition-colors">Reply</span>
                            </button>
                            <button 
                              type="button"
                              onClick={handleForwardClick}
-                             className="flex items-center gap-1.5 bg-[#F7F7F7] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#006b5f] transition-all cursor-pointer shadow-2xs"
+                             className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] h-7 sm:h-6 px-2.5 rounded-[8px] group hover:bg-[#0E4D41] hover:border-[#0E4D41] transition-all cursor-pointer shadow-2xs"
                              title="Forward message"
                            >
                               <Forward className="h-3 w-3 text-[#203430] group-hover:text-white transition-colors" />
-                              <span className="text-[11px] font-bold text-[#203430] group-hover:text-white transition-colors">Forward</span>
+                              <span className="text-[11px] font-semibold text-[#203430] group-hover:text-white transition-colors">Forward</span>
                            </button>
                         </div>
                      </div>
@@ -1656,7 +1645,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyBold(!isReplyBold)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyBold ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyBold ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Bold"
                            >
@@ -1667,7 +1656,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyItalic(!isReplyItalic)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyItalic ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyItalic ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Italic"
                            >
@@ -1678,7 +1667,7 @@ export default function InboxPage() {
                              onClick={() => setIsReplyUnderline(!isReplyUnderline)}
                              className={cn(
                                "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                               isReplyUnderline ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                               isReplyUnderline ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                              )}
                              title="Underline"
                            >
@@ -1834,10 +1823,10 @@ export default function InboxPage() {
                              disabled={replySendStatus !== "idle"}
                              onClick={handleSendMessage}
                              className={cn(
-                               "px-3.5 py-1.5 text-[12px] font-bold flex items-center gap-2 transition-all cursor-pointer",
+                               "px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-2 transition-all cursor-pointer",
                                replySendStatus === "sending" && "bg-slate-400 text-white cursor-not-allowed",
-                               replySendStatus === "sent" && "bg-[#006b5f] text-white",
-                               replySendStatus === "idle" && "bg-brand hover:bg-[#005047] text-white"
+                               replySendStatus === "sent" && "bg-[#0E4D41] text-white",
+                               replySendStatus === "idle" && "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
                              )}
                            >
                               {replySendStatus === "sending" ? (
@@ -1859,7 +1848,7 @@ export default function InboxPage() {
                              type="button"
                              disabled={replySendStatus !== "idle"}
                              onClick={() => setShowReplyScheduleMenu(!showReplyScheduleMenu)}
-                             className="bg-brand text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#005047] transition-colors cursor-pointer"
+                             className="bg-[#0E4D41] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#0B3C32] transition-colors cursor-pointer"
                              title="Schedule Send"
                            >
                               <ChevronDown className="h-4 w-4" />
@@ -2062,7 +2051,7 @@ export default function InboxPage() {
                   <span className="font-bold text-[16px] sm:text-[18px]">💬</span>
                 </div>
                 <div>
-                  <h2 className="text-[15px] sm:text-base font-bold text-[#191c1d] leading-none">
+                  <h2 className="font-display text-[15px] sm:text-base font-bold text-[#191c1d] leading-none">
                     {composeModalMode === "reply" ? "Reply to Message" : composeModalMode === "forward" ? "Forward Message" : "New Message"}
                   </h2>
                   <p className="text-[10.5px] sm:text-[11px] text-[#3d4946] font-medium uppercase tracking-wider mt-1">
@@ -2437,7 +2426,7 @@ export default function InboxPage() {
                       onClick={() => setIsBold(!isBold)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isBold ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                        isBold ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Bold"
                     >
@@ -2448,7 +2437,7 @@ export default function InboxPage() {
                       onClick={() => setIsItalic(!isItalic)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isItalic ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                        isItalic ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Italic"
                     >
@@ -2459,7 +2448,7 @@ export default function InboxPage() {
                       onClick={() => setIsUnderline(!isUnderline)}
                       className={cn(
                         "h-6 w-6 rounded flex items-center justify-center transition-colors cursor-pointer",
-                        isUnderline ? "bg-[#006b5f] text-white" : "text-[#203430] hover:bg-white"
+                        isUnderline ? "bg-[#0E4D41] text-white" : "text-[#203430] hover:bg-white"
                       )}
                       title="Underline"
                     >
@@ -2669,10 +2658,10 @@ export default function InboxPage() {
                     disabled={composeSendStatus !== "idle"}
                     onClick={handleComposeSend}
                     className={cn(
-                      "px-3.5 py-1.5 text-[12px] font-bold flex items-center gap-2 transition-all cursor-pointer select-none",
+                      "px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-2 transition-all cursor-pointer select-none",
                       composeSendStatus === "sending" && "bg-slate-400 text-white cursor-not-allowed",
-                      composeSendStatus === "sent" && "bg-[#006b5f] text-white",
-                      composeSendStatus === "idle" && "bg-brand hover:bg-[#005047] text-white"
+                      composeSendStatus === "sent" && "bg-[#0E4D41] text-white",
+                      composeSendStatus === "idle" && "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
                     )}
                   >
                     {composeSendStatus === "sending" ? (
@@ -2694,7 +2683,7 @@ export default function InboxPage() {
                     type="button"
                     disabled={composeSendStatus !== "idle"}
                     onClick={() => setShowScheduleMenu(!showScheduleMenu)}
-                    className="bg-brand text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#005047] transition-colors cursor-pointer"
+                    className="bg-[#0E4D41] text-white px-2 py-1.5 flex items-center justify-center hover:bg-[#0B3C32] transition-colors cursor-pointer"
                     title="Schedule Send"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -2767,63 +2756,44 @@ export default function InboxPage() {
                   </button>
 
                   {/* More Options */}
-                  <div className="relative">
-                    <button
-                      id="compose-options-bottom"
-                      type="button"
-                      onClick={() => setShowMoreOptions(!showMoreOptions)}
-                      className={cn(
-                        "text-[#63716E] hover:text-[#006b5f] transition-colors cursor-pointer p-1 rounded hover:bg-white",
-                        showMoreOptions && "text-[#006b5f] bg-white"
-                      )}
-                      title="More options"
-                    >
-                      <MoreVertical className="h-5 w-5 shrink-0" />
-                    </button>
-
-                    {showMoreOptions && (
-                      <>
-                        <div className="fixed inset-0 z-20" onClick={() => setShowMoreOptions(false)} />
-                        <div className="absolute left-0 bottom-11 z-30 bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5 min-w-[200px] animate-in fade-in duration-100 text-left">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsHighPriority(!isHighPriority);
-                              setShowMoreOptions(false);
-                              showToast(isHighPriority ? "Priority normalized" : "Flagged as High Priority");
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#203430] hover:bg-[#F8FCF3] hover:text-[#006b5f] border-none bg-transparent cursor-pointer transition-colors"
-                          >
-                            <AlertOctagon className="h-4 w-4 text-[#006b5f]" />
-                            <span>{isHighPriority ? "Remove High Priority" : "Mark High Priority"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowMoreOptions(false);
-                              handleSaveAsDraft();
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#203430] hover:bg-[#F8FCF3] hover:text-[#006b5f] border-none bg-transparent cursor-pointer transition-colors"
-                          >
-                            <FileText className="h-4 w-4 text-[#006b5f]" />
-                            <span>Save as Draft</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowMoreOptions(false);
-                              setComposeBody(prev => prev + "\n\nBest regards,\nTeamHub HR Operations");
-                              showToast("Inserted team signature");
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#203430] hover:bg-[#F8FCF3] hover:text-[#006b5f] border-none bg-transparent cursor-pointer transition-colors"
-                          >
-                            <Users className="h-4 w-4 text-[#006b5f]" />
-                            <span>Insert Team Signature</span>
-                          </button>
-                        </div>
-                      </>
+                  <CardActionMenu
+                    open={showMoreOptions}
+                    onOpenChange={setShowMoreOptions}
+                    vertical
+                    title="Compose Options"
+                    subtitle="Message formatting & priority"
+                    desktopAlign="left"
+                    desktopMenuWidthClass="w-52"
+                    triggerClassName={cn(
+                      "text-[#63716E] hover:text-[#006b5f] p-1 rounded hover:bg-white",
+                      showMoreOptions && "text-[#006b5f] bg-white"
                     )}
-                  </div>
+                    iconClassName="h-5 w-5 text-[#63716E]"
+                    actions={[
+                      {
+                        label: isHighPriority ? "Remove High Priority" : "Mark High Priority",
+                        icon: <AlertOctagon className="h-4 w-4" />,
+                        tone: "primary",
+                        onClick: () => {
+                          setIsHighPriority(!isHighPriority);
+                          showToast(isHighPriority ? "Priority normalized" : "Flagged as High Priority");
+                        },
+                      },
+                      {
+                        label: "Save as Draft",
+                        icon: <FileText className="h-4 w-4" />,
+                        onClick: handleSaveAsDraft,
+                      },
+                      {
+                        label: "Insert Team Signature",
+                        icon: <Users className="h-4 w-4" />,
+                        onClick: () => {
+                          setComposeBody(prev => prev + "\n\nBest regards,\nTeamHub HR Operations");
+                          showToast("Inserted team signature");
+                        },
+                      },
+                    ]}
+                  />
 
                   {/* Emoji Picker Popover */}
                   {showEmojiPicker && (
@@ -2904,14 +2874,14 @@ export default function InboxPage() {
             id: "inbox-compose",
             label: "New Message",
             icon: <Plus className="h-3.5 w-3.5" />,
-            variant: "mint",
+            variant: "forest",
             onClick: handleOpenNewMessage,
           },
           {
             id: "inbox-list",
             label: "All Mail",
             icon: <InboxIcon className="h-3.5 w-3.5" />,
-            variant: "sage",
+            variant: "neutral",
             badge: unreadInboxCount,
             onClick: () => {
               setCurrentCategory("Inbox");
@@ -2924,7 +2894,7 @@ export default function InboxPage() {
             id: "inbox-unread",
             label: filterReadStatus === "unread" ? "Show All" : "Unread",
             icon: <CheckCheck className="h-3.5 w-3.5" />,
-            variant: filterReadStatus === "unread" ? "forest" : "neutral",
+            variant: "neutral",
             onClick: () => {
               setFilterReadStatus(prev => prev === "unread" ? "all" : "unread");
               setActiveEmailId(null);

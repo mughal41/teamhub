@@ -27,14 +27,14 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
           <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#F7F7F7] border border-[#DCE2E0] flex items-center justify-center">
             <ShieldOff className="h-7 w-7 sm:h-8 sm:w-8 text-[#0E4D41]" />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">No access for this role</h2>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">No access for this role</h2>
           <p className="text-sm text-slate-500">
             Your current role (<span className="font-semibold text-slate-700">{user?.roleLabel}</span>){" "}
             cannot open this page. Switch role from the profile menu or go back to the dashboard.
           </p>
           <a
             href="/"
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#35BFA3] px-5 text-sm font-bold text-white hover:bg-[#2da88f]"
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#0E4D41] px-5 text-sm font-bold text-white hover:bg-[#0B3C32] transition-colors"
           >
             Back to Dashboard
           </a>

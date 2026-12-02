@@ -240,7 +240,7 @@ export function TeamHubCalendarPopover({
               className={cn(
                 "h-6 w-6 mx-auto rounded-full flex items-center justify-center font-medium cursor-pointer transition-colors",
                 isSelected
-                  ? "bg-[#35BFA3] text-white font-bold shadow-2xs"
+                  ? "bg-[#0E4D41] text-white font-bold shadow-2xs"
                   : "hover:bg-slate-100 text-[#203430]"
               )}
             >

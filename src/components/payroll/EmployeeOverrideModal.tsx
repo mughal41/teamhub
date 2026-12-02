@@ -92,7 +92,7 @@ export function EmployeeOverrideModal({
         {/* Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="min-w-0">
-            <h3 className="text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
+            <h3 className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] tracking-[-0.03em] leading-none truncate">
               Customize Compensation
             </h3>
             <p className="text-[10.5px] sm:text-xs text-[#63716E] mt-1 truncate">
@@ -140,12 +140,12 @@ export function EmployeeOverrideModal({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-28 h-8 px-2.5 flex items-center justify-end font-bold text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg text-[#63716E]">
+                <span className="w-28 h-8 px-2.5 flex items-center justify-end font-bold text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg text-[#63716E] tabular-nums">
                   {baseSalary.toLocaleString()}
                 </span>
                 <a
                   href="/increments"
-                  className="text-[11px] font-bold text-[#006B5F] hover:underline whitespace-nowrap"
+                  className="text-[11px] font-bold text-[#0E4D41] hover:underline whitespace-nowrap"
                 >
                   Increments →
                 </a>
@@ -174,7 +174,7 @@ export function EmployeeOverrideModal({
                       className={cn(
                         "p-3 rounded-xl border transition-all text-xs space-y-2",
                         isOverridden
-                          ? "bg-[#E4F2D3]/30 border-[#35BFA3]/50"
+                          ? "bg-[#F7F9F8] border-[#0E4D41]/40"
                           : "bg-white border-[#EBECEB]"
                       )}
                     >
@@ -205,7 +205,7 @@ export function EmployeeOverrideModal({
                                 "Contractual adjustment"
                               )
                             }
-                            className="w-20 h-7 px-2 text-right text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-md outline-none focus:border-[#35BFA3]"
+                            className="w-20 h-7 px-2 text-right text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-md outline-none focus:border-[#0E4D41] tabular-nums"
                           />
                         </div>
                       </div>
@@ -225,7 +225,7 @@ export function EmployeeOverrideModal({
               value={customNotes}
               onChange={(e) => setCustomNotes(e.target.value)}
               placeholder="e.g. Senior promotion tier allowance amendment approved by HR Director."
-              className="w-full p-2.5 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#35BFA3] resize-none"
+              className="w-full p-2.5 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-xl outline-none focus:border-[#0E4D41] resize-none"
             />
           </div>
         </div>
@@ -235,14 +235,14 @@ export function EmployeeOverrideModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-xl border border-[#EBECEB] sm:border-transparent bg-white sm:bg-transparent text-xs font-semibold text-[#63716E] hover:text-[#203430] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl border border-[#DCE2E0] bg-white text-xs font-semibold text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] transition-colors shadow-2xs cursor-pointer"
+            className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] transition-colors shadow-2xs cursor-pointer"
           >
             Save Overrides
           </button>

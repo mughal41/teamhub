@@ -245,7 +245,7 @@ export function AttendanceCorrectionModal({
             <div className="min-w-0">
               <h3
                 id="attendance-request-title"
-                className="font-bold text-[15px] sm:text-base text-[#203430] truncate"
+                className="font-display font-bold text-[15px] sm:text-base text-[#203430] truncate"
               >
                 Attendance Request Review
               </h3>
@@ -497,7 +497,7 @@ export function AttendanceCorrectionModal({
                   placeholder="Enter remarks (required)..."
                   className={cn(
                     "w-full p-2 text-xs rounded-xl border outline-none resize-none transition-colors",
-                    supervisorError ? "border-amber-400 bg-amber-50/20" : "border-[#E5E6E6] focus:border-[#35BFA3]"
+                    supervisorError ? "border-amber-400 bg-amber-50/20" : "border-[#E5E6E6] focus:border-[#0E4D41]"
                   )}
                 />
                 {supervisorError && (
@@ -520,7 +520,7 @@ export function AttendanceCorrectionModal({
                 value={adminRemarkInput}
                 onChange={(e) => setAdminRemarkInput(e.target.value)}
                 placeholder="Optional administrative remarks..."
-                className="w-full p-2 text-xs rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none resize-none"
+                className="w-full p-2 text-xs rounded-xl border border-[#E5E6E6] focus:border-[#0E4D41] outline-none resize-none"
               />
             </div>
           )}
@@ -534,7 +534,7 @@ export function AttendanceCorrectionModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-100 text-[11.5px] sm:text-xs font-semibold text-[#203430] cursor-pointer transition-colors"
+            className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[11.5px] sm:text-xs font-semibold text-[#203430] cursor-pointer transition-colors"
           >
             Cancel
           </button>
@@ -544,14 +544,14 @@ export function AttendanceCorrectionModal({
               <button
                 type="button"
                 onClick={handleSupervisorReject}
-                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7] hover:text-[#203430] text-[11.5px] sm:text-xs font-bold cursor-pointer transition-colors"
+                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] text-[11.5px] sm:text-xs font-semibold cursor-pointer transition-colors"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={handleSupervisorApprove}
-                className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
+                className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
               >
                 Approve
               </button>
@@ -561,14 +561,14 @@ export function AttendanceCorrectionModal({
               <button
                 type="button"
                 onClick={handleAdminReject}
-                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7] hover:text-[#203430] text-[11.5px] sm:text-xs font-bold cursor-pointer transition-colors"
+                className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] text-[11.5px] sm:text-xs font-semibold cursor-pointer transition-colors"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={handleAdminApprove}
-                className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
+                className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11.5px] sm:text-xs font-bold cursor-pointer shadow-2xs transition-colors"
               >
                 Approve
               </button>

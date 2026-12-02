@@ -1,7 +1,10 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { AssignTeamModal } from "../components/admin/AssignTeamModal";
 import { SubRoleModal } from "../components/admin/SubRoleModal";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import {
   ReportsToSelectDropdown,
   StyledSelectDropdown,
@@ -9,6 +12,7 @@ import {
 import {
   Archive,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Edit3,
   FileClock,
@@ -114,6 +118,9 @@ export default function RolesPermissionsPage() {
     React.useState<OrgRoleDefinition | null>(null);
   const [pendingTeamPromptEmp, setPendingTeamPromptEmp] =
     React.useState<Employee | null>(null);
+  const [openStaffMenuId, setOpenStaffMenuId] = React.useState<string | null>(
+    null
+  );
   const [toastMsg, setToastMsg] = React.useState<string | null>(null);
 
   const triggerToast = (msg: string) => {
@@ -311,9 +318,9 @@ export default function RolesPermissionsPage() {
       <div className="mx-auto w-full max-w-7xl space-y-5 pb-16 sm:pb-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 bg-white rounded-[16px] border border-slate-100 p-4 sm:p-5 shadow-2xs">
           <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#203430] tracking-tight">
+            <h1 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-tight">
               Roles, Sub-Roles & Team Reporting
-            </h2>
+            </h1>
             <p className="text-xs sm:text-sm text-[#63716E] max-w-2xl">
               Assign staff roles, build teams under Team Leads or Managers, and set up associate or
               assistant roles under HR and Finance. Higher-ranked leaders can never report to
@@ -328,7 +335,7 @@ export default function RolesPermissionsPage() {
                   setEditingSubRole(null);
                   setSubRoleModalOpen(true);
                 }}
-                className="h-9 px-3.5 rounded-xl bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create Sub-Role</span>
@@ -337,9 +344,9 @@ export default function RolesPermissionsPage() {
             <button
               type="button"
               onClick={() => navigate("/audit-logs")}
-              className="h-9 px-3.5 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <FileClock className="h-3.5 w-3.5" />
+              <FileClock className="h-3.5 w-3.5 text-[#63716E]" />
               <span>Activity History</span>
             </button>
           </div>
@@ -384,7 +391,7 @@ export default function RolesPermissionsPage() {
                   setPendingTeamPromptEmp(null);
                   setAssignTeamLeader(target);
                 }}
-                className="h-8 px-3.5 rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Assign Team Members</span>
@@ -394,16 +401,16 @@ export default function RolesPermissionsPage() {
         )}
 
         {/* Plain-English Tabs */}
-        <div className="flex items-center gap-1.5 bg-white border border-slate-100 p-1.5 rounded-2xl w-full sm:w-fit overflow-x-auto no-scrollbar shadow-2xs">
+        <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[12px] w-full sm:w-fit overflow-x-auto no-scrollbar">
           {canEdit && (
             <button
               type="button"
               onClick={() => setActiveTab("assign")}
               className={cn(
-                "px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
+                "px-3.5 py-2 rounded-[9px] text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
                 activeTab === "assign"
-                  ? "bg-[#0E4D41] text-white shadow-2xs"
-                  : "text-[#63716E] hover:text-[#203430]"
+                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                  : "bg-transparent text-[#63716E] hover:text-[#203430] font-semibold"
               )}
             >
               <UserCog className="h-3.5 w-3.5" />
@@ -415,10 +422,10 @@ export default function RolesPermissionsPage() {
               type="button"
               onClick={() => setActiveTab("subroles")}
               className={cn(
-                "px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
+                "px-3.5 py-2 rounded-[9px] text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
                 activeTab === "subroles"
-                  ? "bg-[#0E4D41] text-white shadow-2xs"
-                  : "text-[#63716E] hover:text-[#203430]"
+                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                  : "bg-transparent text-[#63716E] hover:text-[#203430] font-semibold"
               )}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -429,10 +436,10 @@ export default function RolesPermissionsPage() {
             type="button"
             onClick={() => setActiveTab("guide")}
             className={cn(
-              "px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
+              "px-3.5 py-2 rounded-[9px] text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
               activeTab === "guide"
-                ? "bg-[#0E4D41] text-white shadow-2xs"
-                : "text-[#63716E] hover:text-[#203430]"
+                ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                : "bg-transparent text-[#63716E] hover:text-[#203430] font-semibold"
             )}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -443,10 +450,10 @@ export default function RolesPermissionsPage() {
               type="button"
               onClick={() => setActiveTab("system")}
               className={cn(
-                "px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
+                "px-3.5 py-2 rounded-[9px] text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
                 activeTab === "system"
-                  ? "bg-[#0E4D41] text-white shadow-2xs"
-                  : "text-[#63716E] hover:text-[#203430]"
+                  ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                  : "bg-transparent text-[#63716E] hover:text-[#203430] font-semibold"
               )}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -480,36 +487,61 @@ export default function RolesPermissionsPage() {
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100">
-              {filteredUsers.map((emp) => {
-                const gov = governanceMap[emp.id];
-                const roleId = gov?.assignedRoleId ?? "employee";
-                const roleObj = getOrgRole(roleId);
-                const directReports = getDirectReportEmployees(
-                  emp.id,
-                  employees,
-                  governanceMap
-                );
-                const eligibleHeads = getEligibleManagers(emp);
-                const isDeactivated = emp.status === "Archived";
-                const isSelf = emp.id === selfId;
+            {/* Mobile Progressive-Disclosure Staff Cards (< 640px) */}
+            <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
+              <div className="flex items-center justify-between px-1 text-[11px] text-[#63716E]">
+                <span>Tap <strong className="text-[#0E4D41]">Details</strong> to edit role &amp; manager</span>
+                <span className="font-semibold text-[#0E4D41]">Auto-saves</span>
+              </div>
+              {filteredUsers.length === 0 ? (
+                <div className="py-10 px-4 text-center rounded-2xl bg-white border border-[#EBECEB] space-y-2">
+                  <Users className="h-7 w-7 mx-auto text-[#A4ACAB]" />
+                  <p className="text-[12.5px] font-bold text-[#203430]">No staff members found</p>
+                  <p className="text-[11px] text-[#63716E]">
+                    {search ? `No records match "${search}".` : "No staff records available."}
+                  </p>
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Clear Search
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredUsers.map((emp) => {
+                  const gov = governanceMap[emp.id];
+                  const roleId = gov?.assignedRoleId ?? "employee";
+                  const roleObj = getOrgRole(roleId);
+                  const directReports = getDirectReportEmployees(
+                    emp.id,
+                    employees,
+                    governanceMap
+                  );
+                  const eligibleHeads = getEligibleManagers(emp);
+                  const managerEmp = gov?.reportsToEmployeeId
+                    ? employees.find((e) => e.id === gov.reportsToEmployeeId)
+                    : undefined;
+                  const isDeactivated = emp.status === "Archived";
+                  const isSelf = emp.id === selfId;
 
-                return (
-                  <div
-                    key={emp.id}
-                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-[#FAFCF9]"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={emp.avatar}
-                        alt={emp.name}
-                        className="h-9 w-9 rounded-full object-cover shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-xs font-bold text-[#203430] truncate">
-                            {emp.name}
-                          </p>
+                  return (
+                    <MobileCardon
+                      key={`mob-rp-${emp.id}`}
+                      defaultExpanded={false}
+                      avatar={
+                        <img
+                          src={emp.avatar}
+                          alt={emp.name}
+                          className="h-9 w-9 rounded-full object-cover shrink-0"
+                        />
+                      }
+                      title={emp.name}
+                      subtitle={`${emp.id} · ${emp.dept}`}
+                      badge={
+                        <div className="flex items-center gap-1">
                           <span
                             className={cn(
                               "px-2 py-0.5 rounded-full text-[10px] font-bold",
@@ -520,96 +552,282 @@ export default function RolesPermissionsPage() {
                           >
                             {isDeactivated ? "Deactivated" : emp.status}
                           </span>
-                          {roleObj.parentRoleId && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[#63716E] text-[10px] font-semibold">
-                              Under {getOrgRole(roleObj.parentRoleId).label}
-                            </span>
-                          )}
+                          <CardActionMenu
+                            open={openStaffMenuId === emp.id}
+                            onOpenChange={(next) =>
+                              setOpenStaffMenuId(next ? emp.id : null)
+                            }
+                            title={emp.name}
+                            subtitle={`${roleObj.label} · ${emp.dept}`}
+                            actions={[
+                              {
+                                label: isDeactivated ? "Restore Account" : "Deactivate Account",
+                                description: isSelf
+                                  ? "You cannot deactivate your own active session"
+                                  : isDeactivated
+                                  ? "Restore sign-in access for this employee"
+                                  : "Pause account access without deleting history",
+                                icon: isDeactivated ? (
+                                  <RotateCcw className="h-4 w-4" />
+                                ) : (
+                                  <Archive className="h-4 w-4" />
+                                ),
+                                tone: isDeactivated ? "primary" : "danger",
+                                disabled: isSelf,
+                                onClick: () => handleArchiveToggle(emp),
+                              },
+                            ]}
+                          />
                         </div>
-                        <p className="text-[11px] text-[#63716E] truncate">
-                          {emp.id} · {emp.dept}
-                        </p>
+                      }
+                      summarySlot={
+                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F7F9F8] p-2 text-[11px]">
+                          <div className="min-w-0">
+                            <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#63716E]">
+                              Access Role
+                            </p>
+                            <p className="font-bold text-[#0E4D41] truncate mt-0.5">
+                              {roleObj.label}
+                            </p>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#63716E]">
+                              Reports To
+                            </p>
+                            <p className="font-semibold text-[#203430] truncate mt-0.5">
+                              {managerEmp
+                                ? managerEmp.name
+                                : eligibleHeads.length === 0
+                                ? "Top level"
+                                : "No manager"}
+                            </p>
+                          </div>
+                        </div>
+                      }
+                      expandLabel="Edit Role"
+                      collapseLabel="Done"
+                      actionsSlot={
+                        roleObj.canManageTeam ? (
+                          <button
+                            type="button"
+                            onClick={() => setAssignTeamLeader(emp)}
+                            className="h-8 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Users className="h-3.5 w-3.5 text-[#63716E]" />
+                            <span>Team ({directReports.length})</span>
+                          </button>
+                        ) : (
+                          <span className="text-[10.5px] text-[#63716E] truncate">
+                            {roleObj.parentRoleId
+                              ? `Under ${getOrgRole(roleObj.parentRoleId).label}`
+                              : roleObj.scope}
+                          </span>
+                        )
+                      }
+                    >
+                      <div className="space-y-2.5">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase tracking-wide text-[#63716E] block mb-1">
+                            Access Role
+                          </label>
+                          <StyledSelectDropdown
+                            value={roleId}
+                            onChange={(val) => handleRoleChange(emp, val as OrgRoleId)}
+                            ariaLabel={`Assign role for ${emp.name}`}
+                            size="xs"
+                            variant="sage"
+                            minMenuWidth={230}
+                            searchable={orgRoles.length > 8}
+                            searchPlaceholder="Search roles..."
+                            className="w-full"
+                            options={orgRoles.map((r) => ({
+                              value: r.id,
+                              label: r.label,
+                              subtitle: r.scope,
+                              badge: r.parentRoleId
+                                ? `Under ${getOrgRole(r.parentRoleId).label}`
+                                : r.canManageTeam
+                                ? "Leads Team"
+                                : undefined,
+                            }))}
+                          />
+                          <p className="text-[10.5px] text-[#63716E] mt-1 leading-snug">
+                            Scope: <span className="font-medium text-[#203430]">{roleObj.scope}</span>
+                          </p>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-bold uppercase tracking-wide text-[#63716E] block mb-1">
+                            Reports To (Higher Rank Only)
+                          </label>
+                          <ReportsToSelectDropdown
+                            value={gov?.reportsToEmployeeId || ""}
+                            candidates={eligibleHeads}
+                            governanceMap={governanceMap}
+                            onChange={(mgrId) => handleManagerChange(emp, mgrId)}
+                            ariaLabel={`Manager for ${emp.name}`}
+                            size="xs"
+                            showPrefix={false}
+                            className="w-full"
+                          />
+                        </div>
                       </div>
-                    </div>
+                    </MobileCardon>
+                  );
+                })
+              )}
+            </div>
 
-                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-                      <StyledSelectDropdown
-                        value={roleId}
-                        onChange={(val) => handleRoleChange(emp, val as OrgRoleId)}
-                        ariaLabel={`Assign role for ${emp.name}`}
-                        size="sm"
-                        variant="sage"
-                        minMenuWidth={250}
-                        searchable={orgRoles.length > 8}
-                        searchPlaceholder="Search roles..."
-                        className="min-w-[155px]"
-                        options={orgRoles.map((r) => ({
-                          value: r.id,
-                          label: r.label,
-                          subtitle: r.scope,
-                          badge: r.parentRoleId
-                            ? `Under ${getOrgRole(r.parentRoleId).label}`
-                            : r.canManageTeam
-                            ? "Leads Team"
-                            : undefined,
-                        }))}
-                      />
+            {/* Desktop Staff Table (unchanged >= 640px) */}
+            <div className="hidden sm:block divide-y divide-slate-100">
+              {filteredUsers.length === 0 ? (
+                <div className="py-12 px-6 text-center space-y-2">
+                  <Users className="h-8 w-8 mx-auto text-[#A4ACAB]" />
+                  <p className="text-sm font-bold text-[#203430]">No staff members found</p>
+                  <p className="text-xs text-[#63716E]">
+                    {search ? `No records match "${search}".` : "No staff records available."}
+                  </p>
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer"
+                    >
+                      Clear Search
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredUsers.map((emp) => {
+                  const gov = governanceMap[emp.id];
+                  const roleId = gov?.assignedRoleId ?? "employee";
+                  const roleObj = getOrgRole(roleId);
+                  const directReports = getDirectReportEmployees(
+                    emp.id,
+                    employees,
+                    governanceMap
+                  );
+                  const eligibleHeads = getEligibleManagers(emp);
+                  const isDeactivated = emp.status === "Archived";
+                  const isSelf = emp.id === selfId;
 
-                      <ReportsToSelectDropdown
-                        value={gov?.reportsToEmployeeId || ""}
-                        candidates={eligibleHeads}
-                        governanceMap={governanceMap}
-                        onChange={(mgrId) => handleManagerChange(emp, mgrId)}
-                        ariaLabel={`Manager for ${emp.name}`}
-                        size="sm"
-                        showPrefix={true}
-                        className="min-w-[205px] max-w-[250px]"
-                      />
+                  return (
+                    <div
+                      key={emp.id}
+                      className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-[#FAFCF9]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={emp.avatar}
+                          alt={emp.name}
+                          className="h-9 w-9 rounded-full object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-xs font-bold text-[#203430] truncate">
+                              {emp.name}
+                            </p>
+                            <span
+                              className={cn(
+                                "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                                isDeactivated
+                                  ? "bg-slate-200 text-slate-700"
+                                  : "bg-[#E4F2D3] text-[#0E4D41]"
+                              )}
+                            >
+                              {isDeactivated ? "Deactivated" : emp.status}
+                            </span>
+                            {roleObj.parentRoleId && (
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[#63716E] text-[10px] font-semibold">
+                                Under {getOrgRole(roleObj.parentRoleId).label}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#63716E] truncate">
+                            {emp.id} · {emp.dept}
+                          </p>
+                        </div>
+                      </div>
 
-                      {roleObj.canManageTeam && (
+                      <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                        <StyledSelectDropdown
+                          value={roleId}
+                          onChange={(val) => handleRoleChange(emp, val as OrgRoleId)}
+                          ariaLabel={`Assign role for ${emp.name}`}
+                          size="sm"
+                          variant="sage"
+                          minMenuWidth={250}
+                          searchable={orgRoles.length > 8}
+                          searchPlaceholder="Search roles..."
+                          className="min-w-[155px]"
+                          options={orgRoles.map((r) => ({
+                            value: r.id,
+                            label: r.label,
+                            subtitle: r.scope,
+                            badge: r.parentRoleId
+                              ? `Under ${getOrgRole(r.parentRoleId).label}`
+                              : r.canManageTeam
+                              ? "Leads Team"
+                              : undefined,
+                          }))}
+                        />
+
+                        <ReportsToSelectDropdown
+                          value={gov?.reportsToEmployeeId || ""}
+                          candidates={eligibleHeads}
+                          governanceMap={governanceMap}
+                          onChange={(mgrId) => handleManagerChange(emp, mgrId)}
+                          ariaLabel={`Manager for ${emp.name}`}
+                          size="sm"
+                          showPrefix={true}
+                          className="min-w-[205px] max-w-[250px]"
+                        />
+
+                        {roleObj.canManageTeam && (
+                          <button
+                            type="button"
+                            onClick={() => setAssignTeamLeader(emp)}
+                            className="h-9 px-3 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <Users className="h-3.5 w-3.5 text-[#63716E]" />
+                            <span>
+                              {directReports.length > 0
+                                ? `Assign Team (${directReports.length})`
+                                : "Assign Team"}
+                            </span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => setAssignTeamLeader(emp)}
-                          className="h-9 px-3 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          disabled={isSelf}
+                          onClick={() => handleArchiveToggle(emp)}
+                          className={cn(
+                            "h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors",
+                            isSelf
+                              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                              : isDeactivated
+                              ? "bg-[#0E4D41] hover:bg-[#0B3C32] text-white cursor-pointer"
+                              : "bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer"
+                          )}
                         >
-                          <Users className="h-3.5 w-3.5" />
-                          <span>
-                            {directReports.length > 0
-                              ? `Assign Team (${directReports.length})`
-                              : "Assign Team"}
-                          </span>
+                          {isDeactivated ? (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Restore</span>
+                            </>
+                          ) : (
+                            <>
+                              <Archive className="h-3.5 w-3.5 text-[#63716E]" />
+                              <span>{isSelf ? "You" : "Deactivate"}</span>
+                            </>
+                          )}
                         </button>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={isSelf}
-                        onClick={() => handleArchiveToggle(emp)}
-                        className={cn(
-                          "h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors",
-                          isSelf
-                            ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                            : isDeactivated
-                            ? "bg-[#28C2A9] text-white cursor-pointer"
-                            : "bg-slate-100 hover:bg-slate-200 text-[#203430] cursor-pointer"
-                        )}
-                      >
-                        {isDeactivated ? (
-                          <>
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Restore</span>
-                          </>
-                        ) : (
-                          <>
-                            <Archive className="h-3.5 w-3.5" />
-                            <span>{isSelf ? "You" : "Deactivate"}</span>
-                          </>
-                        )}
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </section>
         )}
@@ -811,8 +1029,50 @@ export default function RolesPermissionsPage() {
                 <h3 className="text-sm font-bold text-slate-900">
                   Side-by-Side Access Comparison
                 </h3>
+                <p className="sm:hidden text-[11px] text-[#63716E] mt-0.5">
+                  Tap any role below to inspect what areas it can view, approve, or manage.
+                </p>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Role Access Cardons (< 640px) — replaces wide comparison matrix */}
+              <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
+                {orgRoles.map((r) => (
+                  <MobileCardon
+                    key={`mob-role-${r.id}`}
+                    defaultExpanded={false}
+                    title={r.label}
+                    subtitle={r.scope}
+                    badge={
+                      <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold whitespace-nowrap">
+                        {r.parentRoleId
+                          ? `Under ${getOrgRole(r.parentRoleId).label}`
+                          : r.canManageTeam
+                          ? "Team Lead"
+                          : "Core Role"}
+                      </span>
+                    }
+                    expandLabel="Access"
+                    collapseLabel="Hide"
+                  >
+                    <div className="divide-y divide-[#EBECEB] rounded-xl border border-[#EBECEB] bg-white px-3">
+                      {MODULE_ORDER.map((mod) => (
+                        <div
+                          key={`${r.id}-${mod}`}
+                          className="py-2 flex items-center justify-between gap-2"
+                        >
+                          <span className="text-[11.5px] font-semibold text-[#203430]">
+                            {MODULE_LABELS[mod]}
+                          </span>
+                          <AccessBadge level={r.permissions[mod]} />
+                        </div>
+                      ))}
+                    </div>
+                  </MobileCardon>
+                ))}
+              </div>
+
+              {/* Desktop Table (unchanged >= 640px) */}
+              <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-100">
@@ -953,6 +1213,36 @@ export default function RolesPermissionsPage() {
           {toastMsg}
         </div>
       )}
+
+      <MobileQuickActionBar
+        actions={[
+          ...(canEdit
+            ? [
+                {
+                  id: "rp-assign",
+                  label: "Staff Setup",
+                  icon: <UserCog className="h-3.5 w-3.5" />,
+                  variant: activeTab === "assign" ? ("forest" as const) : ("neutral" as const),
+                  onClick: () => setActiveTab("assign"),
+                },
+                {
+                  id: "rp-subroles",
+                  label: "Sub-Roles",
+                  icon: <Layers className="h-3.5 w-3.5" />,
+                  variant: activeTab === "subroles" ? ("forest" as const) : ("neutral" as const),
+                  onClick: () => setActiveTab("subroles"),
+                },
+              ]
+            : []),
+          {
+            id: "rp-guide",
+            label: "Role Guide",
+            icon: <ShieldCheck className="h-3.5 w-3.5" />,
+            variant: activeTab === "guide" ? "forest" : "neutral",
+            onClick: () => setActiveTab("guide"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

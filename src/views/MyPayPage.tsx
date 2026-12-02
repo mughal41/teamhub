@@ -11,6 +11,7 @@ import {
   Lock,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
 import { PayslipModal } from "../components/payroll/PayslipModal";
 import { FilterTabs, FinanceStatCard, StatusPill, useDbRefresh } from "../components/finance/FinanceUI";
@@ -68,7 +69,7 @@ export default function MyPayPage() {
           Only you can see this page. Payslips appear here once the month's payroll has been paid.
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           <FinanceStatCard
             label={latestView ? `Last Net Pay (${latestView.periodLabel})` : "Last Net Pay"}
             value={latestView ? format(latestView.net) : "—"}
@@ -101,7 +102,7 @@ export default function MyPayPage() {
         {tab === "Payslips" && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5">
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs min-w-0">
-              <h3 className="text-[16px] font-bold text-[#203430]">Net Pay by Month</h3>
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Net Pay by Month</h3>
               <p className="text-[11px] text-[#63716E] mb-3">Take-home pay on each paid payslip</p>
               {chart.length === 0 ? (
                 <p className="text-[12px] text-[#63716E] py-16 text-center">No paid payslips yet.</p>
@@ -128,7 +129,7 @@ export default function MyPayPage() {
             </Card>
 
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-              <h3 className="text-[16px] font-bold text-[#203430] mb-3">My Payslips</h3>
+              <h3 className="font-display text-[16px] font-bold text-[#203430] mb-3">My Payslips</h3>
               {payroll.length === 0 ? (
                 <p className="text-[12px] text-[#63716E] py-8 text-center">Your first payslip appears after payday.</p>
               ) : (
@@ -142,21 +143,21 @@ export default function MyPayPage() {
                         onClick={() => setOpen(p)}
                         className={cn(
                           "w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors cursor-pointer",
-                          i === 0 ? "border-[#35BFA3] bg-[#F8FCF3]" : "border-[#EBECEB] hover:bg-[#F8FCF3]"
+                          i === 0 ? "border-[#0E4D41]/40 bg-[#F8FAF9]" : "border-[#EBECEB] hover:bg-[#F8FAF9]"
                         )}
                       >
-                        <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center shrink-0">
                           <FileText className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[13px] font-bold text-[#203430]">{periodLabel(k)}</p>
-                          <p className="text-[10px] text-[#63716E]">
+                          <p className="text-[10px] text-[#63716E] tabular-nums">
                             Gross {format(money(p.total) + money(p.deduct))} · Deductions {format(money(p.deduct))}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-[14px] font-bold text-[#0E4D41]">{format(money(p.total))}</p>
-                          <p className="text-[10px] text-[#35BFA3] font-semibold flex items-center justify-end gap-0.5">
+                          <p className="text-[14px] font-bold text-[#0E4D41] tabular-nums">{format(money(p.total))}</p>
+                          <p className="text-[10px] text-[#0E4D41] font-semibold flex items-center justify-end gap-0.5">
                             View <ChevronRight className="h-3 w-3" />
                           </p>
                         </div>
@@ -171,7 +172,7 @@ export default function MyPayPage() {
 
         {tab === "Salary history" && (
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-            <h3 className="text-[16px] font-bold text-[#203430]">Salary Revisions</h3>
+            <h3 className="font-display text-[16px] font-bold text-[#203430]">Salary Revisions</h3>
             <p className="text-[11px] text-[#63716E] mb-4">Increments decided by Finance, newest first</p>
             {myIncrements.length === 0 ? (
               <p className="text-[12px] text-[#63716E] py-8 text-center">No salary revisions yet.</p>
@@ -247,6 +248,31 @@ export default function MyPayPage() {
       </div>
 
       <PayslipModal isOpen={!!open} onClose={() => setOpen(null)} employee={open} />
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "mypay-payslips",
+            label: "Payslips",
+            icon: <FileText className="h-3.5 w-3.5" />,
+            variant: tab === "Payslips" ? "forest" : "neutral",
+            onClick: () => setTab("Payslips"),
+          },
+          {
+            id: "mypay-history",
+            label: "Salary",
+            icon: <TrendingUp className="h-3.5 w-3.5" />,
+            variant: tab === "Salary history" ? "forest" : "neutral",
+            onClick: () => setTab("Salary history"),
+          },
+          {
+            id: "mypay-loans",
+            label: "Loans",
+            icon: <HandCoins className="h-3.5 w-3.5" />,
+            variant: tab === "Loans" ? "forest" : "neutral",
+            onClick: () => setTab("Loans"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

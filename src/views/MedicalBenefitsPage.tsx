@@ -14,7 +14,9 @@ import {
   ShieldPlus,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_IDENTITY } from "../lib/roleScope";
@@ -128,21 +130,17 @@ export default function MedicalBenefitsPage() {
         <RoleScopeBanner module="benefits" />
 
         {!canDecide && !ownOnly && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2 text-[11px] sm:text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            View only — medical claims are approved by the Finance manager.
-            {user?.roleId === "hr_manager" && " You approve the Finance manager's own claims as second signatory."}
-          </div>
-        )}
-        {canDecide && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
-            <Info className="h-3.5 w-3.5 text-[#006B5F] shrink-0" />
-            Approved claims are paid with the employee's next payroll. Your own claims are approved by the HR manager.
+            <span>
+              View only — claims are approved by the Finance manager.
+              {user?.roleId === "hr_manager" && " You sign off on Finance's own claims."}
+            </span>
           </div>
         )}
 
         {ownOnly && me ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
             <FinanceStatCard
               label={`Yearly Limit (${CLAIM_YEAR()})`}
               value={format(getMedicalLimit(me.type))}
@@ -171,7 +169,7 @@ export default function MedicalBenefitsPage() {
             />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
             <FinanceStatCard
               label="Pending Claims"
               value={String(pending.length)}
@@ -207,7 +205,7 @@ export default function MedicalBenefitsPage() {
             <div className="flex flex-col gap-3 mb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[16px] font-bold text-[#203430]">
+                  <h3 className="font-display text-[16px] font-bold text-[#203430]">
                     {ownOnly ? "My Medical Claims" : "Medical Claims"}
                   </h3>
                   <p className="text-[11px] text-[#63716E]">
@@ -217,7 +215,7 @@ export default function MedicalBenefitsPage() {
                   </p>
                 </div>
                 {canSubmitOwn && me && (
-                  <button type="button" className={primaryBtn} onClick={() => setSubmitting(true)}>
+                  <button type="button" className={cn(primaryBtn, "hidden sm:inline-flex")} onClick={() => setSubmitting(true)}>
                     <Plus className="h-3.5 w-3.5" />
                     Submit Claim
                   </button>
@@ -225,19 +223,108 @@ export default function MedicalBenefitsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <FilterTabs<Tab> tabs={TABS} value={tab} onChange={setTab} counts={counts} />
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#A4ACAB]" />
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search claim, category, provider"
-                    className="h-9 w-56 pl-8 pr-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                    className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Claim Cardons (< sm) */}
+            <div className="sm:hidden space-y-2.5">
+              {rows.length === 0 ? (
+                <div className="px-4 py-10 text-center rounded-2xl border border-[#EBECEB] bg-[#F8FAF9]">
+                  <div className="h-10 w-10 bg-white border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB] mx-auto mb-2">
+                    <HeartPulse className="h-5 w-5" />
+                  </div>
+                  <p className="text-[13px] font-bold text-[#203430]">No claims here</p>
+                  <p className="text-[11px] text-[#63716E] mt-0.5">
+                    {ownOnly ? "Submitted claims will show up here." : "Try another filter or search."}
+                  </p>
+                  {(query.trim() || tab !== "All") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        setTab("All");
+                      }}
+                      className="mt-3 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                </div>
+              ) : (
+                rows.map((c) => {
+                  const emp = empById.get(c.employeeId);
+                  const actionable = c.status === "Pending" && decide(c.employeeId);
+                  return (
+                    <MobileCardon
+                      key={`mob-${c.id}`}
+                      avatar={
+                        !ownOnly ? (
+                          emp?.avatar ? (
+                            <img src={emp.avatar} alt={emp.name} className="h-9 w-9 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
+                          )
+                        ) : undefined
+                      }
+                      title={ownOnly ? `${c.category} Claim · ${c.id}` : emp?.name || c.employeeId}
+                      subtitle={ownOnly ? `${c.provider} · ${c.claimDate}` : `${c.category} · ${c.id}`}
+                      badge={<StatusPill status={c.status} />}
+                      summarySlot={
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9F8] px-2.5 py-2 text-[11px]">
+                          <span className="text-[#63716E] truncate">{c.provider}</span>
+                          <span className="font-bold text-[#0E4D41] shrink-0">
+                            {format(c.approvedAmount !== undefined ? c.approvedAmount : c.amount)}
+                          </span>
+                        </div>
+                      }
+                      specs={[
+                        { label: "Claimed Amount", value: format(c.amount) },
+                        { label: "Approved Amount", value: c.approvedAmount !== undefined ? format(c.approvedAmount) : "Pending" },
+                        { label: "Treatment Date", value: c.claimDate },
+                        { label: "Submitted On", value: c.submittedOn },
+                      ]}
+                      note={c.description}
+                      actionsSlot={
+                        <div className="w-full flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] text-[#63716E] truncate">
+                            {c.status === "Approved"
+                              ? c.includedInPayroll
+                                ? `On ${c.includedInPayroll} payslip`
+                                : "Next payroll"
+                              : c.status === "Pending" && c.employeeId === myEmployeeId && !ownOnly
+                              ? "Awaiting HR"
+                              : c.claimDate}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setReviewing(c)}
+                            className={cn(
+                              "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-white border hover:bg-[#F7F9F8]",
+                              actionable
+                                ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                : "border-[#DCE2E0] text-[#203430]"
+                            )}
+                          >
+                            {actionable ? "Review Claim" : <><Eye className="h-3 w-3" /> View Receipt</>}
+                          </button>
+                        </div>
+                      }
+                    />
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[760px]">
                 <thead className={tableHead}>
                   <tr className="border-b border-[#EBECEB]">
@@ -256,13 +343,25 @@ export default function MedicalBenefitsPage() {
                     <tr>
                       <td colSpan={ownOnly ? 7 : 8} className="px-6 py-14 text-center">
                         <div className="flex flex-col items-center gap-2">
-                          <div className="h-10 w-10 bg-[#F7F7F7] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB]">
+                          <div className="h-10 w-10 bg-[#F7F9F8] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#A4ACAB]">
                             <HeartPulse className="h-5 w-5" />
                           </div>
                           <p className="text-[13px] font-bold text-[#203430]">No claims here</p>
                           <p className="text-[11px] text-[#63716E]">
                             {ownOnly ? "Submitted claims will show up here." : "Try another filter or search."}
                           </p>
+                          {(query.trim() || tab !== "All") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuery("");
+                                setTab("All");
+                              }}
+                              className="mt-1 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                            >
+                              Reset Filters
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -272,7 +371,7 @@ export default function MedicalBenefitsPage() {
                       // Payout happens through Payroll, so only pending claims need action here
                       const actionable = c.status === "Pending" && decide(c.employeeId);
                       return (
-                        <tr key={c.id} className="hover:bg-[#F8FCF3] transition-colors">
+                        <tr key={c.id} className="hover:bg-[#F8FAF9] transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap">
                             <p className="font-bold text-[#203430]">{c.id}</p>
                             <p className="text-[10px] text-[#A4ACAB]">{c.claimDate}</p>
@@ -288,8 +387,8 @@ export default function MedicalBenefitsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-[#203430] max-w-[180px] truncate">{c.provider}</td>
-                          <td className="px-4 py-3 text-[#203430] whitespace-nowrap">{format(c.amount)}</td>
-                          <td className="px-4 py-3 font-bold text-[#0E4D41] whitespace-nowrap">
+                          <td className="px-4 py-3 text-[#203430] whitespace-nowrap tabular-nums">{format(c.amount)}</td>
+                          <td className="px-4 py-3 font-bold text-[#0E4D41] whitespace-nowrap tabular-nums">
                             {c.approvedAmount !== undefined ? format(c.approvedAmount) : "—"}
                           </td>
                           <td className="px-4 py-3">
@@ -308,10 +407,10 @@ export default function MedicalBenefitsPage() {
                               type="button"
                               onClick={() => setReviewing(c)}
                               className={cn(
-                                "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap",
+                                "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-white border hover:bg-[#F7F9F8]",
                                 actionable
-                                  ? "bg-[#35BFA3] hover:bg-[#28C2A9] text-white"
-                                  : "bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41]"
+                                  ? "border-[#0E4D41]/30 text-[#0E4D41]"
+                                  : "border-[#DCE2E0] text-[#203430]"
                               )}
                             >
                               {actionable ? (
@@ -334,7 +433,7 @@ export default function MedicalBenefitsPage() {
 
           {!ownOnly && (
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-              <h3 className="text-[16px] font-bold text-[#203430]">Employee Limits</h3>
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Employee Limits</h3>
               <p className="text-[11px] text-[#63716E] mb-3">
                 {CLAIM_YEAR()} yearly cover: Full-Time {format(2000)}, Part-Time {format(1000)}, Intern {format(500)}, Freelance {format(300)}.
               </p>
@@ -400,6 +499,28 @@ export default function MedicalBenefitsPage() {
           }}
         />
       )}
+      <MobileQuickActionBar
+        actions={[
+          ...(canSubmitOwn && me
+            ? [
+                {
+                  id: "med-submit",
+                  label: "Submit Claim",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "forest" as const,
+                  onClick: () => setSubmitting(true),
+                },
+              ]
+            : []),
+          {
+            id: "med-pending",
+            label: tab === "Pending" ? "All Claims" : "Pending",
+            badge: tab === "Pending" ? undefined : pending.length,
+            variant: "neutral",
+            onClick: () => setTab(tab === "Pending" ? "All" : "Pending"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }
@@ -761,11 +882,11 @@ function SubmitClaimModal({
         <span className={fieldLabel}>Receipt</span>
         <label
           className={cn(
-            "flex items-center gap-2 p-3 rounded-xl border border-dashed cursor-pointer hover:bg-[#F8FCF3] transition-colors",
-            errors.receipt ? "border-[#E63D4B]" : "border-[#35BFA3]"
+            "flex items-center gap-2 p-3 rounded-xl border border-dashed cursor-pointer hover:bg-[#F8FAF9] transition-colors",
+            errors.receipt ? "border-[#E63D4B]" : "border-[#DCE2E0] hover:border-[#0E4D41]"
           )}
         >
-          <Paperclip className="h-4 w-4 text-[#006B5F]" />
+          <Paperclip className="h-4 w-4 text-[#0E4D41]" />
           <span className="text-[12px] text-[#203430] truncate">
             {receipt || "Click to attach PDF or image"}
           </span>

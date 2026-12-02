@@ -156,23 +156,23 @@ export default function NotificationSettingPage() {
         
         {/* Floating Success Toast slides down */}
         <div className={`fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[#203430] border border-[#0E4D41] text-white rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex items-center justify-center gap-3 shadow-2xl z-[100] transition-transform duration-500 ease-in-out ${showToast ? "translate-y-0" : "-translate-y-[200%]"}`}>
-          <CheckCircle2 className="h-5 w-5 text-[#35BFA3] shrink-0" />
+          <CheckCircle2 className="h-5 w-5 text-[#E4F2D3] shrink-0" />
           <p className="text-xs sm:text-sm font-semibold tracking-wide">Settings updated successfully</p>
         </div>
 
         {/* Title Area */}
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-slate-500 font-medium">
+          <p className="text-sm text-[#63716E] font-medium">
             Manage how and where you receive alerts and updates.
           </p>
         </div>
 
         {/* Info Banner containing corporate directives on security */}
-        <div className="bg-[#d4e7d8]/30 border border-[#b8cbbd] rounded-2xl p-4 sm:p-5 flex items-start gap-3 sm:gap-4 shadow-3xs">
-          <Info className="h-5 w-5 text-brand shrink-0 mt-0.5" />
+        <div className="bg-[#F8FAF9] border border-[#EBECEB] rounded-2xl p-4 sm:p-5 flex items-start gap-3 sm:gap-4">
+          <Info className="h-5 w-5 text-[#0E4D41] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-[#0f1f16]">Critical Alerts</h4>
-            <p className="text-xs text-[#57685d] leading-relaxed font-semibold">
+            <h4 className="font-display text-sm font-bold text-[#203430]">Critical Alerts</h4>
+            <p className="text-xs text-[#63716E] leading-relaxed font-medium">
               Some critical system alerts, such as security breaches, password reset confirmations, and mandatory compliance updates, cannot be disabled to ensure account safety.
             </p>
           </div>
@@ -185,9 +185,9 @@ export default function NotificationSettingPage() {
           <div className="md:col-span-4 space-y-5 sm:space-y-6">
             
             {/* Frequency Selector Box */}
-            <div className="bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col gap-4 sm:gap-6">
-              <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-2 border-b border-slate-50 pb-3">
-                <Clock className="h-4 w-4 text-brand" />
+            <div className="bg-white border border-[#EBECEB] p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col gap-4 sm:gap-6">
+              <h3 className="font-display text-sm font-bold text-[#203430] flex items-center gap-2 border-b border-[#EBECEB] pb-3">
+                <Clock className="h-4 w-4 text-[#0E4D41]" />
                 <span>Frequency</span>
               </h3>
 
@@ -197,8 +197,8 @@ export default function NotificationSettingPage() {
                   onClick={() => setFrequency("immediate")}
                   className={`flex items-center gap-3.5 p-4 rounded-xl border transition-all cursor-pointer select-none ${
                     frequency === "immediate" 
-                      ? "border-brand bg-[#d4e7d8]/10" 
-                      : "border-slate-100 hover:border-slate-200"
+                      ? "border-[#0E4D41] bg-[#F8FAF9]" 
+                      : "border-[#EBECEB] hover:border-[#DCE2E0]"
                   }`}
                 >
                   <input 
@@ -206,11 +206,11 @@ export default function NotificationSettingPage() {
                     name="notif_frequency" 
                     checked={frequency === "immediate"}
                     onChange={() => {}}
-                    className="w-4 h-4 text-brand focus:ring-brand border-slate-300" 
+                    className="w-4 h-4 accent-[#0E4D41] border-slate-300" 
                   />
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800">Immediate</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Real-time alerts as they happen</p>
+                    <h4 className="text-xs font-bold text-[#203430]">Immediate</h4>
+                    <p className="text-[10px] text-[#63716E] font-semibold mt-0.5">Real-time alerts as they happen</p>
                   </div>
                 </label>
 
@@ -219,8 +219,8 @@ export default function NotificationSettingPage() {
                   onClick={() => setFrequency("daily")}
                   className={`flex items-center gap-3.5 p-4 rounded-xl border transition-all cursor-pointer select-none ${
                     frequency === "daily" 
-                      ? "border-brand bg-[#d4e7d8]/10" 
-                      : "border-slate-100 hover:border-slate-200"
+                      ? "border-[#0E4D41] bg-[#F8FAF9]" 
+                      : "border-[#EBECEB] hover:border-[#DCE2E0]"
                   }`}
                 >
                   <input 
@@ -228,11 +228,11 @@ export default function NotificationSettingPage() {
                     name="notif_frequency" 
                     checked={frequency === "daily"}
                     onChange={() => {}}
-                    className="w-4 h-4 text-brand focus:ring-brand border-slate-300" 
+                    className="w-4 h-4 accent-[#0E4D41] border-slate-300" 
                   />
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800">Daily Digest</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Morning summary at 8:00 AM</p>
+                    <h4 className="text-xs font-bold text-[#203430]">Daily Digest</h4>
+                    <p className="text-[10px] text-[#63716E] font-semibold mt-0.5 tabular-nums">Morning summary at 8:00 AM</p>
                   </div>
                 </label>
 
@@ -241,8 +241,8 @@ export default function NotificationSettingPage() {
                   onClick={() => setFrequency("weekly")}
                   className={`flex items-center gap-3.5 p-4 rounded-xl border transition-all cursor-pointer select-none ${
                     frequency === "weekly" 
-                      ? "border-brand bg-[#d4e7d8]/10" 
-                      : "border-slate-100 hover:border-slate-200"
+                      ? "border-[#0E4D41] bg-[#F8FAF9]" 
+                      : "border-[#EBECEB] hover:border-[#DCE2E0]"
                   }`}
                 >
                   <input 
@@ -250,18 +250,18 @@ export default function NotificationSettingPage() {
                     name="notif_frequency" 
                     checked={frequency === "weekly"}
                     onChange={() => {}}
-                    className="w-4 h-4 text-brand focus:ring-brand border-slate-300" 
+                    className="w-4 h-4 accent-[#0E4D41] border-slate-300" 
                   />
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800">Weekly Summary</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Consolidated report on Fridays</p>
+                    <h4 className="text-xs font-bold text-[#203430]">Weekly Summary</h4>
+                    <p className="text-[10px] text-[#63716E] font-semibold mt-0.5">Consolidated report on Fridays</p>
                   </div>
                 </label>
               </div>
             </div>
 
             {/* Visual focus Mode Teaser card */}
-            <div className="relative h-48 rounded-2xl overflow-hidden shadow-sm group border border-slate-100 bg-teal-900 select-none">
+            <div className="relative h-48 rounded-2xl overflow-hidden shadow-sm group border border-[#EBECEB] bg-[#0E4D41] select-none">
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent z-10" />
               <img 
                 src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=600" 
@@ -270,11 +270,11 @@ export default function NotificationSettingPage() {
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-70"
               />
               <div className="absolute bottom-4 left-4 z-20 space-y-0.5">
-                <span className="flex items-center gap-1 bg-[#d4e7d8] text-brand-dark px-2 py-0.5 rounded text-[9px] font-black w-fit uppercase tracking-wider mb-1">
+                <span className="flex items-center gap-1 bg-[#E4F2D3] text-[#0E4D41] px-2 py-0.5 rounded text-[9px] font-bold w-fit uppercase tracking-wider mb-1">
                   <Sparkles className="h-3 w-3" />
                   Focus Active
                 </span>
-                <p className="text-white font-bold text-sm">Focus Mode</p>
+                <p className="font-display text-white font-bold text-sm">Focus Mode</p>
                 <p className="text-white/80 text-[10px] font-semibold">Mute all during active hours</p>
               </div>
             </div>
@@ -438,11 +438,11 @@ export default function NotificationSettingPage() {
         </div>
 
         {/* Floating Footer Action panel */}
-        <footer className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/95 backdrop-blur-md border-t border-slate-100 px-4 sm:px-6 py-3 sm:py-4 flex justify-end gap-2.5 sm:gap-3.5 z-40 shadow-xl">
+        <footer className="fixed bottom-0 right-0 left-0 lg:left-64 bg-white/95 backdrop-blur-md border-t border-[#EBECEB] px-4 sm:px-6 py-3 sm:py-4 flex justify-end gap-2.5 sm:gap-3.5 z-40 shadow-xl">
           <button 
             type="button"
             onClick={handleDiscard}
-            className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors font-bold text-xs select-none cursor-pointer"
+            className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] transition-colors font-bold text-xs select-none cursor-pointer"
           >
             Discard
           </button>
@@ -452,7 +452,7 @@ export default function NotificationSettingPage() {
             id="saveBtn"
             onClick={handleSaveChanges}
             disabled={isSaving}
-            className="flex-1 sm:flex-none px-4 sm:px-8 py-2.5 rounded-xl bg-brand hover:bg-brand-dark hover:opacity-90 text-white transition-all text-xs font-bold shadow-md shadow-brand/10 select-none flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="flex-1 sm:flex-none px-4 sm:px-8 py-2.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-all text-xs font-bold shadow-sm select-none flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isSaving ? (
               <>

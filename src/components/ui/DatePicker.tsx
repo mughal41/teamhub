@@ -213,17 +213,17 @@ export function TeamHubDatePicker({
         onClick={handleToggleOpen}
         aria-expanded={isOpen}
         className={cn(
-          "flex items-center gap-1.5 bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold px-3 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors shadow-none outline-none whitespace-nowrap",
-          isOpen && "ring-2 ring-[#35BFA3]/30 bg-[#d8ebc3]",
+          "flex items-center gap-1.5 bg-white hover:bg-[#F7F9F8] text-[#203430] text-[12px] font-semibold px-3 py-1.5 rounded-[8px] border border-[#DCE2E0] cursor-pointer transition-colors shadow-none outline-none whitespace-nowrap",
+          isOpen && "border-[#0E4D41] ring-2 ring-[#0E4D41]/10 bg-[#F7F9F8]",
           buttonClassName
         )}
       >
-        {icon && <CalendarIcon className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />}
+        {icon && <CalendarIcon className="h-3.5 w-3.5 text-[#63716E] shrink-0" />}
         <span className="truncate">{displayLabel}</span>
         <ChevronDown
           className={cn(
-            "h-3.5 w-3.5 ml-0.5 text-[#0E4D41] shrink-0 transition-transform duration-150",
-            isOpen && "rotate-180"
+            "h-3.5 w-3.5 ml-0.5 text-[#63716E] shrink-0 transition-transform duration-150",
+            isOpen && "rotate-180 text-[#0E4D41]"
           )}
         />
       </button>
@@ -281,8 +281,8 @@ export function TeamHubDatePicker({
                         className={cn(
                           "w-full text-left px-2.5 py-2 rounded-xl cursor-pointer border-none transition-colors flex items-center justify-between gap-2",
                           isSelected
-                            ? "bg-[#E4F2D3] text-[#0E4D41]"
-                            : "bg-transparent text-[#203430] hover:bg-[#F7F7F7]"
+                            ? "bg-[#F2F4F3] text-[#0E4D41]"
+                            : "bg-transparent text-[#203430] hover:bg-[#F7F9F8]"
                         )}
                       >
                         <div className="min-w-0">
@@ -324,10 +324,10 @@ export function TeamHubDatePicker({
                         setView("date");
                       }
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-xl text-[11.5px] font-semibold text-[#0E4D41] bg-[#F7F7F7] hover:bg-[#E4F2D3]/70 cursor-pointer border-none transition-colors flex items-center justify-between gap-2"
+                    className="w-full text-left px-2.5 py-2 rounded-xl text-[11.5px] font-semibold text-[#203430] bg-[#F7F7F7] hover:bg-[#F2F4F3] cursor-pointer border-none transition-colors flex items-center justify-between gap-2"
                   >
                     <span className="flex items-center gap-2">
-                      <CalendarIcon className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                      <CalendarIcon className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                       <span>{customActionLabel || "Pick Specific Date"}</span>
                     </span>
                     <ChevronRight className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
@@ -370,8 +370,8 @@ export function TeamHubDatePicker({
                       className={cn(
                         "py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer border-none transition-all text-center",
                         month === mIdx
-                          ? "bg-[#35BFA3] text-white font-bold shadow-sm"
-                          : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
+                          ? "bg-[#0E4D41] text-white font-bold shadow-xs"
+                          : "bg-[#F7F7F7] text-[#203430] hover:bg-[#EBECEB]"
                       )}
                     >
                       {mName.slice(0, 3)}
@@ -469,8 +469,8 @@ export function TeamHubDatePicker({
                       className={cn(
                         "h-6 w-6 mx-auto rounded-full text-[11px] font-semibold flex items-center justify-center cursor-pointer border-none transition-all",
                         day === d
-                          ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#0E4D41]/20 shadow-sm"
-                          : "text-[#203430] hover:bg-emerald-50"
+                          ? "bg-[#0E4D41] text-white font-bold ring-2 ring-[#0E4D41]/20 shadow-xs"
+                          : "text-[#203430] hover:bg-[#F2F4F3]"
                       )}
                     >
                       {d}

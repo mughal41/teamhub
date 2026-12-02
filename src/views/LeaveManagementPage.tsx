@@ -53,6 +53,8 @@ import { useGlobalModals } from "../context/GlobalModalsContext";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 export default function LeaveManagementPage() {
   const { canApprove, canManage, canView, isOwnOnly, user } = useAuth();
@@ -154,6 +156,7 @@ export default function LeaveManagementPage() {
   const [isReviewModalOpen, setIsReviewModalOpen] = React.useState<boolean>(false);
   const [isCustomRangeModalOpen, setIsCustomRangeModalOpen] =
     React.useState<boolean>(false);
+  const [activeCardMenu, setActiveCardMenu] = React.useState<"empLeaves" | "donut" | null>(null);
 
   const handleOpenAddLeaveModal = React.useCallback(() => {
     openApplyLeave({
@@ -490,7 +493,7 @@ export default function LeaveManagementPage() {
                   if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
                   undoFn?.();
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F2F4F3] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
               >
                 Undo
               </button>
@@ -509,9 +512,9 @@ export default function LeaveManagementPage() {
             {/* ROW 1: FOUR KPI CARDS (146px height on desktop, compact 2-up on mobile) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
               {/* KPI 1: Total On Leave (Today) */}
-              <Card className="p-3 sm:p-4 border-none rounded-[16px] bg-[#E4F2D3] shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
+              <Card className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between min-h-[108px] h-auto sm:h-[146px]">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#35BFA3] flex items-center justify-center text-white shrink-0">
+                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#0E4D41] shrink-0">
                     <CalendarDays className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <span className="text-[10.5px] sm:text-[11px] text-[#63716E] font-normal leading-[130%] truncate">
@@ -519,7 +522,7 @@ export default function LeaveManagementPage() {
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 my-1 sm:my-auto">
-                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
+                  <span className="text-[24px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none tabular-nums">
                     {kpiStats.totalOnLeaveToday}
                   </span>
                   <span className="text-[10.5px] sm:text-[12px] text-[#63716E] leading-[130%] pl-0.5 sm:pl-1 truncate">
@@ -527,8 +530,8 @@ export default function LeaveManagementPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-end gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
-                  <div className="bg-white px-1.5 py-0.5 rounded-[10px] shadow-2xs shrink-0">
-                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
+                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] shrink-0">
+                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%] tabular-nums">
                       {kpiStats.workforcePctFormatted}
                     </span>
                   </div>
@@ -654,7 +657,7 @@ export default function LeaveManagementPage() {
                       customActionLabel="Custom Date Range..."
                       onCustomAction={() => setIsCustomRangeModalOpen(true)}
                       icon={false}
-                      buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ecbe] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#0E4D41]"
+                      buttonClassName="bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430]"
                     />
                   </div>
                 </div>
@@ -762,7 +765,7 @@ export default function LeaveManagementPage() {
                       <button
                         type="button"
                         onClick={handlePrevMonth}
-                        className="h-8 w-8 rounded-[8px] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
+                        className="h-8 w-8 rounded-[8px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
                         title="Previous month"
                       >
                         <ChevronLeft className="h-4 w-4" />
@@ -770,7 +773,7 @@ export default function LeaveManagementPage() {
                       <button
                         type="button"
                         onClick={handleNextMonth}
-                        className="h-8 w-8 rounded-[8px] bg-[#E4F2D3] hover:bg-[#d8ecbe] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
+                        className="h-8 w-8 rounded-[8px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
                         title="Next month"
                       >
                         <ChevronRight className="h-4 w-4" />
@@ -849,14 +852,29 @@ export default function LeaveManagementPage() {
                     <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%] truncate">
                       Employee Leaves
                     </h3>
-                    <button
-                      type="button"
-                      onClick={handleOpenAddLeaveModal}
-                      className="p-1 hover:bg-[#F7F7F7] rounded text-[#63716E] cursor-pointer"
-                      title="Add leave"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
+                    <CardActionMenu
+                      open={activeCardMenu === "empLeaves"}
+                      onOpenChange={(next) => setActiveCardMenu(next ? "empLeaves" : null)}
+                      title="Employee Leaves"
+                      subtitle="Leave calendar actions"
+                      desktopMenuWidthClass="w-44"
+                      triggerClassName="p-1 hover:bg-[#F7F7F7] rounded text-[#63716E]"
+                      actions={[
+                        {
+                          label: canManageLeave ? "Add Leave Record" : "Apply for Leave",
+                          description: "Submit or record a leave request",
+                          icon: <Plus className="h-3.5 w-3.5" />,
+                          tone: "primary",
+                          onClick: handleOpenAddLeaveModal,
+                        },
+                        {
+                          label: "Filter Custom Dates",
+                          description: "Set calendar range filter",
+                          icon: <CalendarDays className="h-3.5 w-3.5" />,
+                          onClick: () => setIsCustomRangeModalOpen(true),
+                        },
+                      ]}
+                    />
                   </div>
 
                   {/* Compact List of Employees on Leave for selected date */}
@@ -913,17 +931,31 @@ export default function LeaveManagementPage() {
                 <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
                   Leave Types
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDonutType(null);
-                    showToast("Leave type filter cleared.");
-                  }}
-                  className="p-1 hover:bg-[#F7F7F7] rounded text-[#63716E] cursor-pointer"
-                  title="Reset filter"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
+                <CardActionMenu
+                  open={activeCardMenu === "donut"}
+                  onOpenChange={(next) => setActiveCardMenu(next ? "donut" : null)}
+                  title="Leave Types"
+                  subtitle={selectedDonutType ? `Filtered: ${selectedDonutType}` : "All leave categories"}
+                  desktopMenuWidthClass="w-44"
+                  triggerClassName="p-1 hover:bg-[#F7F7F7] rounded text-[#63716E]"
+                  actions={[
+                    {
+                      label: "Show All Leave Types",
+                      description: "Clear active donut filter",
+                      icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+                      onClick: () => {
+                        setSelectedDonutType(null);
+                        showToast("Leave type filter cleared.");
+                      },
+                    },
+                    {
+                      label: canManageLeave ? "Add Leave Record" : "Apply for Leave",
+                      icon: <Plus className="h-3.5 w-3.5" />,
+                      tone: "primary",
+                      onClick: handleOpenAddLeaveModal,
+                    },
+                  ]}
+                />
               </div>
 
               {/* Donut Chart (168px mobile -> 198px desktop) with center text */}
@@ -1072,13 +1104,13 @@ export default function LeaveManagementPage() {
                 <button
                   type="button"
                   onClick={() => setIsFilterMenuOpen(!isFilterMenuOpen)}
-                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-[34px] px-3 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-[8px] text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Filter className="h-3.5 w-3.5 text-[#0E4D41]" />
+                  <Filter className="h-3.5 w-3.5 text-[#63716E]" />
                   <span>Filter</span>
                   <ChevronDown
                     className={cn(
-                      "h-3 w-3 transition-transform",
+                      "h-3 w-3 text-[#63716E] transition-transform",
                       isFilterMenuOpen && "rotate-180"
                     )}
                   />
@@ -1151,7 +1183,7 @@ export default function LeaveManagementPage() {
                       <button
                         type="button"
                         onClick={() => setIsFilterMenuOpen(false)}
-                        className="px-2.5 py-1 text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41] rounded-md cursor-pointer"
+                        className="px-2.5 py-1 text-[10px] font-bold bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-md cursor-pointer"
                       >
                         Apply
                       </button>
@@ -1165,97 +1197,122 @@ export default function LeaveManagementPage() {
                 <button
                   type="button"
                   onClick={handleOpenAddLeaveModal}
-                  className="hidden sm:flex h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#2ea88f] text-white rounded-[8px] text-[12px] font-bold items-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="hidden sm:flex h-[34px] px-3.5 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-[8px] text-[12px] font-semibold items-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="h-3.5 w-3.5 stroke-[3]" />
+                  <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                   <span>{canManageLeave ? "Add Leave" : "Apply Leave"}</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Mobile Stacked Leave Activity Cards */}
-          <div className="sm:hidden divide-y divide-[#EBECEB] px-4">
+          {/* Mobile Stacked Leave Activity Cardons */}
+          <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
             {paginatedActivities.length > 0 ? (
               paginatedActivities.map((row, idx) => {
                 const ownRow = isOwnRow(row);
+                const statusBadge =
+                  row.status === "Approved" ? (
+                    <span className="px-2 py-0.5 bg-[#35BFA3] text-white rounded-full text-[10px] font-semibold whitespace-nowrap">
+                      Approved
+                    </span>
+                  ) : row.status === "Rejected" ? (
+                    <span className="px-2 py-0.5 bg-[#F1F5F9] text-[#475569] border border-[#DCE2E0] rounded-full text-[10px] font-semibold whitespace-nowrap">
+                      Rejected
+                    </span>
+                  ) : row.status === "Cancelled" ? (
+                    <span className="px-2 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-[10px] font-semibold whitespace-nowrap">
+                      Withdrawn
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 bg-[#E4F2D3] text-[#0E4D41] rounded-full text-[10px] font-semibold whitespace-nowrap">
+                      Pending
+                    </span>
+                  );
+
                 return (
-                  <div
+                  <MobileCardon
                     key={`mob-lv-${row.id}-${row.submit}-${idx}`}
-                    onClick={() => handleOpenReview(row)}
-                    className="py-3 space-y-2 cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={row.avatar}
-                          alt={row.name}
-                          className="h-8 w-8 rounded-full object-cover shrink-0 border border-[#35BFA3]/20"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                            {row.name}
-                          </p>
-                          <p className="text-[11px] text-[#63716E] truncate">
-                            {row.type} · {row.duration}
-                          </p>
-                        </div>
+                    avatar={
+                      <img
+                        src={row.avatar}
+                        alt={row.name}
+                        className="h-8.5 w-8.5 rounded-full object-cover border border-[#35BFA3]/20"
+                      />
+                    }
+                    title={row.name}
+                    subtitle={[row.type, row.duration].filter(Boolean).join(" · ")}
+                    badge={statusBadge}
+                    summarySlot={
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
+                        <span className="truncate font-medium text-[#203430]">{row.period}</span>
+                        {row.submit && <span className="shrink-0 text-[10px]">Submitted {row.submit}</span>}
                       </div>
-
-                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                        {row.status === "Approved" && (
-                          <span className="px-2.5 py-0.5 bg-[#35BFA3] text-white rounded-full text-[10.5px] font-semibold whitespace-nowrap">
-                            Approved
-                          </span>
-                        )}
-                        {row.status === "Rejected" && (
-                          <span className="px-2.5 py-0.5 bg-[#F1F5F9] text-[#475569] border border-[#DCE2E0] rounded-full text-[10.5px] font-semibold whitespace-nowrap">
-                            Rejected
-                          </span>
-                        )}
-                        {row.status === "Cancelled" && (
-                          <span className="px-2.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-[10.5px] font-semibold whitespace-nowrap">
-                            Withdrawn
-                          </span>
-                        )}
-                        {row.status === "Pending" && (
-                          <span className="px-2.5 py-0.5 bg-[#E4F2D3] text-[#0E4D41] rounded-full text-[10.5px] font-semibold whitespace-nowrap">
-                            Pending
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
-                      <span className="truncate">{row.period}</span>
-                      <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    }
+                    specs={[
+                      { label: "Leave Type", value: row.type },
+                      { label: "Duration", value: row.duration || "—" },
+                      { label: "Dates", value: row.period, fullWidth: true },
+                      { label: "Submitted On", value: row.submit || "—" },
+                      { label: "Employee ID", value: row.id },
+                    ]}
+                    note={row.adminComment || row.reason || undefined}
+                    actionsSlot={
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReview(row)}
+                          className="h-8 px-3 rounded-xl bg-[#F7F7F7] hover:bg-[#EBECEB] text-[#203430] text-[11px] font-semibold border border-[#DCE2E0] cursor-pointer whitespace-nowrap"
+                        >
+                          View Details
+                        </button>
                         {row.status === "Pending" && canApproveLeave && !ownRow && (
                           <button
                             type="button"
                             onClick={() => handleOpenReview(row)}
-                            className="px-2.5 py-1 bg-[#0E4D41] text-white rounded-lg text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
+                            className="h-8 px-3 rounded-xl bg-[#0E4D41] text-white text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
                           >
-                            Review
+                            Review Request
                           </button>
                         )}
                         {row.status === "Pending" && ownRow && (
                           <button
                             type="button"
                             onClick={() => handleWithdrawLeave(row)}
-                            className="px-2.5 py-1 bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                            className="h-8 px-3 rounded-xl bg-white hover:bg-[#F7F7F7] text-[#475569] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                           >
-                            Withdraw
+                            Withdraw Request
                           </button>
                         )}
                       </div>
-                    </div>
-                  </div>
+                    }
+                  />
                 );
               })
             ) : (
-              <div className="py-10 text-center text-[#63716E]">
-                <CalendarIcon className="h-7 w-7 mx-auto text-[#A4ACAB] mb-1.5" />
+              <div className="py-10 px-4 text-center text-[#63716E] bg-white rounded-2xl border border-[#EBECEB] space-y-2">
+                <CalendarIcon className="h-7 w-7 mx-auto text-[#A4ACAB]" />
                 <p className="text-[12.5px] font-bold text-[#203430]">No leave requests found</p>
+                <p className="text-[11px] text-[#63716E]">
+                  {searchQuery || statusFilter !== "All" || typeFilter !== "All" || selectedDonutType
+                    ? "Try adjusting your search or filter criteria."
+                    : "Leave submissions and approvals will appear here."}
+                </p>
+                {(searchQuery || statusFilter !== "All" || typeFilter !== "All" || selectedDonutType) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setStatusFilter("All");
+                      setTypeFilter("All");
+                      setSelectedDonutType(null);
+                      setCurrentPage(1);
+                    }}
+                    className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1466,10 +1523,10 @@ export default function LeaveManagementPage() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenReview(row)}
-                                className="px-2.5 py-1 bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] rounded-full text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                                className="px-2.5 py-1 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-full text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                                 title="Review and approve"
                               >
-                                <CheckCircle className="h-3.5 w-3.5 text-[#0E4D41]" />
+                                <CheckCircle className="h-3.5 w-3.5 text-white" />
                                 <span>Review</span>
                               </button>
 
@@ -1515,9 +1572,24 @@ export default function LeaveManagementPage() {
                       <p className="text-[13px] font-bold text-[#203430]">
                         No leave requests found
                       </p>
-                      <p className="text-[11px]">
+                      <p className="text-[11px] mt-0.5">
                         Try adjusting your search criteria or filter options.
                       </p>
+                      {(searchQuery || statusFilter !== "All" || typeFilter !== "All" || selectedDonutType) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setStatusFilter("All");
+                            setTypeFilter("All");
+                            setSelectedDonutType(null);
+                            setCurrentPage(1);
+                          }}
+                          className="mt-3 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )}
@@ -1564,7 +1636,7 @@ export default function LeaveManagementPage() {
                     className={cn(
                       "h-7 w-7 rounded-[8px] text-xs font-medium transition-colors cursor-pointer",
                       currentPage === p
-                        ? "bg-[#35BFA3] text-white font-bold"
+                        ? "bg-[#0E4D41] text-white font-bold"
                         : "bg-[#F7F7F7] hover:bg-[#E5E6E6] text-[#203430]"
                     )}
                   >
@@ -1582,7 +1654,7 @@ export default function LeaveManagementPage() {
                     className={cn(
                       "h-7 w-7 rounded-[8px] text-xs font-medium transition-colors cursor-pointer",
                       currentPage === totalPages
-                        ? "bg-[#35BFA3] text-white font-bold"
+                        ? "bg-[#0E4D41] text-white font-bold"
                         : "bg-[#F7F7F7] hover:bg-[#E5E6E6] text-[#203430]"
                     )}
                   >
@@ -1640,7 +1712,7 @@ export default function LeaveManagementPage() {
               label: canManageLeave ? "Add Leave" : "Apply Leave",
               icon: <Plus className="h-3.5 w-3.5" />,
               onClick: handleOpenAddLeaveModal,
-              variant: "mint",
+              variant: "forest",
             },
             {
               id: "pending-filter",
@@ -1654,7 +1726,7 @@ export default function LeaveManagementPage() {
                   .getElementById("leave-activity-section")
                   ?.scrollIntoView({ behavior: "smooth" });
               },
-              variant: "sage",
+              variant: "neutral",
             },
           ]}
         />

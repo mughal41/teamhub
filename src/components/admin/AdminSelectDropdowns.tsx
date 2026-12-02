@@ -175,11 +175,7 @@ export function StyledSelectDropdown({
       : "h-9 px-3 text-xs rounded-xl";
 
   const triggerThemeCls =
-    variant === "sage"
-      ? "bg-[#F8FCF3] border-[#35BFA3]/35 text-[#0E4D41] hover:bg-[#E4F2D3]/60"
-      : variant === "mint"
-      ? "bg-[#E4F2D3]/70 border-[#28C2A9]/40 text-[#0E4D41] hover:bg-[#E4F2D3]"
-      : "bg-white border-slate-200 text-[#0E4D41] hover:border-[#35BFA3]/60 hover:bg-[#FAFCF9]";
+    "bg-white border-[#DCE2E0] text-[#203430] hover:border-[#0E4D41]/40 hover:bg-[#F7F9F8]";
 
   return (
     <>
@@ -191,10 +187,10 @@ export function StyledSelectDropdown({
         aria-expanded={isOpen}
         onClick={() => !disabled && setIsOpen((v) => !v)}
         className={cn(
-          "inline-flex items-center justify-between gap-2 border font-bold transition-all cursor-pointer select-none text-left",
+          "inline-flex items-center justify-between gap-2 border font-semibold transition-all cursor-pointer select-none text-left",
           heightCls,
           triggerThemeCls,
-          isOpen && "border-[#28C2A9] ring-2 ring-[#28C2A9]/15 bg-white",
+          isOpen && "border-[#0E4D41] ring-2 ring-[#0E4D41]/10 bg-white",
           disabled && "opacity-60 cursor-not-allowed bg-slate-50 text-slate-400",
           className
         )}
@@ -205,7 +201,7 @@ export function StyledSelectDropdown({
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 shrink-0 text-[#63716E] transition-transform duration-150",
-            isOpen && "rotate-180 text-[#28C2A9]"
+            isOpen && "rotate-180 text-[#0E4D41]"
           )}
         />
       </button>
@@ -231,7 +227,7 @@ export function StyledSelectDropdown({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-white border border-slate-200 text-xs text-[#203430] placeholder:text-slate-400 focus:outline-none focus:border-[#28C2A9]"
+                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-white border border-slate-200 text-xs text-[#203430] placeholder:text-slate-400 focus:outline-none focus:border-[#0E4D41]"
                   />
                   {query && (
                     <button
@@ -269,8 +265,8 @@ export function StyledSelectDropdown({
                       className={cn(
                         "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer",
                         isActive
-                          ? "bg-[#E4F2D3] text-[#0E4D41]"
-                          : "hover:bg-[#F8FCF3] text-[#203430]"
+                          ? "bg-[#F2F6F4] text-[#0E4D41]"
+                          : "hover:bg-[#F7F9F8] text-[#203430]"
                       )}
                     >
                       <div className="min-w-0 flex-1">
@@ -417,9 +413,9 @@ export function ReportsToSelectDropdown({
           "inline-flex items-center justify-between gap-2 border transition-all cursor-pointer select-none text-left",
           heightCls,
           selectedManager
-            ? "bg-[#F8FCF3] border-[#35BFA3]/40 text-[#0E4D41] font-semibold hover:bg-[#E4F2D3]/50"
-            : "bg-white border-slate-200 text-[#203430] font-medium hover:border-[#35BFA3]/60 hover:bg-[#FAFCF9]",
-          isOpen && "border-[#28C2A9] ring-2 ring-[#28C2A9]/15 bg-white",
+            ? "bg-white border-[#DCE2E0] text-[#203430] font-semibold hover:border-[#0E4D41]/40 hover:bg-[#F7F9F8]"
+            : "bg-white border-[#DCE2E0] text-[#203430] font-medium hover:border-[#0E4D41]/40 hover:bg-[#F7F9F8]",
+          isOpen && "border-[#0E4D41] ring-2 ring-[#0E4D41]/10 bg-white",
           isDisabled && "opacity-60 cursor-not-allowed bg-slate-50 text-slate-400",
           className
         )}
@@ -437,7 +433,7 @@ export function ReportsToSelectDropdown({
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 shrink-0 text-[#63716E] transition-transform duration-150",
-            isOpen && "rotate-180 text-[#28C2A9]"
+            isOpen && "rotate-180 text-[#0E4D41]"
           )}
         />
       </button>
@@ -463,7 +459,7 @@ export function ReportsToSelectDropdown({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search manager by name, role, or dept..."
-                  className="w-full h-8 pl-8 pr-7 rounded-lg bg-white border border-slate-200 text-xs text-[#203430] placeholder:text-slate-400 focus:outline-none focus:border-[#28C2A9]"
+                  className="w-full h-8 pl-8 pr-7 rounded-lg bg-white border border-slate-200 text-xs text-[#203430] placeholder:text-slate-400 focus:outline-none focus:border-[#0E4D41]"
                 />
                 {query && (
                   <button
@@ -477,7 +473,7 @@ export function ReportsToSelectDropdown({
                 )}
               </div>
               <p className="text-[10px] text-[#63716E] flex items-center gap-1 px-0.5">
-                <ShieldCheck className="h-3 w-3 text-[#28C2A9] shrink-0" />
+                <ShieldCheck className="h-3 w-3 text-[#0E4D41] shrink-0" />
                 <span>Showing only higher-ranking eligible leaders</span>
               </p>
             </div>
@@ -498,8 +494,8 @@ export function ReportsToSelectDropdown({
                   className={cn(
                     "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer",
                     !value
-                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                      : "hover:bg-[#F8FCF3] text-[#63716E]"
+                      ? "bg-[#F2F6F4] text-[#0E4D41]"
+                      : "hover:bg-[#F7F9F8] text-[#63716E]"
                   )}
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold">
@@ -535,8 +531,8 @@ export function ReportsToSelectDropdown({
                       className={cn(
                         "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer",
                         isActive
-                          ? "bg-[#E4F2D3] text-[#0E4D41]"
-                          : "hover:bg-[#F8FCF3] text-[#203430]"
+                          ? "bg-[#F2F6F4] text-[#0E4D41]"
+                          : "hover:bg-[#F7F9F8] text-[#203430]"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">

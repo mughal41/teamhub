@@ -51,6 +51,8 @@ import {
   getCompanyUpcomingMilestones,
   sortUpcomingScheduleEvents,
 } from "../lib/scheduleMilestones";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 /*
  * EXPECTED JSON SCHEMA / RECORD FORMAT FOR RECRUITMENT DATABASE MODULE CORES:
@@ -110,6 +112,7 @@ export default function RecruitmentPage() {
   const [selectedScheduleDay, setSelectedScheduleDay] = React.useState(20);
   const [weekStartDay, setWeekStartDay] = React.useState(17);
   const [scheduleCardTab, setScheduleCardTab] = React.useState<"schedule" | "upcoming">("schedule");
+  const [activeCardMenu, setActiveCardMenu] = React.useState<"dept" | "resources" | null>(null);
 
   const [applicantListStore, setApplicantListStoreState] = React.useState<any[]>(() => {
     return getCollection<any[]>("db_candidates", []);
@@ -324,17 +327,17 @@ export default function RecruitmentPage() {
         <div className="flex flex-col xl:flex-row gap-4 sm:gap-5">
           <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-5">
             {/* Total Applicants Card */}
-            <Card className="col-span-2 md:col-span-1 p-3.5 sm:p-4 border-none rounded-[14px] sm:rounded-[16px] bg-[#E4F2D3] shadow-sm flex flex-col justify-center relative overflow-hidden">
+            <Card className="col-span-2 md:col-span-1 p-3.5 sm:p-4 border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] bg-white shadow-2xs flex flex-col justify-center relative overflow-hidden">
               <div className="z-10">
-                <div className="bg-[#0E4D41] h-8 w-8 sm:h-10 sm:w-10 rounded-lg flex items-center justify-center mb-2.5 sm:mb-4 text-white">
+                <div className="bg-[#F7F7F7] h-8 w-8 sm:h-10 sm:w-10 rounded-lg flex items-center justify-center mb-2.5 sm:mb-4 text-[#0E4D41]">
                   <FileText className="h-4.5 w-4.5 sm:h-6 sm:w-6" />
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
-                  <span className="text-[28px] sm:text-[40px] font-bold text-[#203430] leading-none">
+                  <span className="text-[28px] sm:text-[40px] font-bold text-[#203430] leading-none tabular-nums">
                     {totalApplicants}
                   </span>
-                  <div className="bg-brand px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                    <span className="text-[11px] font-bold text-white tracking-tighter">
+                  <div className="bg-[#E4F2D3] px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                    <span className="text-[11px] font-semibold text-[#0E4D41] tabular-nums">
                       {totalApplicants > 0 ? "+4.8%" : "0.0%"}
                     </span>
                   </div>
@@ -348,25 +351,25 @@ export default function RecruitmentPage() {
                   </span>
                 </div>
               </div>
-              <div className="absolute right-[-10px] top-[-10px] opacity-10">
+              <div className="absolute right-[-10px] top-[-10px] opacity-5">
                 <Users className="h-24 w-24 sm:h-32 sm:w-32 text-[#0E4D41]" />
               </div>
             </Card>
 
             {/* Interviewed Card */}
-            <Card className="p-3.5 sm:p-4 border-none rounded-[14px] sm:rounded-[16px] bg-white shadow-sm flex flex-col justify-center">
+            <Card className="p-3.5 sm:p-4 border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] bg-white shadow-2xs flex flex-col justify-center">
               <div className="flex items-center gap-2 sm:gap-3 mb-2.5 sm:mb-4">
-                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-[#F7F7F7] flex items-center justify-center text-brand shrink-0">
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#0E4D41] shrink-0">
                   <MessageSquare className="h-4.5 w-4.5 sm:h-6 sm:w-6" />
                 </div>
                 <span className="text-[11px] text-[#63716E] truncate">Interviewed</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[26px] sm:text-[40px] font-bold text-[#203430] leading-none">
+                <span className="text-[26px] sm:text-[40px] font-bold text-[#203430] leading-none tabular-nums">
                   {interviewedCount}
                 </span>
                 <div className="bg-[#E4F2D3] px-1.5 sm:px-2 py-1 rounded-[6px] flex flex-col items-center shrink-0">
-                  <span className="text-[11px] sm:text-[12px] font-black text-[#0E4D41]">
+                  <span className="text-[11px] sm:text-[12px] font-bold text-[#0E4D41] tabular-nums">
                     {interviewedPct}%
                   </span>
                   <span className="text-[8px] text-[#63716E] uppercase">
@@ -377,19 +380,19 @@ export default function RecruitmentPage() {
             </Card>
 
             {/* Hired Card */}
-            <Card className="p-3.5 sm:p-4 border-none rounded-[14px] sm:rounded-[16px] bg-white shadow-sm flex flex-col justify-center">
+            <Card className="p-3.5 sm:p-4 border border-[#EBECEB] rounded-[14px] sm:rounded-[16px] bg-white shadow-2xs flex flex-col justify-center">
               <div className="flex items-center gap-2 sm:gap-3 mb-2.5 sm:mb-4">
-                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-[#F7F7F7] flex items-center justify-center text-brand shrink-0">
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-[#F7F7F7] flex items-center justify-center text-[#0E4D41] shrink-0">
                   <UserCheck className="h-4.5 w-4.5 sm:h-6 sm:w-6" />
                 </div>
                 <span className="text-[11px] text-[#63716E] truncate">Hired</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[26px] sm:text-[40px] font-bold text-[#203430] leading-none">
+                <span className="text-[26px] sm:text-[40px] font-bold text-[#203430] leading-none tabular-nums">
                   {hiredCount}
                 </span>
                 <div className="bg-[#E4F2D3] px-1.5 sm:px-2 py-1 rounded-[6px] flex flex-col items-center shrink-0">
-                  <span className="text-[11px] sm:text-[12px] font-black text-[#0E4D41]">
+                  <span className="text-[11px] sm:text-[12px] font-bold text-[#0E4D41] tabular-nums">
                     {hiredPct}%
                   </span>
                   <span className="text-[8px] text-[#63716E] uppercase">
@@ -401,13 +404,16 @@ export default function RecruitmentPage() {
           </div>
 
           {/* Application Line Chart */}
-          <Card className="w-full xl:w-[320px] 2xl:w-[349px] shrink-0 p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col min-h-[196px]">
+          <Card className="w-full xl:w-[320px] 2xl:w-[349px] shrink-0 p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col min-h-[196px]">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-[14px] font-bold text-[#203430]">
                 Application
               </h3>
-              <button className="flex items-center gap-2 bg-[#F7F7F7] px-2 py-1 rounded-[6px] text-[11px] font-medium text-[#203430]">
-                Last 12 Months <ChevronDown className="h-3 w-3" />
+              <button
+                type="button"
+                className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold text-[#203430] cursor-pointer"
+              >
+                Last 12 Months <ChevronDown className="h-3 w-3 text-[#63716E]" />
               </button>
             </div>
             <div className="flex-1 min-h-0 flex flex-col justify-center">
@@ -467,9 +473,14 @@ export default function RecruitmentPage() {
                 <h2 className="text-[16px] font-bold text-[#203430]">
                   Current Vacancies
                 </h2>
-                <button className="flex items-center gap-2 bg-[#E4F2D3] h-8 px-3 rounded-[8px] text-[12px] font-medium text-[#203430]">
-                  <Filter className="h-4 w-4" /> Filter{" "}
-                  <ChevronDown className="h-3 w-3" />
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("All")}
+                  className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] h-8 px-3 rounded-[8px] text-[12px] font-semibold text-[#203430] cursor-pointer"
+                >
+                  <Filter className="h-3.5 w-3.5 text-[#63716E]" />
+                  <span>Filter</span>
+                  <ChevronDown className="h-3 w-3 text-[#63716E]" />
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -527,9 +538,32 @@ export default function RecruitmentPage() {
               <h3 className="text-[14px] font-bold text-[#203430]">
                 Application by Department
               </h3>
-              <button>
-                <MoreHorizontal className="h-4 w-4 text-[#63716E]" />
-              </button>
+              <CardActionMenu
+                open={activeCardMenu === "dept"}
+                onOpenChange={(next) => setActiveCardMenu(next ? "dept" : null)}
+                title="Application by Department"
+                subtitle={`${totalApplicants} total applicant(s)`}
+                desktopMenuWidthClass="w-44"
+                triggerClassName="p-1 rounded hover:bg-slate-100"
+                iconClassName="h-4 w-4 text-[#63716E]"
+                actions={[
+                  {
+                    label: "Show All Applicants",
+                    description: "Reset stage & search filters",
+                    icon: <Filter className="h-3.5 w-3.5" />,
+                    onClick: () => {
+                      setActiveTab("All");
+                      setSearchQuery("");
+                    },
+                  },
+                  {
+                    label: "Focus Interview Stage",
+                    icon: <CalendarDays className="h-3.5 w-3.5" />,
+                    tone: "primary",
+                    onClick: () => setActiveTab("Interview Scheduled"),
+                  },
+                ]}
+              />
             </div>
             <div className="flex-1 min-h-0 flex flex-col justify-center">
               {totalApplicants === 0 ? (
@@ -613,7 +647,7 @@ export default function RecruitmentPage() {
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-[#F7F7F7] rounded-[8px] overflow-x-auto no-scrollbar w-full 2xl:w-auto">
+                <div className="flex items-center gap-1 p-1 bg-[#F2F4F3] rounded-[10px] overflow-x-auto no-scrollbar w-full 2xl:w-auto">
                   {[
                     "All",
                     "Application Received",
@@ -626,10 +660,10 @@ export default function RecruitmentPage() {
                       type="button"
                       onClick={() => setActiveTab(tab)}
                       className={cn(
-                        "px-2.5 sm:px-3 py-1.5 sm:py-1 text-[11px] font-black rounded-[6px] transition-all cursor-pointer border-none whitespace-nowrap shrink-0",
+                        "px-2.5 sm:px-3 py-1.5 sm:py-1 text-[11px] rounded-[7px] transition-all cursor-pointer border-none whitespace-nowrap shrink-0",
                         tab === activeTab
-                          ? "bg-[#203430] text-white shadow-sm"
-                          : "text-[#757575] hover:text-[#203430]",
+                          ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                          : "bg-transparent text-[#63716E] hover:text-[#203430] font-semibold",
                       )}
                     >
                       {tab}
@@ -638,10 +672,10 @@ export default function RecruitmentPage() {
                 </div>
               </div>
 
-              {/* Mobile Applicant Card List */}
-              <div className="sm:hidden divide-y divide-[#E5E6E6]">
+              {/* Mobile Applicant Cardon List */}
+              <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
                 {filteredApplicants.length === 0 ? (
-                  <div className="px-4 py-12 text-center flex flex-col items-center justify-center space-y-2">
+                  <div className="px-4 py-12 text-center flex flex-col items-center justify-center space-y-2 bg-white rounded-2xl border border-[#EBECEB]">
                     <div className="h-10 w-10 bg-slate-50 border border-slate-100 rounded-full flex items-center justify-center shadow-sm text-slate-400">
                       <Users className="h-4 w-4" />
                     </div>
@@ -649,8 +683,22 @@ export default function RecruitmentPage() {
                       No Active Job Candidates Listed
                     </p>
                     <p className="text-[10px] text-[#63716E] max-w-xs mx-auto leading-relaxed">
-                      There are currently no processing resumes or recruitment workflows in the queue.
+                      {searchQuery || activeTab !== "All"
+                        ? "No candidates match your current stage or search filter."
+                        : "There are currently no processing resumes or recruitment workflows in the queue."}
                     </p>
+                    {(searchQuery || activeTab !== "All") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setActiveTab("All");
+                        }}
+                        className="mt-1 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredApplicants.map((a, i) => {
@@ -665,25 +713,21 @@ export default function RecruitmentPage() {
                               ? "Test Completed"
                               : "Hired";
                     return (
-                      <div key={i} className="p-3.5 space-y-2.5 bg-white">
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={a.avatar}
-                              className="h-9 w-9 rounded-full border border-gray-100 object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-[13px] font-bold text-[#203430] leading-tight truncate">
-                                {a.name}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] truncate">
-                                {a.email}
-                              </p>
-                            </div>
-                          </div>
+                      <MobileCardon
+                        key={`mob-app-${a.id || i}`}
+                        avatar={
+                          <img
+                            src={a.avatar}
+                            alt={a.name}
+                            className="h-9 w-9 rounded-full border border-gray-100 object-cover"
+                          />
+                        }
+                        title={a.name}
+                        subtitle={`${a.job} · ${a.subJob || "Team"}`}
+                        badge={
                           <span
                             className={cn(
-                              "px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap",
+                              "px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap",
                               a.model === "Remote"
                                 ? "bg-[#F7F7F7] text-[#63716E]"
                                 : a.model === "Hybrid"
@@ -693,23 +737,31 @@ export default function RecruitmentPage() {
                           >
                             {a.model}
                           </span>
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] text-[#63716E] gap-2">
-                          <span className="font-semibold text-[#203430] truncate">
-                            {a.job} · {a.subJob}
-                          </span>
-                          <span className="shrink-0 whitespace-nowrap">{a.date}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="text-[10px] font-semibold text-[#0E4D41] bg-[#F8FCF3] px-2 py-0.5 rounded-md border border-[#E4F2D3]">
-                            {stageLabel}
-                          </span>
+                        }
+                        summarySlot={
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-semibold text-[#0E4D41] bg-[#F8FCF3] px-2 py-0.5 rounded-md border border-[#E4F2D3]">
+                              Stage {a.stage}/5 · {stageLabel}
+                            </span>
+                            <span className="text-[#63716E] shrink-0">{a.date}</span>
+                          </div>
+                        }
+                        specs={[
+                          { label: "Email", value: a.email || "—", fullWidth: true },
+                          { label: "Employment", value: a.type || "Full-Time" },
+                          { label: "Source", value: a.source || "Direct" },
+                          { label: "Applied Date", value: a.date || "—" },
+                          { label: "Candidate ID", value: a.id || `CAN-${i + 1}` },
+                        ]}
+                      >
+                        <div className="flex items-center justify-between gap-2 px-1">
+                          <span className="text-[10.5px] font-semibold text-[#63716E]">Pipeline Progress</span>
                           <div className="flex gap-1">
                             {[1, 2, 3, 4, 5].map((s) => (
                               <div
                                 key={s}
                                 className={cn(
-                                  "h-4 w-4 flex items-center justify-center text-[8px] font-bold rounded-[3px]",
+                                  "h-5 w-5 flex items-center justify-center text-[9px] font-bold rounded-[4px]",
                                   s <= a.stage
                                     ? "bg-brand text-white"
                                     : "bg-[#F7F7F7] text-[#A4ACAB]"
@@ -720,7 +772,7 @@ export default function RecruitmentPage() {
                             ))}
                           </div>
                         </div>
-                      </div>
+                      </MobileCardon>
                     );
                   })
                 )}
@@ -735,22 +787,22 @@ export default function RecruitmentPage() {
                           <div className="h-[1px] w-1.5 bg-white" />
                         </div>
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-black text-[#63716E] uppercase whitespace-nowrap">
+                      <th className="px-5 py-3 text-[10px] font-bold text-[#63716E] uppercase whitespace-nowrap">
                         Name <ArrowUpDown className="h-3 w-3 inline ml-1" />
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-black text-[#63716E] uppercase whitespace-nowrap">
+                      <th className="px-5 py-3 text-[10px] font-bold text-[#63716E] uppercase whitespace-nowrap">
                         Job Title{" "}
                         <ArrowUpDown className="h-3 w-3 inline ml-1" />
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-black text-[#63716E] uppercase whitespace-nowrap text-center">
+                      <th className="px-5 py-3 text-[10px] font-bold text-[#63716E] uppercase whitespace-nowrap text-center">
                         Applied Date{" "}
                         <ArrowUpDown className="h-3 w-3 inline ml-1" />
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-black text-[#63716E] uppercase whitespace-nowrap text-center">
+                      <th className="px-5 py-3 text-[10px] font-bold text-[#63716E] uppercase whitespace-nowrap text-center">
                         Application Received{" "}
                         <ArrowUpDown className="h-3 w-3 inline ml-1" />
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-black text-[#63716E] uppercase whitespace-nowrap text-center">
+                      <th className="px-5 py-3 text-[10px] font-bold text-[#63716E] uppercase whitespace-nowrap text-center">
                         Status (Stage){" "}
                         <ArrowUpDown className="h-3 w-3 inline ml-1" />
                       </th>
@@ -768,8 +820,22 @@ export default function RecruitmentPage() {
                               No Active Job Candidates Listed
                             </p>
                             <p className="text-[10px] text-[#63716E] max-w-sm mx-auto leading-relaxed">
-                              There are currently no processing resumes or recruitment workflows in the queue.
+                              {searchQuery || activeTab !== "All"
+                                ? "No candidates match your current stage or search filter."
+                                : "There are currently no processing resumes or recruitment workflows in the queue."}
                             </p>
+                            {(searchQuery || activeTab !== "All") && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSearchQuery("");
+                                  setActiveTab("All");
+                                }}
+                                className="mt-1 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                              >
+                                Reset Filters
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -897,10 +963,10 @@ export default function RecruitmentPage() {
                   <button className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-[#F5F5F5] text-[#203430] opacity-50 cursor-not-allowed">
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <button className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-brand text-white text-[12px] font-bold">
+                  <button className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-[#0E4D41] text-white text-[12px] font-bold">
                     1
                   </button>
-                  <button className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-[#F7F7F7] text-[#203430] hover:bg-brand hover:text-white transition-all">
+                  <button className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-[#F7F7F7] text-[#203430] hover:bg-[#0E4D41] hover:text-white transition-all">
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -916,9 +982,28 @@ export default function RecruitmentPage() {
                 <h3 className="text-[14px] font-bold text-[#203430] truncate">
                   Applicant Resources
                 </h3>
-                <button className="shrink-0">
-                  <MoreHorizontal className="h-4 w-4 text-[#63716E]" />
-                </button>
+                <CardActionMenu
+                  open={activeCardMenu === "resources"}
+                  onOpenChange={(next) => setActiveCardMenu(next ? "resources" : null)}
+                  title="Applicant Resources"
+                  subtitle="Sourcing channel breakdown"
+                  desktopMenuWidthClass="w-44"
+                  triggerClassName="p-1 rounded hover:bg-slate-100 shrink-0"
+                  iconClassName="h-4 w-4 text-[#63716E]"
+                  actions={[
+                    {
+                      label: "View All Candidates",
+                      icon: <Users className="h-3.5 w-3.5" />,
+                      onClick: () => setActiveTab("All"),
+                    },
+                    {
+                      label: "Final Interview Stage",
+                      icon: <UserCheck className="h-3.5 w-3.5" />,
+                      tone: "primary",
+                      onClick: () => setActiveTab("Final Interview"),
+                    },
+                  ]}
+                />
               </div>
               <div className="relative min-h-[196px] flex flex-col justify-center">
                 {totalApplicants === 0 ? (
@@ -985,15 +1070,15 @@ export default function RecruitmentPage() {
             {/* Schedules Card */}
             <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                   <button
                     type="button"
                     onClick={() => setScheduleCardTab("schedule")}
                     className={cn(
-                      "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                      "px-2.5 py-1 text-[11px] rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
                       scheduleCardTab === "schedule"
-                        ? "bg-[#35BFA3] text-white shadow-sm"
-                        : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                        ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                        : "bg-transparent text-[#63716E] hover:text-[#203430] font-medium"
                     )}
                   >
                     Schedules
@@ -1002,10 +1087,10 @@ export default function RecruitmentPage() {
                     type="button"
                     onClick={() => setScheduleCardTab("upcoming")}
                     className={cn(
-                      "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                      "px-2.5 py-1 text-[11px] rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
                       scheduleCardTab === "upcoming"
-                        ? "bg-[#35BFA3] text-white shadow-sm"
-                        : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                        ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                        : "bg-transparent text-[#63716E] hover:text-[#203430] font-medium"
                     )}
                   >
                     Upcoming ({upcomingRecruitmentEvents.length})
@@ -1235,7 +1320,7 @@ export default function RecruitmentPage() {
             id: "rec-all",
             label: "All Candidates",
             icon: <Users className="h-3.5 w-3.5" />,
-            variant: activeTab === "All" ? "forest" : "neutral",
+            variant: activeTab === "All" || (activeTab !== "Interview Scheduled" && activeTab !== "Test Completed") ? "forest" : "neutral",
             badge: totalApplicants,
             onClick: () => setActiveTab("All"),
           },
@@ -1243,7 +1328,7 @@ export default function RecruitmentPage() {
             id: "rec-interviews",
             label: "Interviews",
             icon: <MessageSquare className="h-3.5 w-3.5" />,
-            variant: activeTab === "Interview Scheduled" ? "mint" : "sage",
+            variant: activeTab === "Interview Scheduled" ? "forest" : "neutral",
             badge: interviewedCount,
             onClick: () => setActiveTab("Interview Scheduled"),
           },
@@ -1251,7 +1336,7 @@ export default function RecruitmentPage() {
             id: "rec-test",
             label: "Test Done",
             icon: <UserCheck className="h-3.5 w-3.5" />,
-            variant: activeTab === "Test Completed" ? "mint" : "neutral",
+            variant: activeTab === "Test Completed" ? "forest" : "neutral",
             onClick: () => setActiveTab("Test Completed"),
           },
         ]}

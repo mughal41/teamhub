@@ -1,7 +1,9 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import { AssignTeamModal } from "../components/admin/AssignTeamModal";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
   ReportsToSelectDropdown,
   StyledSelectDropdown,
@@ -46,6 +48,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   CreditCard,
   Download,
@@ -175,6 +178,12 @@ export default function SystemAdminDashboardPage() {
     React.useState<Employee | null>(null);
   const [pendingTeamPromptEmp, setPendingTeamPromptEmp] =
     React.useState<Employee | null>(null);
+  const [openUserActionMenu, setOpenUserActionMenu] = React.useState<string | null>(
+    null
+  );
+  const [expandedMobileStaffId, setExpandedMobileStaffId] = React.useState<
+    string | null
+  >(null);
 
   const [toast, setToast] = React.useState<{
     message: string;
@@ -483,24 +492,25 @@ export default function SystemAdminDashboardPage() {
     >
       <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-20 lg:pb-8">
         {/* Hero Greeting Header */}
-        <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white rounded-[16px] border border-slate-100 p-4 sm:p-5 shadow-2xs">
+        <section className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 bg-white rounded-[16px] border border-slate-100 p-3.5 sm:p-5 shadow-2xs">
           <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#63716E]">
+              <span className="inline-flex items-center gap-1.5 text-[#0E4D41] font-bold">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#28C2A9]" />
                 All Systems Normal
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-[#203430] text-[11px] font-semibold">
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="inline-flex items-center gap-1 text-[#203430]">
                 <Clock className="h-3 w-3 text-[#35BFA3]" />
                 {punchMode === "4-punch" ? "In, Break & Out" : "In & Out Only"}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#203430] tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#203430] tracking-tight">
               Admin Overview
             </h1>
-            <p className="text-xs sm:text-sm text-[#63716E]">
+            <p className="text-xs sm:text-sm text-[#63716E] leading-snug">
               Signed in as <strong className="text-[#0E4D41]">{selfName}</strong> ·{" "}
-              {selfId} · Manage staff roles, team reporting, and company settings
+              {selfId} · Roles, reporting &amp; settings
             </p>
           </div>
 
@@ -508,10 +518,10 @@ export default function SystemAdminDashboardPage() {
             <button
               type="button"
               onClick={() => navigate("/settings/roles")}
-              className="h-9 sm:h-10 px-3.5 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
             >
-              <Lock className="h-3.5 w-3.5" />
-              <span>Roles & Sub-Roles</span>
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>Roles &amp; Sub-Roles</span>
             </button>
             <button
               type="button"
@@ -519,10 +529,10 @@ export default function SystemAdminDashboardPage() {
                 exportAuditLogsCsv(auditLogs);
                 showToast(`Downloaded ${auditLogs.length} activity records`);
               }}
-              className="h-9 sm:h-10 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#203430] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8.5 sm:h-9 px-3 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="h-3.5 w-3.5 text-[#35BFA3]" />
-              <span>Download History</span>
+              <Download className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+              <span>Export History</span>
             </button>
             <button
               type="button"
@@ -541,22 +551,20 @@ export default function SystemAdminDashboardPage() {
                   },
                 })
               }
-              className="h-9 sm:h-10 px-3.5 rounded-xl bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="h-8.5 sm:h-9 px-3 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
               <span>Add Task</span>
             </button>
           </div>
         </section>
 
         {/* Privacy Notice Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#35BFA3]/30 bg-[#F8FCF3] px-4 py-2.5 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#35BFA3]/30 bg-[#F8FCF3] px-3.5 sm:px-4 py-2 sm:py-2.5 text-[11.5px] sm:text-xs">
           <div className="flex items-start sm:items-center gap-2 text-[#0E4D41]">
             <ShieldCheck className="h-4 w-4 text-[#28C2A9] shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              <strong>Privacy Rules Active:</strong> You manage staff roles, team setup, and
-              company settings only. Salaries, leave balances, attendance logs, and performance
-              reviews stay private.
+              <strong>Admin Scope:</strong> Roles, teams &amp; settings only. Pay, leave, and reviews stay private.
             </span>
           </div>
           <button
@@ -607,7 +615,7 @@ export default function SystemAdminDashboardPage() {
                   setPendingTeamPromptEmp(null);
                   setAssignTeamLeader(target);
                 }}
-                className="h-8 px-3.5 rounded-lg bg-[#28C2A9] hover:bg-[#209f8a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Assign Team Members</span>
@@ -617,88 +625,88 @@ export default function SystemAdminDashboardPage() {
         )}
 
         {/* 4 KPI Cards */}
-        <section className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <section className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
           <button
             type="button"
             onClick={() => setStatusFilter("Active")}
-            className="bg-white rounded-[16px] border border-slate-100 p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
+            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#63716E]">Active Staff</span>
-              <span className="h-8 w-8 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center">
-                <UserCheck className="h-4 w-4" />
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">Active Staff</span>
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
+                <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="text-2xl font-bold text-[#203430] tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
               {activeUsersCount}
             </p>
-            <p className="text-[11px] text-[#63716E] mt-1 group-hover:text-[#0E4D41] transition-colors">
-              Out of {employees.length} total accounts
+            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
+              Of {employees.length} accounts
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => setStatusFilter("Deactivated")}
-            className="bg-white rounded-[16px] border border-slate-100 p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
+            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#63716E]">
-                Deactivated Staff
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
+                Deactivated
               </span>
-              <span className="h-8 w-8 rounded-xl bg-slate-100 text-[#203430] flex items-center justify-center">
-                <Archive className="h-4 w-4" />
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-slate-100 text-[#203430] flex items-center justify-center shrink-0">
+                <Archive className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="text-2xl font-bold text-[#203430] tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
               {deactivatedUsersCount}
             </p>
-            <p className="text-[11px] text-[#63716E] mt-1 group-hover:text-[#0E4D41] transition-colors">
+            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
               {deactivatedUsersCount === 0
                 ? "All accounts active"
-                : "Can be restored anytime"}
+                : "Restorable anytime"}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => navigate("/audit-logs")}
-            className="bg-white rounded-[16px] border border-slate-100 p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
+            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#63716E]">
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
                 Recent Changes
               </span>
-              <span className="h-8 w-8 rounded-xl bg-[#28C2A9]/15 text-[#0E4D41] flex items-center justify-center">
-                <FileClock className="h-4 w-4" />
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#28C2A9]/15 text-[#0E4D41] flex items-center justify-center shrink-0">
+                <FileClock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="text-2xl font-bold text-[#203430] tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
               {auditLogs.length}
             </p>
-            <p className="text-[11px] text-[#63716E] mt-1 group-hover:text-[#0E4D41] transition-colors">
-              Full activity log · Open →
+            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
+              Activity log →
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => navigate("/settings/security")}
-            className="bg-white rounded-[16px] border border-slate-100 p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
+            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#63716E]">
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
                 2-Step Sign-In
               </span>
-              <span className="h-8 w-8 rounded-xl bg-[#0E4D41] text-white flex items-center justify-center">
-                <Shield className="h-4 w-4" />
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#0E4D41] text-white flex items-center justify-center shrink-0">
+                <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="text-2xl font-bold text-[#203430] tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
               {twoFactorPct}%
             </p>
-            <p className="text-[11px] text-[#63716E] mt-1 group-hover:text-[#0E4D41] transition-colors">
-              {twoFactorCount}/{employees.length} protected ·{" "}
+            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
+              {twoFactorCount}/{employees.length} ·{" "}
               {twoFactorEnforced ? "Required" : "Optional"}
             </p>
           </button>
@@ -721,17 +729,17 @@ export default function SystemAdminDashboardPage() {
                       who reports to whom. Higher roles cannot report to lower roles.
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 bg-slate-50 border border-slate-100 p-1 rounded-xl self-start sm:self-auto">
+                  <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px] self-start sm:self-auto">
                     {(["All", "Active", "Deactivated"] as const).map((tab) => (
                       <button
                         key={tab}
                         type="button"
                         onClick={() => setStatusFilter(tab)}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                          "px-2.5 py-1 rounded-[8px] text-[11px] transition-all cursor-pointer",
                           statusFilter === tab
-                            ? "bg-white text-[#0E4D41] shadow-2xs"
-                            : "text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "text-[#63716E] font-medium hover:text-[#203430]"
                         )}
                       >
                         {tab}
@@ -766,11 +774,23 @@ export default function SystemAdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Mobile Staff Cards (< md) */}
-              <div className="md:hidden divide-y divide-slate-100">
+              {/* Mobile Progressive-Disclosure Cardons (< md) */}
+              <div className="md:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
                 {filteredAccounts.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-[#63716E]">
-                    No staff match your filter criteria.
+                  <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#DCE2E0] space-y-2">
+                    <p className="text-xs font-bold text-[#203430]">No staff match your filters</p>
+                    <p className="text-[11px] text-[#63716E]">Try clearing the search box or switching department.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setStatusFilter("All");
+                        setDeptFilter("All");
+                      }}
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[11px] font-semibold text-[#203430] cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
                   </div>
                 ) : (
                   filteredAccounts.map((emp) => {
@@ -783,28 +803,26 @@ export default function SystemAdminDashboardPage() {
                       governanceMap
                     );
                     const eligibleHeads = getEligibleManagers(emp);
+                    const managerEmp = gov?.reportsToEmployeeId
+                      ? employees.find((e) => e.id === gov.reportsToEmployeeId)
+                      : undefined;
                     const isDeactivated = emp.status === "Archived";
                     const isSelf = emp.id === selfId;
                     const twoFA = gov?.twoFactorEnabled !== false;
 
                     return (
-                      <div key={`m-${emp.id}`} className="p-3.5 space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={emp.avatar}
-                              alt={emp.name}
-                              className="h-9 w-9 rounded-full object-cover shrink-0 border border-slate-100"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#203430] truncate">
-                                {emp.name}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] truncate">
-                                {emp.id} · {emp.dept}
-                              </p>
-                            </div>
-                          </div>
+                      <MobileCardon
+                        key={`m-${emp.id}`}
+                        avatar={
+                          <img
+                            src={emp.avatar}
+                            alt={emp.name}
+                            className="h-9 w-9 rounded-full object-cover border border-slate-100"
+                          />
+                        }
+                        title={emp.name}
+                        subtitle={`${emp.id} · ${emp.dept}`}
+                        badge={
                           <span
                             className={cn(
                               "px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0",
@@ -815,111 +833,125 @@ export default function SystemAdminDashboardPage() {
                           >
                             {isDeactivated ? "Deactivated" : "Active"}
                           </span>
-                        </div>
+                        }
+                        summarySlot={
+                          <span className="text-[11px] text-[#63716E]">
+                            <strong className="text-[#0E4D41] font-semibold">{roleObj.label}</strong>
+                            {" · "}
+                            {managerEmp ? `Reports to ${managerEmp.name}` : "Top level"}
+                          </span>
+                        }
+                        specs={[
+                          { label: "Access Role", value: roleObj.label },
+                          { label: "Reports To", value: managerEmp ? managerEmp.name : "Top level" },
+                          { label: "2-Step Login", value: twoFA ? "Enabled" : "Optional" },
+                          { label: "Team", value: roleObj.canManageTeam ? `${directReports.length} direct` : "Individual" },
+                        ]}
+                        actionsSlot={
+                          <div className="space-y-2.5 w-full pt-1">
+                            <div>
+                              <label className="text-[10px] font-bold uppercase tracking-wide text-[#63716E] block mb-1">
+                                Access Role
+                              </label>
+                              <StyledSelectDropdown
+                                value={assignedRoleId}
+                                onChange={(val) => handleAssignRole(emp, val as OrgRoleId)}
+                                ariaLabel={`Assign role for ${emp.name}`}
+                                size="xs"
+                                minMenuWidth={230}
+                                searchable={orgRoles.length > 8}
+                                searchPlaceholder="Search roles..."
+                                className="w-full"
+                                options={orgRoles.map((r) => ({
+                                  value: r.id,
+                                  label: r.label,
+                                  subtitle: r.scope,
+                                  badge: r.parentRoleId
+                                    ? `Under ${getOrgRole(r.parentRoleId).label}`
+                                    : undefined,
+                                }))}
+                              />
+                            </div>
 
-                        <div className="grid grid-cols-1 gap-2">
-                          <div>
-                            <label className="text-[10px] font-bold uppercase text-[#63716E] block mb-0.5">
-                              Access Role
-                            </label>
-                            <StyledSelectDropdown
-                              value={assignedRoleId}
-                              onChange={(val) =>
-                                handleAssignRole(emp, val as OrgRoleId)
-                              }
-                              ariaLabel={`Assign role for ${emp.name}`}
-                              size="xs"
-                              variant="sage"
-                              minMenuWidth={230}
-                              searchable={orgRoles.length > 8}
-                              searchPlaceholder="Search roles..."
-                              className="w-full"
-                              options={orgRoles.map((r) => ({
-                                value: r.id,
-                                label: r.label,
-                                subtitle: r.scope,
-                                badge: r.parentRoleId
-                                  ? `Under ${getOrgRole(r.parentRoleId).label}`
-                                  : undefined,
-                              }))}
-                            />
+                            <div>
+                              <label className="text-[10px] font-bold uppercase tracking-wide text-[#63716E] block mb-1">
+                                Reports To
+                              </label>
+                              <ReportsToSelectDropdown
+                                value={gov?.reportsToEmployeeId || ""}
+                                candidates={eligibleHeads}
+                                governanceMap={governanceMap}
+                                onChange={(mgrId) => handleManagerChange(emp, mgrId)}
+                                ariaLabel={`Reports to for ${emp.name}`}
+                                size="xs"
+                                showPrefix={false}
+                                emptyLabel={
+                                  eligibleHeads.length === 0
+                                    ? "Top level (no higher head)"
+                                    : "No direct manager"
+                                }
+                                className="w-full"
+                              />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                              <div className="flex items-center gap-1.5">
+                                {roleObj.canManageTeam && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setAssignTeamLeader(emp)}
+                                    className="h-8 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                  >
+                                    <Users className="h-3.5 w-3.5 text-[#0E4D41]" />
+                                    <span>Manage Team ({directReports.length})</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleTwoFactorUser(emp)}
+                                  className="h-8 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  2FA: {twoFA ? "On" : "Off"}
+                                </button>
+                              </div>
+                              <CardActionMenu
+                                open={openUserActionMenu === emp.id}
+                                onOpenChange={(next) =>
+                                  setOpenUserActionMenu(next ? emp.id : null)
+                                }
+                                title={emp.name}
+                                subtitle={`${roleObj.label} · ${emp.dept}`}
+                                ariaLabel={`Account actions for ${emp.name}`}
+                                actions={[
+                                  {
+                                    label: "Open Full Staff Profile",
+                                    description: "View full details, role, and team chain",
+                                    icon: <ArrowUpRight className="h-4 w-4" />,
+                                    tone: "primary",
+                                    onClick: () => navigate(`/employees/${emp.id}`),
+                                  },
+                                  {
+                                    label: twoFA ? "Turn Off 2-Step Login" : "Turn On 2-Step Login",
+                                    icon: <Shield className="h-4 w-4" />,
+                                    onClick: () => handleToggleTwoFactorUser(emp),
+                                  },
+                                  {
+                                    label: isDeactivated ? "Restore Account" : "Deactivate Account",
+                                    icon: isDeactivated ? (
+                                      <RotateCcw className="h-4 w-4" />
+                                    ) : (
+                                      <Archive className="h-4 w-4" />
+                                    ),
+                                    tone: isDeactivated ? "primary" : "danger",
+                                    disabled: isSelf,
+                                    onClick: () => handleToggleDeactivate(emp),
+                                  },
+                                ]}
+                              />
+                            </div>
                           </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold uppercase text-[#63716E] block mb-0.5">
-                              Reports To (Head)
-                            </label>
-                            <ReportsToSelectDropdown
-                              value={gov?.reportsToEmployeeId || ""}
-                              candidates={eligibleHeads}
-                              governanceMap={governanceMap}
-                              onChange={(mgrId) => handleManagerChange(emp, mgrId)}
-                              ariaLabel={`Reports to for ${emp.name}`}
-                              size="xs"
-                              showPrefix={false}
-                              emptyLabel={
-                                eligibleHeads.length === 0
-                                  ? "Top level (no higher head)"
-                                  : "No direct manager"
-                              }
-                              className="w-full"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                          <div className="flex items-center gap-2">
-                            {roleObj.canManageTeam && (
-                              <button
-                                type="button"
-                                onClick={() => setAssignTeamLeader(emp)}
-                                className="h-8 px-2.5 rounded-lg bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Users className="h-3 w-3" />
-                                <span>Team ({directReports.length})</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleToggleTwoFactorUser(emp)}
-                              className={cn(
-                                "h-8 px-2.5 rounded-lg text-[11px] font-bold border cursor-pointer",
-                                twoFA
-                                  ? "bg-[#F8FCF3] border-[#35BFA3]/40 text-[#0E4D41]"
-                                  : "bg-slate-50 border-slate-200 text-slate-500"
-                              )}
-                            >
-                              2-Step: {twoFA ? "On" : "Off"}
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            onClick={() => handleToggleDeactivate(emp)}
-                            className={cn(
-                              "h-8 px-3 rounded-lg text-[11px] font-bold flex items-center gap-1",
-                              isSelf
-                                ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                : isDeactivated
-                                ? "bg-[#28C2A9] text-white cursor-pointer"
-                                : "bg-slate-100 hover:bg-slate-200 text-[#203430] cursor-pointer"
-                            )}
-                          >
-                            {isDeactivated ? (
-                              <>
-                                <RotateCcw className="h-3 w-3" />
-                                <span>Restore</span>
-                              </>
-                            ) : (
-                              <>
-                                <Archive className="h-3 w-3" />
-                                <span>{isSelf ? "You" : "Deactivate"}</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
+                        }
+                      />
                     );
                   })
                 )}
@@ -945,7 +977,20 @@ export default function SystemAdminDashboardPage() {
                           colSpan={6}
                           className="py-10 text-center text-xs text-[#63716E]"
                         >
-                          No staff match your filter criteria.
+                          <div className="flex flex-col items-center gap-2">
+                            <span>No staff match your filter criteria.</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchQuery("");
+                                setStatusFilter("All");
+                                setDeptFilter("All");
+                              }}
+                              className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-xs font-semibold text-[#203430] cursor-pointer"
+                            >
+                              Reset Filters
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ) : (
@@ -1040,9 +1085,9 @@ export default function SystemAdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => setAssignTeamLeader(emp)}
-                                  className="h-8 px-2.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                  className="h-8 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
-                                  <Users className="h-3.5 w-3.5" />
+                                  <Users className="h-3.5 w-3.5 text-[#0E4D41]" />
                                   <span>
                                     {directReports.length > 0
                                       ? `Team (${directReports.length})`
@@ -1062,7 +1107,7 @@ export default function SystemAdminDashboardPage() {
                                   "inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold",
                                   isDeactivated
                                     ? "bg-slate-200 text-slate-700"
-                                    : "bg-[#28C2A9]/15 text-[#0E4D41]"
+                                    : "bg-[#E4F2D3] text-[#0E4D41]"
                                 )}
                               >
                                 {isDeactivated ? "Deactivated" : "Active"}
@@ -1086,8 +1131,8 @@ export default function SystemAdminDashboardPage() {
                                   isSelf
                                     ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                                     : isDeactivated
-                                    ? "bg-[#28C2A9] hover:bg-[#209f8a] text-white cursor-pointer"
-                                    : "bg-slate-100 hover:bg-slate-200 text-[#203430] cursor-pointer"
+                                    ? "bg-[#0E4D41] hover:bg-[#0B3C32] text-white cursor-pointer"
+                                    : "bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer"
                                 )}
                               >
                                 {isDeactivated ? (
@@ -1191,7 +1236,7 @@ export default function SystemAdminDashboardPage() {
                     aria-label="Toggle mandatory 2-step sign-in"
                     className={cn(
                       "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                      twoFactorEnforced ? "bg-[#28C2A9]" : "bg-slate-200"
+                      twoFactorEnforced ? "bg-[#0E4D41]" : "bg-slate-200"
                     )}
                   >
                     <span
@@ -1207,7 +1252,7 @@ export default function SystemAdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/settings/organization")}
-                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#E4F2D3]/60 text-left transition-colors cursor-pointer border border-slate-100"
+                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#F2F4F3] text-left transition-colors cursor-pointer border border-slate-100"
                   >
                     <Building2 className="h-4 w-4 text-[#0E4D41] mb-1" />
                     <p className="text-[11px] font-bold text-[#203430]">
@@ -1217,7 +1262,7 @@ export default function SystemAdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/settings/security")}
-                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#E4F2D3]/60 text-left transition-colors cursor-pointer border border-slate-100"
+                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#F2F4F3] text-left transition-colors cursor-pointer border border-slate-100"
                   >
                     <ShieldCheck className="h-4 w-4 text-[#0E4D41] mb-1" />
                     <p className="text-[11px] font-bold text-[#203430]">
@@ -1227,7 +1272,7 @@ export default function SystemAdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/settings/billing")}
-                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#E4F2D3]/60 text-left transition-colors cursor-pointer border border-slate-100"
+                    className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#F2F4F3] text-left transition-colors cursor-pointer border border-slate-100"
                   >
                     <CreditCard className="h-4 w-4 text-[#0E4D41] mb-1" />
                     <p className="text-[11px] font-bold text-[#203430] capitalize">
@@ -1337,9 +1382,9 @@ export default function SystemAdminDashboardPage() {
                       },
                     })
                   }
-                  className="h-7 px-2.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="h-7 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3 w-3 text-[#0E4D41]" />
                   <span>Add</span>
                 </button>
               </div>
@@ -1369,7 +1414,7 @@ export default function SystemAdminDashboardPage() {
                           className={cn(
                             "h-4 w-4 rounded-md mt-0.5 flex items-center justify-center shrink-0 border",
                             task.completed
-                              ? "bg-[#28C2A9] border-[#28C2A9] text-white"
+                              ? "bg-[#0E4D41] border-[#0E4D41] text-white"
                               : "border-slate-300 bg-white"
                           )}
                         >
@@ -1464,14 +1509,14 @@ export default function SystemAdminDashboardPage() {
             id: "admin-roles",
             label: "Roles & Teams",
             icon: <Lock className="h-3.5 w-3.5" />,
-            variant: "mint",
+            variant: "forest",
             onClick: () => navigate("/settings/roles"),
           },
           {
             id: "admin-logs",
             label: "History",
             icon: <FileClock className="h-3.5 w-3.5" />,
-            variant: "sage",
+            variant: "neutral",
             onClick: () => navigate("/audit-logs"),
           },
           {

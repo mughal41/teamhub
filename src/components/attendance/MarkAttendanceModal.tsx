@@ -331,7 +331,7 @@ export function MarkAttendanceModal({
           <div className="min-w-0">
             <h3
               id="mark-attendance-title"
-              className="font-bold text-[15px] sm:text-base text-[#203430] truncate"
+              className="font-display font-bold text-[15px] sm:text-base text-[#203430] truncate"
             >
               Mark Attendance
             </h3>
@@ -367,7 +367,7 @@ export function MarkAttendanceModal({
             </label>
 
             {selectedEmployee ? (
-              <div className="flex items-center justify-between p-2 rounded-xl border border-[#35BFA3] bg-[#F8FCF3]">
+              <div className="flex items-center justify-between p-2 rounded-xl border border-[#0E4D41]/40 bg-[#F7F9F8]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
                     src={selectedEmployee.avatar}
@@ -407,7 +407,7 @@ export function MarkAttendanceModal({
                     }}
                     onFocus={() => setIsEmployeeDropdownOpen(true)}
                     placeholder="Search employee by name or ID..."
-                    className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none text-xs"
+                    className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5E6E6] focus:border-[#0E4D41] outline-none text-xs"
                   />
                 </div>
 
@@ -427,7 +427,7 @@ export function MarkAttendanceModal({
                             setIsEmployeeDropdownOpen(false);
                             if (errorMessage) setErrorMessage(null);
                           }}
-                          className="w-full flex items-center gap-2.5 p-2 rounded-lg hover:bg-[#F8FCF3] text-left transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2.5 p-2 rounded-lg hover:bg-[#F7F9F8] text-left transition-colors cursor-pointer"
                         >
                           <img
                             src={emp.avatar}
@@ -463,12 +463,12 @@ export function MarkAttendanceModal({
               className={cn(
                 "w-full h-9 px-3 rounded-xl border bg-white flex items-center justify-between text-xs text-[#203430] cursor-pointer transition-all",
                 isDatePickerOpen
-                  ? "border-[#35BFA3] ring-1 ring-[#35BFA3]/20 shadow-xs"
-                  : "border-[#E5E6E6] hover:border-slate-300"
+                  ? "border-[#0E4D41] ring-1 ring-[#0E4D41]/15 shadow-xs"
+                  : "border-[#DCE2E0] hover:border-[#0E4D41]/40"
               )}
             >
-              <span className="font-medium">{selectedDate}</span>
-              <CalendarIcon className="h-4 w-4 text-[#35BFA3]" />
+              <span className="font-medium tabular-nums">{selectedDate}</span>
+              <CalendarIcon className="h-4 w-4 text-[#0E4D41]" />
             </button>
 
             {/* Calendar Popover Rendered via Shared TeamHubCalendarPopover */}
@@ -574,14 +574,14 @@ export function MarkAttendanceModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium text-xs text-[#203430] cursor-pointer"
+              className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] font-semibold text-xs text-[#203430] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold text-xs cursor-pointer shadow-2xs transition-colors"
+              className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-xs cursor-pointer shadow-2xs transition-colors"
             >
               {isSubmitting ? "Recording..." : "Mark Attendance"}
             </button>

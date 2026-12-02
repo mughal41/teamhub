@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Bar,
   BarChart,
@@ -24,6 +24,7 @@ import {
   FileBarChart,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
@@ -57,6 +58,7 @@ function greeting() {
 }
 
 export default function FinanceDashboardPage() {
+  const navigate = useNavigate();
   const { user, canView, canManage } = useAuth();
   // Only items this user may decide (own salary / claims go to the HR manager)
   const mine = (employeeId: string, module: "compensation" | "benefits") =>
@@ -190,17 +192,39 @@ export default function FinanceDashboardPage() {
   return (
     <AppLayout title="Dashboard" breadcrumbs={[{ label: "Finance overview" }]}>
       <div className="space-y-5">
-        <div>
-          <p className="text-[14px] text-[#63716E]">Hello {user?.name.split(" ")[0]}!</p>
-          <h2 className="text-[24px] font-bold text-[#203430] tracking-[-0.03em]">{greeting()}</h2>
-          <p className="text-[12px] text-[#63716E]">
-            Viewing as <span className="font-bold text-[#0E4D41]">{user?.roleLabel}</span> · payroll cycle {CURRENT_CYCLE()}
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p className="text-[13px] text-[#63716E]">Hello {user?.name.split(" ")[0]}!</p>
+            <h2 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-[-0.02em]">{greeting()}</h2>
+            <p className="text-[12px] text-[#63716E]">
+              <span className="font-bold text-[#0E4D41]">{user?.roleLabel}</span> · cycle {CURRENT_CYCLE()}
+            </p>
+          </div>
+          <div className="hidden sm:flex items-center gap-2">
+            <Link
+              to="/increments"
+              className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              Approval Queue
+              {queue.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold tabular-nums">
+                  {queue.length}
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/payroll"
+              className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+            >
+              <CircleDollarSign className="h-3.5 w-3.5" />
+              {payrollDone ? "View Payroll" : "Open Payroll Run"}
+            </Link>
+          </div>
         </div>
 
         <RoleScopeBanner module="payroll" />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           <FinanceStatCard
             label={`Net Payroll (${CURRENT_CYCLE()})`}
             value={format(payroll.totalNet)}
@@ -233,16 +257,16 @@ export default function FinanceDashboardPage() {
 
         <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-5">
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-            <h3 className="text-[16px] font-bold text-[#203430]">My Responsibilities</h3>
+            <h3 className="font-display text-[16px] font-bold text-[#203430]">My Responsibilities</h3>
             <p className="text-[11px] text-[#63716E] mb-3">What the Finance manager owns this cycle</p>
             <div className="space-y-2">
               {responsibilities.map((r) => (
                 <Link
                   key={r.title}
                   to={r.href}
-                  className="group flex items-center gap-3 p-2.5 rounded-xl border border-[#EBECEB] hover:bg-[#F8FCF3] transition-colors"
+                  className="group flex items-center gap-3 p-2.5 rounded-xl border border-[#EBECEB] hover:bg-[#F8FAF9] transition-colors"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center shrink-0">
                     <r.icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -250,7 +274,7 @@ export default function FinanceDashboardPage() {
                     <p className="text-[10px] text-[#63716E] truncate">{r.detail}</p>
                   </div>
                   {r.done === true ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[#0E4D41] shrink-0" />
                   ) : r.done === false ? (
                     <Circle className="h-4 w-4 text-[#F8C947] shrink-0" />
                   ) : (
@@ -263,8 +287,8 @@ export default function FinanceDashboardPage() {
 
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs min-w-0 flex flex-col">
             <div className="flex items-center justify-between mb-1">
-              <h3 className="text-[16px] font-bold text-[#203430]">Payroll Cost by Department</h3>
-              <span className="h-[34px] px-3 bg-[#E4F2D3] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center">
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Payroll Cost by Department</h3>
+              <span className="h-[30px] px-3 bg-[#F2F4F3] text-[#203430] rounded-[8px] text-[12px] font-bold flex items-center">
                 {chartPeriod}
               </span>
             </div>
@@ -309,8 +333,8 @@ export default function FinanceDashboardPage() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[16px] font-bold text-[#203430]">Approval Queue</h3>
-              <span className="px-2 py-0.5 rounded-full bg-[#F8C947] text-[10px] font-bold text-[#203430]">
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Approval Queue</h3>
+              <span className="px-2 py-0.5 rounded-full bg-[#F8C947] text-[10px] font-bold text-[#203430] tabular-nums">
                 {queue.length} waiting
               </span>
             </div>
@@ -319,27 +343,29 @@ export default function FinanceDashboardPage() {
             ) : (
               <div className="divide-y divide-[#E5E6E6]">
                 {queue.map((q) => (
-                  <div key={q.key} className="flex items-center gap-3 py-2.5">
-                    <div className="w-[150px] shrink-0">
+                  <div key={q.key} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 py-2.5">
+                    <div className="w-full sm:w-[150px] shrink-0">
                       <EmployeeCell employee={empById.get(q.employeeId)} fallbackId={q.employeeId} />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                          q.kind === "Increment" ? "bg-[#E4F2D3] text-[#0E4D41]" : "bg-[#FFF8E7] text-[#203430]"
-                        )}
+                    <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
+                      <div className="min-w-0 flex-1">
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                            q.kind === "Increment" ? "bg-[#E4F2D3] text-[#0E4D41]" : "bg-[#FFF8E7] text-[#203430]"
+                          )}
+                        >
+                          {q.kind}
+                        </span>
+                        <p className="text-[11px] text-[#203430] truncate mt-0.5">{q.summary}</p>
+                      </div>
+                      <Link
+                        to={q.href}
+                        className="h-7 px-3 rounded-[8px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-bold flex items-center shrink-0 transition-colors"
                       >
-                        {q.kind}
-                      </span>
-                      <p className="text-[11px] text-[#203430] truncate mt-0.5">{q.summary}</p>
+                        Review
+                      </Link>
                     </div>
-                    <Link
-                      to={q.href}
-                      className="h-7 px-3 rounded-[8px] bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-bold flex items-center shrink-0 transition-colors"
-                    >
-                      Review
-                    </Link>
                   </div>
                 ))}
               </div>
@@ -347,23 +373,25 @@ export default function FinanceDashboardPage() {
           </Card>
 
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-            <h3 className="text-[16px] font-bold text-[#203430] mb-3">Recent Finance Decisions</h3>
+            <h3 className="font-display text-[16px] font-bold text-[#203430] mb-3">Recent Finance Decisions</h3>
             {decisions.length === 0 ? (
               <p className="text-[12px] text-[#63716E] py-8 text-center">No decisions yet.</p>
             ) : (
               <div className="divide-y divide-[#E5E6E6]">
                 {decisions.map((d) => (
-                  <div key={d.key} className="flex items-center gap-3 py-2.5">
-                    <div className="w-[150px] shrink-0">
+                  <div key={d.key} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 py-2.5">
+                    <div className="w-full sm:w-[150px] shrink-0">
                       <EmployeeCell employee={empById.get(d.employeeId)} fallbackId={d.employeeId} />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold text-[#203430] truncate">
-                        {d.label} <span className="text-[#A4ACAB] font-normal">· {d.key}</span>
-                      </p>
-                      <p className="text-[10px] text-[#63716E]">{d.on}</p>
+                    <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-semibold text-[#203430] truncate">
+                          {d.label} <span className="text-[#A4ACAB] font-normal">· {d.key}</span>
+                        </p>
+                        <p className="text-[10px] text-[#63716E]">{d.on}</p>
+                      </div>
+                      <StatusPill status={d.status} />
                     </div>
-                    <StatusPill status={d.status} />
                   </div>
                 ))}
               </div>
@@ -371,6 +399,33 @@ export default function FinanceDashboardPage() {
           </Card>
         </div>
       </div>
+      <MobileQuickActionBar
+        actions={[
+          {
+            id: "fin-payroll",
+            label: payrollDone ? "Payroll" : "Run Payroll",
+            icon: <CircleDollarSign className="h-3.5 w-3.5" />,
+            variant: "forest",
+            onClick: () => navigate("/payroll"),
+          },
+          {
+            id: "fin-inc",
+            label: "Increments",
+            icon: <TrendingUp className="h-3.5 w-3.5" />,
+            badge: pendingInc.length,
+            variant: "neutral",
+            onClick: () => navigate("/increments"),
+          },
+          {
+            id: "fin-claims",
+            label: "Claims",
+            icon: <HeartPulse className="h-3.5 w-3.5" />,
+            badge: pendingClaims.length,
+            variant: "neutral",
+            onClick: () => navigate("/benefits"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

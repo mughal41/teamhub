@@ -150,7 +150,7 @@ export function AddTaskModal({
           <div className="min-w-0">
             <h2
               id="add-task-modal-title"
-              className="text-[15px] sm:text-[17px] font-bold text-[#203430] leading-tight truncate"
+              className="font-display text-[15px] sm:text-[17px] font-bold text-[#203430] leading-tight truncate"
             >
               {resolvedTitle}
             </h2>
@@ -189,7 +189,7 @@ export function AddTaskModal({
                   "w-full px-3 py-2 text-[12px] sm:text-[13px] text-[#203430] bg-[#F7F7F7] rounded-xl border outline-none transition-colors",
                   taskTitleError
                     ? "border-amber-400 bg-amber-50/40 focus:border-amber-500"
-                    : "border-[#EBECEB] focus:border-[#35BFA3] focus:bg-white"
+                    : "border-[#EBECEB] focus:border-[#0E4D41] focus:bg-white"
                 )}
               />
               {taskTitleError && (
@@ -212,7 +212,7 @@ export function AddTaskModal({
                   className="w-full px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#F7F7F7] hover:bg-[#F0F2F1] border border-[#EBECEB] flex items-center justify-between gap-1 text-[12px] sm:text-[13px] font-medium text-[#203430] cursor-pointer transition-colors"
                 >
                   <span className="flex items-center gap-1.5 min-w-0 truncate">
-                    <Tag className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+                    <Tag className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
                     <span className="truncate">{newTaskCategory}</span>
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
@@ -235,7 +235,7 @@ export function AddTaskModal({
                           className={cn(
                             "w-full text-left px-3 py-1.5 text-[12px] flex items-center justify-between cursor-pointer border-none transition-colors",
                             newTaskCategory === cat
-                              ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                              ? "bg-[#F2F6F4] text-[#0E4D41] font-bold"
                               : "bg-transparent text-[#203430] hover:bg-[#F7F7F7] font-medium"
                           )}
                         >
@@ -287,7 +287,7 @@ export function AddTaskModal({
                       newTaskPriority === level
                         ? level === "High"
                           ? "bg-amber-50 border-amber-300 text-amber-800 shadow-2xs"
-                          : "bg-[#E4F2D3] border-[#35BFA3] text-[#0E4D41] shadow-2xs"
+                          : "bg-[#F2F6F4] border-[#0E4D41] text-[#0E4D41] shadow-2xs"
                         : "bg-[#F7F7F7] border-[#EBECEB] text-[#63716E] hover:text-[#203430]"
                     )}
                   >
@@ -304,13 +304,13 @@ export function AddTaskModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-xl border border-[#EBECEB] bg-white hover:bg-[#F7F7F7] text-[12px] font-semibold text-[#63716E] cursor-pointer transition-colors"
+              className="h-9 px-4 rounded-xl border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[12px] font-semibold text-[#203430] cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-9 px-5 rounded-xl border-none bg-[#28C2A9] hover:bg-[#209f8a] text-[12px] font-bold text-white cursor-pointer transition-colors shadow-xs"
+              className="h-9 px-5 rounded-xl border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-[12px] font-bold text-white cursor-pointer transition-colors shadow-xs"
             >
               Create Task
             </button>

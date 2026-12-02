@@ -306,7 +306,7 @@ export function GlobalModalsProvider({
                   window.clearTimeout(toastTimerRef.current);
                 undoFn?.();
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F2F4F3] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 transition-colors"
             >
               <RotateCcw className="h-3 w-3" />
               Undo

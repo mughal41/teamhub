@@ -36,6 +36,7 @@ import {
   Users,
   UserPlus2,
 } from "lucide-react";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
   AreaChart,
   Area,
@@ -506,9 +507,9 @@ export default function EmployeeDetailsPage({
         total: 20,
         unit: "Days",
         color: "#0E4D41",
-        bgColor: "bg-[#E4F2D3]",
+        bgColor: "bg-white",
         strokeColor: "#0E4D41",
-        baseStroke: "#FFFFFF",
+        baseStroke: "#E4F2D3",
       },
       {
         title: "Annual Leaves",
@@ -793,13 +794,13 @@ export default function EmployeeDetailsPage({
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-[#203430] leading-tight">
+            <h1 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] leading-tight">
               {selfProfileMode ? "My Employee Profile" : "Employee Details"}
             </h1>
             <div className="flex items-center gap-1.5 text-[11px] text-[#63716E] mt-0.5">
               <span
                 onClick={() => navigate("/")}
-                className="text-[#35BFA3] hover:underline cursor-pointer"
+                className="text-[#0E4D41] hover:underline cursor-pointer font-medium"
               >
                 Dashboard
               </span>
@@ -808,7 +809,7 @@ export default function EmployeeDetailsPage({
                   <span>/</span>
                   <span
                     onClick={() => navigate("/employees")}
-                    className="text-[#35BFA3] hover:underline cursor-pointer"
+                    className="text-[#0E4D41] hover:underline cursor-pointer font-medium"
                   >
                     Employees
                   </span>
@@ -831,8 +832,8 @@ export default function EmployeeDetailsPage({
           <div className="xl:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
             {/* Employment Info Card */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col items-center text-center shrink-0">
-              {/* Avatar in Teal Rounded Container */}
-              <div className="w-24 h-24 sm:w-[140px] sm:h-[140px] rounded-2xl bg-[#35BFA3] p-1 flex items-center justify-center overflow-hidden mb-3 sm:mb-3.5 shadow-2xs">
+              {/* Avatar in Neutral Container */}
+              <div className="w-24 h-24 sm:w-[140px] sm:h-[140px] rounded-2xl bg-[#F7F9F8] border border-[#DCE2E0] p-1 flex items-center justify-center overflow-hidden mb-3 sm:mb-3.5 shadow-2xs">
                 <img
                   src={
                     employee.avatar ||
@@ -845,7 +846,7 @@ export default function EmployeeDetailsPage({
               </div>
 
               {/* Name */}
-              <h2 className="text-lg font-bold text-[#203430] mb-0.5">
+              <h2 className="font-display text-lg font-bold text-[#203430] mb-0.5">
                 {employee.name}
               </h2>
 
@@ -856,17 +857,17 @@ export default function EmployeeDetailsPage({
 
               {/* Tag ID & Status */}
               <div className="flex items-center justify-center gap-2 mb-4">
-                <span className="px-3 py-1 bg-[#E5E6E6] text-[#203430] text-xs font-semibold rounded-full">
+                <span className="px-3 py-1 bg-[#F2F4F3] text-[#203430] text-xs font-semibold rounded-full tabular-nums">
                   {employee.id}
                 </span>
                 <span
                   className={cn(
-                    "px-3 py-1 text-xs font-semibold text-white rounded-full",
+                    "px-3 py-1 text-xs font-semibold rounded-full",
                     employee.status === "Active"
-                      ? "bg-[#35BFA3]"
+                      ? "bg-[#E4F2D3] text-[#0E4D41]"
                       : employee.status === "On Leave"
-                      ? "bg-[#6B7875]"
-                      : "bg-[#0E4D41]"
+                      ? "bg-[#F2F4F3] text-[#63716E]"
+                      : "bg-[#0E4D41] text-white"
                   )}
                 >
                   {employee.status || "Active"}
@@ -905,7 +906,7 @@ export default function EmployeeDetailsPage({
                       navigator.clipboard.writeText(`https://linkedin.com/in/${employee.name.toLowerCase().replace(/\s+/g, "")}`);
                       setToastMessage("LinkedIn profile link copied!");
                     }}
-                    className="h-7 w-7 rounded-lg bg-[#E4F2D3] text-[#203430] hover:bg-[#d9edc3] flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center justify-center transition-colors cursor-pointer"
                     title="LinkedIn"
                   >
                     <Linkedin className="h-3.5 w-3.5" />
@@ -916,7 +917,7 @@ export default function EmployeeDetailsPage({
                       navigator.clipboard.writeText(`https://x.com/${employee.name.toLowerCase().replace(/\s+/g, "")}`);
                       setToastMessage("X handle copied!");
                     }}
-                    className="h-7 w-7 rounded-lg bg-[#E4F2D3] text-[#203430] hover:bg-[#d9edc3] flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center justify-center transition-colors cursor-pointer"
                     title="X"
                   >
                     <XLogo className="h-3 w-3" />
@@ -927,7 +928,7 @@ export default function EmployeeDetailsPage({
                       navigator.clipboard.writeText(`https://instagram.com/${employee.name.toLowerCase().replace(/\s+/g, "")}`);
                       setToastMessage("Instagram link copied!");
                     }}
-                    className="h-7 w-7 rounded-lg bg-[#E4F2D3] text-[#203430] hover:bg-[#d9edc3] flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center justify-center transition-colors cursor-pointer"
                     title="Instagram"
                   >
                     <Instagram className="h-3.5 w-3.5" />
@@ -941,58 +942,40 @@ export default function EmployeeDetailsPage({
               <div>
                 <div className="flex items-center justify-between mb-4 relative" data-menu-container>
                   <h3 className="text-base font-bold text-[#203430]">Personal Info</h3>
-                  <button
-                    type="button"
-                    onClick={() => setActiveMenu(activeMenu === "personal" ? null : "personal")}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                    title="More actions"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-
-                  {/* Dropdown menu */}
-                  {activeMenu === "personal" && (
-                    <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in zoom-in-95">
-                      {canEditPersonal && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalType("edit-personal");
-                          setActiveMenu(null);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Edit className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Edit Personal Info</span>
-                      </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
+                  <CardActionMenu
+                    open={activeMenu === "personal"}
+                    onOpenChange={(next) => setActiveMenu(next ? "personal" : null)}
+                    title="Personal Info"
+                    subtitle={employee.name}
+                    desktopMenuWidthClass="w-48"
+                    triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                    actions={[
+                      {
+                        label: "Edit Personal Info",
+                        description: "Update phone, email, or address",
+                        icon: <Edit className="h-3.5 w-3.5" />,
+                        hidden: !canEditPersonal,
+                        tone: "primary",
+                        onClick: () => setModalType("edit-personal"),
+                      },
+                      {
+                        label: "Copy Contact Info",
+                        description: "Copy email, phone & address",
+                        icon: <Copy className="h-3.5 w-3.5" />,
+                        onClick: () => {
                           navigator.clipboard.writeText(
                             `Email: ${editPersonalForm.email}\nPhone: ${editPersonalForm.phone}\nAddress: ${editPersonalForm.address}`
                           );
-                          setActiveMenu(null);
                           setToastMessage("Contact details copied to clipboard!");
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Copy className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Copy Contact Info</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          window.print();
-                          setActiveMenu(null);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Printer className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Print Profile</span>
-                      </button>
-                    </div>
-                  )}
+                        },
+                      },
+                      {
+                        label: "Print Profile",
+                        icon: <Printer className="h-3.5 w-3.5" />,
+                        onClick: () => window.print(),
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div className="space-y-4">
@@ -1098,9 +1081,9 @@ export default function EmployeeDetailsPage({
                 <button
                   type="button"
                   onClick={() => navigate("/audit-logs")}
-                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+                  className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
                 >
-                  <FileClock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                  <FileClock className="h-3.5 w-3.5 text-[#0E4D41]" />
                   <span>View Activity History</span>
                 </button>
               </div>
@@ -1179,7 +1162,7 @@ export default function EmployeeDetailsPage({
                             }}
                             ariaLabel="Access Role"
                             size="md"
-                            variant="sage"
+                            variant="default"
                             searchable={orgRoles.length > 8}
                             searchPlaceholder="Search roles..."
                             className="w-full"
@@ -1270,9 +1253,9 @@ export default function EmployeeDetailsPage({
                               <button
                                 type="button"
                                 onClick={() => setIsAssignTeamOpen(true)}
-                                className="h-8 px-3 rounded-xl bg-[#0E4D41] hover:bg-[#0b3c32] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                className="h-8 px-3 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                               >
-                                <UserPlus2 className="h-3.5 w-3.5 text-[#35BFA3]" />
+                                <UserPlus2 className="h-3.5 w-3.5 text-white" />
                                 <span>{directReports.length === 0 ? "Assign Team" : "Edit Team"}</span>
                               </button>
                             </div>
@@ -1325,10 +1308,10 @@ export default function EmployeeDetailsPage({
                               );
                             }}
                             className={cn(
-                              "px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-colors",
+                              "px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border transition-colors",
                               twoFA
-                                ? "bg-[#E4F2D3] border-[#35BFA3]/30 text-[#0E4D41]"
-                                : "bg-white border-slate-200 text-slate-500"
+                                ? "bg-white border-[#0E4D41] text-[#0E4D41]"
+                                : "bg-white border-[#DCE2E0] text-[#63716E]"
                             )}
                           >
                             {twoFA ? "Protected" : "Off"}
@@ -1376,12 +1359,12 @@ export default function EmployeeDetailsPage({
                               );
                             }}
                             className={cn(
-                              "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors",
+                              "h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors",
                               isSelfAccount
                                 ? "bg-slate-200 text-slate-400 cursor-not-allowed"
                                 : isArchived
-                                ? "bg-[#28C2A9] text-white cursor-pointer"
-                                : "bg-white border border-slate-200 hover:bg-slate-100 text-[#203430] cursor-pointer"
+                                ? "bg-[#0E4D41] hover:bg-[#0B3C32] text-white cursor-pointer"
+                                : "bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer"
                             )}
                           >
                             {isArchived ? (
@@ -1491,7 +1474,7 @@ export default function EmployeeDetailsPage({
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <div className="flex items-baseline">
+                      <div className="flex items-baseline tabular-nums">
                         <span className="text-lg font-bold text-[#0E4D41]">
                           {item.val}
                         </span>
@@ -1520,10 +1503,10 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setActivePicker(activePicker === "perf" ? null : "perf")}
-                      className="h-8 px-3 rounded-lg bg-[#E4F2D3] text-[#203430] text-xs font-medium flex items-center gap-1.5 hover:bg-[#d9edc3] cursor-pointer"
+                      className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#F7F9F8] cursor-pointer"
                     >
                       <span>{performanceRange}</span>
-                      <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                      <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
                     </button>
 
                     {activePicker === "perf" && (
@@ -1551,44 +1534,31 @@ export default function EmployeeDetailsPage({
                   </div>
 
                   {/* "..." Action Menu */}
-                  <div className="relative" data-menu-container>
-                    <button
-                      type="button"
-                      onClick={() => setActiveMenu(activeMenu === "perf-menu" ? null : "perf-menu")}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                      title="Performance options"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-
-                    {activeMenu === "perf-menu" && (
-                      <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                        {canEditEmployee && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalType("log-performance");
-                              setActiveMenu(null);
-                            }}
-                            className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                          >
-                            <Award className="h-3.5 w-3.5 text-slate-400" />
-                            <span>Log Evaluation Score</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveMenu(null);
-                            setToastMessage("Performance evaluation report exported!");
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Export Report</span>
-                        </button>
-                      </div>
-                    )}
+                  <div data-menu-container>
+                    <CardActionMenu
+                      open={activeMenu === "perf-menu"}
+                      onOpenChange={(next) => setActiveMenu(next ? "perf-menu" : null)}
+                      title="Performance Score"
+                      subtitle={performanceRange}
+                      desktopMenuWidthClass="w-48"
+                      triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                      actions={[
+                        {
+                          label: "Log Evaluation Score",
+                          description: "Record new appraisal rating",
+                          icon: <Award className="h-3.5 w-3.5" />,
+                          hidden: !canEditEmployee,
+                          tone: "primary",
+                          onClick: () => setModalType("log-performance"),
+                        },
+                        {
+                          label: "Export Report",
+                          description: "Download performance summary",
+                          icon: <Download className="h-3.5 w-3.5" />,
+                          onClick: () => setToastMessage("Performance evaluation report exported!"),
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>
@@ -1676,10 +1646,10 @@ export default function EmployeeDetailsPage({
                         <button
                           type="button"
                           onClick={() => setActivePicker(activePicker === "hours" ? null : "hours")}
-                          className="h-8 px-3 rounded-lg bg-[#E4F2D3] text-[#203430] text-xs font-medium flex items-center gap-1.5 hover:bg-[#d9edc3] cursor-pointer"
+                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#F7F9F8] cursor-pointer"
                         >
                           <span>{hoursRange}</span>
-                          <ChevronDown className="h-3.5 w-3.5 text-[#203430]" />
+                          <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
                         </button>
 
                         {activePicker === "hours" && (
@@ -1707,44 +1677,31 @@ export default function EmployeeDetailsPage({
                       </div>
 
                       {/* "..." Action Menu */}
-                      <div className="relative" data-menu-container>
-                        <button
-                          type="button"
-                          onClick={() => setActiveMenu(activeMenu === "hours-menu" ? null : "hours-menu")}
-                          className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                          title="Hours options"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-
-                        {activeMenu === "hours-menu" && (
-                          <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                            {canEditEmployee && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setModalType("log-hours");
-                                  setActiveMenu(null);
-                                }}
-                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                              >
-                                <Clock className="h-3.5 w-3.5 text-slate-400" />
-                                <span>Log Work Hours</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenu(null);
-                                setToastMessage("Timesheet exported to CSV!");
-                              }}
-                              className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Download className="h-3.5 w-3.5 text-slate-400" />
-                              <span>Export Timesheet</span>
-                            </button>
-                          </div>
-                        )}
+                      <div data-menu-container>
+                        <CardActionMenu
+                          open={activeMenu === "hours-menu"}
+                          onOpenChange={(next) => setActiveMenu(next ? "hours-menu" : null)}
+                          title="Hours Logged"
+                          subtitle={hoursRange}
+                          desktopMenuWidthClass="w-44"
+                          triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                          actions={[
+                            {
+                              label: "Log Work Hours",
+                              description: "Add daily time entry",
+                              icon: <Clock className="h-3.5 w-3.5" />,
+                              hidden: !canEditEmployee,
+                              tone: "primary",
+                              onClick: () => setModalType("log-hours"),
+                            },
+                            {
+                              label: "Export Timesheet",
+                              description: "Download CSV timesheet",
+                              icon: <Download className="h-3.5 w-3.5" />,
+                              onClick: () => setToastMessage("Timesheet exported to CSV!"),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1812,76 +1769,66 @@ export default function EmployeeDetailsPage({
                   <div className="flex items-center justify-between mb-3.5 relative" data-menu-container>
                     <h3 className="text-base font-bold text-[#203430]">Documents</h3>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveMenu(activeMenu === "docs" ? null : "docs")}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                      title="More documents"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-
-                    {/* Popover menu */}
-                    {activeMenu === "docs" && (
-                      <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModalType("add-doc");
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Upload className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Upload Document</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveMenu(null);
-                            setToastMessage(`Downloading archive with ${documents.length} files (.zip)...`);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Download All (ZIP)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
+                    <CardActionMenu
+                      open={activeMenu === "docs"}
+                      onOpenChange={(next) => setActiveMenu(next ? "docs" : null)}
+                      title="Documents"
+                      subtitle={`${documents.length} files stored`}
+                      desktopMenuWidthClass="w-48"
+                      triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                      actions={[
+                        {
+                          label: "Upload Document",
+                          description: "Attach new employee file",
+                          icon: <Upload className="h-3.5 w-3.5" />,
+                          tone: "primary",
+                          onClick: () => setModalType("add-doc"),
+                        },
+                        {
+                          label: "Download All (ZIP)",
+                          icon: <Download className="h-3.5 w-3.5" />,
+                          onClick: () =>
+                            setToastMessage(`Downloading archive with ${documents.length} files (.zip)...`),
+                        },
+                        {
+                          label: "Share Documents",
+                          icon: <Share2 className="h-3.5 w-3.5" />,
+                          onClick: () => {
                             navigator.clipboard.writeText(window.location.href);
-                            setActiveMenu(null);
                             setToastMessage("Document share link copied to clipboard!");
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Share2 className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Share Documents</span>
-                        </button>
-                      </div>
-                    )}
+                          },
+                        },
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-3">
-                    {documents.slice(0, 4).map((doc) => (
-                      <div
-                        key={doc.name}
-                        onClick={() => setToastMessage(`Opening ${doc.name}...`)}
-                        className="flex items-center gap-3 p-1 rounded-xl hover:bg-[#F7F7F7] transition-colors cursor-pointer group"
-                      >
-                        <div className="h-10 w-10 rounded-lg bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
-                          <FileText className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-[#203430] group-hover:text-[#35BFA3] transition-colors truncate">
-                            {doc.name}
-                          </p>
-                          <p className="text-[10px] text-[#63716E]">
-                            PDF • {doc.size}
-                          </p>
-                        </div>
+                    {documents.length === 0 ? (
+                      <div className="py-8 text-center rounded-xl bg-[#F8F9F8] border border-dashed border-[#E5E6E6]">
+                        <p className="text-xs font-semibold text-[#203430]">No documents uploaded</p>
+                        <p className="text-[11px] text-[#63716E] mt-0.5">Upload employment contracts or certifications.</p>
                       </div>
-                    ))}
+                    ) : (
+                      documents.slice(0, 4).map((doc) => (
+                        <div
+                          key={doc.name}
+                          onClick={() => setToastMessage(`Opening ${doc.name}...`)}
+                          className="flex items-center gap-3 p-1 rounded-xl hover:bg-[#F7F7F7] transition-colors cursor-pointer group"
+                        >
+                          <div className="h-10 w-10 rounded-lg bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#203430] group-hover:text-[#0E4D41] transition-colors truncate">
+                              {doc.name}
+                            </p>
+                            <p className="text-[10px] text-[#63716E] tabular-nums">
+                              PDF • {doc.size}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -1889,7 +1836,7 @@ export default function EmployeeDetailsPage({
                   <button
                     type="button"
                     onClick={() => setModalType("add-doc")}
-                    className="text-[11px] font-semibold text-[#35BFA3] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#0E4D41] hover:underline cursor-pointer"
                   >
                     + Upload New File
                   </button>
@@ -1904,63 +1851,55 @@ export default function EmployeeDetailsPage({
                   Internal Notes
                 </h3>
 
-                <button
-                  type="button"
-                  onClick={() => setActiveMenu(activeMenu === "notes" ? null : "notes")}
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                  title="More notes options"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
-
-                {/* Popover menu */}
-                {activeMenu === "notes" && (
-                  <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                    {canEditEmployee && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalType("add-note");
-                          setActiveMenu(null);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Add New Note</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveMenu(null);
-                        setToastMessage("Exported notes to file!");
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5 text-slate-400" />
-                      <span>Export Notes</span>
-                    </button>
-                  </div>
-                )}
+                <CardActionMenu
+                  open={activeMenu === "notes"}
+                  onOpenChange={(next) => setActiveMenu(next ? "notes" : null)}
+                  title="Internal Notes"
+                  subtitle={`${notes.length} recorded note(s)`}
+                  desktopMenuWidthClass="w-44"
+                  triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                  actions={[
+                    {
+                      label: "Add New Note",
+                      description: "Write private HR/manager note",
+                      icon: <Plus className="h-3.5 w-3.5" />,
+                      hidden: !canEditEmployee,
+                      tone: "primary",
+                      onClick: () => setModalType("add-note"),
+                    },
+                    {
+                      label: "Export Notes",
+                      icon: <Download className="h-3.5 w-3.5" />,
+                      onClick: () => setToastMessage("Exported notes to file!"),
+                    },
+                  ]}
+                />
               </div>
 
               {/* 2 Note Cards side by side matching Screenshot 2 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {notes.slice(0, 2).map((n, i) => (
-                  <div
-                    key={i}
-                    className="p-3.5 rounded-xl bg-[#F8FCF3] border border-[#E9F3E3] text-xs flex flex-col justify-between"
-                  >
-                    <div>
-                      <h4 className="font-bold text-[#203430] mb-0.5">{n.title}</h4>
-                      <p className="text-[9px] text-[#63716E] mb-2">{n.date}</p>
-                      <p className="text-[11px] text-[#63716E] leading-relaxed">
-                        {n.desc}
-                      </p>
+              {notes.length === 0 ? (
+                <div className="py-8 text-center rounded-xl bg-[#F8F9F8] border border-dashed border-[#E5E6E6]">
+                  <p className="text-xs font-semibold text-[#203430]">No internal notes yet</p>
+                  <p className="text-[11px] text-[#63716E] mt-0.5">Add evaluation notes or recognition updates from the menu.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {notes.slice(0, 2).map((n, i) => (
+                    <div
+                      key={i}
+                      className="p-3.5 rounded-xl bg-[#F8FCF3] border border-[#E9F3E3] text-xs flex flex-col justify-between"
+                    >
+                      <div>
+                        <h4 className="font-bold text-[#203430] mb-0.5">{n.title}</h4>
+                        <p className="text-[9px] text-[#63716E] mb-2">{n.date}</p>
+                        <p className="text-[11px] text-[#63716E] leading-relaxed">
+                          {n.desc}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1983,7 +1922,7 @@ export default function EmployeeDetailsPage({
                       setCalendarMonth(calendarMonth === "June 2035" ? "May 2035" : "June 2035");
                       setToastMessage("Navigated to previous month");
                     }}
-                    className="h-8 w-8 rounded-lg bg-[#E4F2D3] text-[#203430] hover:bg-[#d9edc3] flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-8 w-8 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center justify-center transition-colors cursor-pointer"
                     title="Previous month"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -1994,51 +1933,37 @@ export default function EmployeeDetailsPage({
                       setCalendarMonth(calendarMonth === "June 2035" ? "July 2035" : "June 2035");
                       setToastMessage("Navigated to next month");
                     }}
-                    className="h-8 w-8 rounded-lg bg-[#E4F2D3] text-[#203430] hover:bg-[#d9edc3] flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-8 w-8 rounded-lg bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] flex items-center justify-center transition-colors cursor-pointer"
                     title="Next month"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
 
                   {/* Calendar "..." Menu */}
-                  <div className="relative" data-menu-container>
-                    <button
-                      type="button"
-                      onClick={() => setActiveMenu(activeMenu === "cal-menu" ? null : "cal-menu")}
-                      className="h-8 w-8 rounded-lg bg-white border border-[#E5E6E6] text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Attendance options"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-
-                    {activeMenu === "cal-menu" && (
-                      <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                        {canEditEmployee && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalType("log-attendance");
-                              setActiveMenu(null);
-                            }}
-                            className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                          >
-                            <Plus className="h-3.5 w-3.5 text-slate-400" />
-                            <span>Mark Attendance Day</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveMenu(null);
-                            setToastMessage("Attendance log exported!");
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Export Month Log</span>
-                        </button>
-                      </div>
-                    )}
+                  <div data-menu-container>
+                    <CardActionMenu
+                      open={activeMenu === "cal-menu"}
+                      onOpenChange={(next) => setActiveMenu(next ? "cal-menu" : null)}
+                      title="Attendance Calendar"
+                      subtitle={calendarMonth}
+                      desktopMenuWidthClass="w-48"
+                      triggerClassName="h-8 w-8 rounded-lg bg-white border border-[#E5E6E6] text-slate-400 hover:text-slate-600 flex items-center justify-center p-0"
+                      actions={[
+                        {
+                          label: "Mark Attendance Day",
+                          description: "Set present, late, or leave status",
+                          icon: <Plus className="h-3.5 w-3.5" />,
+                          hidden: !canEditEmployee,
+                          tone: "primary",
+                          onClick: () => setModalType("log-attendance"),
+                        },
+                        {
+                          label: "Export Month Log",
+                          icon: <Download className="h-3.5 w-3.5" />,
+                          onClick: () => setToastMessage("Attendance log exported!"),
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>
@@ -2129,44 +2054,29 @@ export default function EmployeeDetailsPage({
                     Payroll Summary
                   </h3>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveMenu(activeMenu === "payroll" ? null : "payroll")}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-50 transition-colors"
-                    title="Payroll options"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-
-                  {/* Popover menu */}
-                  {activeMenu === "payroll" && (
-                    <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-xl border border-slate-100 p-1.5 z-50 animate-in fade-in">
-                      {canManage("payroll") && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModalType("edit-payroll");
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Edit className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Adjust Base Salary</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveMenu(null);
-                          setToastMessage("Generating Payslip PDF for June 2035...");
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Download Payslip (PDF)</span>
-                      </button>
-                    </div>
-                  )}
+                  <CardActionMenu
+                    open={activeMenu === "payroll"}
+                    onOpenChange={(next) => setActiveMenu(next ? "payroll" : null)}
+                    title="Payroll Summary"
+                    subtitle={`Base: $${payrollConfig.salary}/mo`}
+                    desktopMenuWidthClass="w-48"
+                    triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
+                    actions={[
+                      {
+                        label: "Adjust Base Salary",
+                        description: "Modify compensation package",
+                        icon: <Edit className="h-3.5 w-3.5" />,
+                        hidden: !canManage("payroll"),
+                        tone: "primary",
+                        onClick: () => setModalType("edit-payroll"),
+                      },
+                      {
+                        label: "Download Payslip (PDF)",
+                        icon: <Download className="h-3.5 w-3.5" />,
+                        onClick: () => setToastMessage("Generating Payslip PDF for June 2035..."),
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div className="rounded-xl overflow-hidden border border-[#EBECEB] text-xs">
@@ -2216,7 +2126,7 @@ export default function EmployeeDetailsPage({
                   {/* Total Monthly Value */}
                   <div className="px-3.5 py-3 flex justify-between items-center bg-[#F7F7F7] font-bold text-[#203430]">
                     <span>Total Monthly Value</span>
-                    <span className="text-sm font-extrabold text-[#203430]">
+                    <span className="text-sm font-bold text-[#203430] tabular-nums">
                       ${totalMonthlyValue.toLocaleString()}
                     </span>
                   </div>
@@ -2379,13 +2289,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Save Changes
                     </button>
@@ -2428,13 +2338,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Upload File
                     </button>
@@ -2479,13 +2389,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Add Note
                     </button>
@@ -2545,13 +2455,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Record Score
                     </button>
@@ -2615,13 +2525,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Save Timesheet
                     </button>
@@ -2665,13 +2575,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Save Attendance
                     </button>
@@ -2691,7 +2601,7 @@ export default function EmployeeDetailsPage({
                       placeholder="e.g. 3,200"
                       value={payrollSalary}
                       onChange={(e) => setPayrollSalary(e.target.value)}
-                      className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none font-bold"
+                      className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#0E4D41] outline-none font-bold"
                       required
                     />
                   </div>
@@ -2702,13 +2612,13 @@ export default function EmployeeDetailsPage({
                     <button
                       type="button"
                       onClick={() => setModalType(null)}
-                      className="h-9 px-3.5 rounded-xl border border-[#E5E6E6] hover:bg-slate-50 font-medium cursor-pointer"
+                      className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-bold cursor-pointer"
+                      className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold cursor-pointer"
                     >
                       Save Salary Adjustment
                     </button>
@@ -2737,7 +2647,7 @@ export default function EmployeeDetailsPage({
                   label: "Edit Info",
                   icon: <Edit className="h-3.5 w-3.5" />,
                   onClick: () => setModalType("edit-personal"),
-                  variant: "sage" as const,
+                  variant: "neutral" as const,
                 },
               ]
             : [
@@ -2751,7 +2661,7 @@ export default function EmployeeDetailsPage({
                     );
                     setToastMessage("Contact details copied!");
                   },
-                  variant: "sage" as const,
+                  variant: "neutral" as const,
                 },
               ]),
           ...(isSystemAdmin
@@ -2761,7 +2671,7 @@ export default function EmployeeDetailsPage({
                   label: "Roles & Teams",
                   icon: <Lock className="h-3.5 w-3.5" />,
                   onClick: () => navigate("/settings/roles"),
-                  variant: "mint" as const,
+                  variant: "forest" as const,
                 },
               ]
             : canEditEmployee
@@ -2771,7 +2681,7 @@ export default function EmployeeDetailsPage({
                   label: "Log Hours",
                   icon: <Clock className="h-3.5 w-3.5" />,
                   onClick: () => setModalType("log-hours"),
-                  variant: "mint" as const,
+                  variant: "forest" as const,
                 },
               ]
             : [
@@ -2780,7 +2690,7 @@ export default function EmployeeDetailsPage({
                   label: "Upload Doc",
                   icon: <Upload className="h-3.5 w-3.5" />,
                   onClick: () => setModalType("add-doc"),
-                  variant: "mint" as const,
+                  variant: "forest" as const,
                 },
               ]),
         ]}

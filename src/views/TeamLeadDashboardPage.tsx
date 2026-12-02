@@ -1,6 +1,8 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import {
   getCollection,
   saveCollection,
@@ -907,14 +909,14 @@ export default function TeamLeadDashboardPage() {
       label: livePunch.isClockedIn ? "Punch Out" : "Punch In",
       icon: livePunch.isClockedIn ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />,
       onClick: handleTogglePunch,
-      variant: "mint",
+      variant: "neutral",
     },
     {
       id: "leave",
       label: "Apply Leave",
       icon: <CalendarPlus className="h-3.5 w-3.5" />,
       onClick: openMyApplyLeave,
-      variant: "sage",
+      variant: "neutral",
     },
     {
       id: "approvals",
@@ -939,7 +941,7 @@ export default function TeamLeadDashboardPage() {
               Hello {selfName.split(" ")[0]}!
             </p>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[19px] sm:text-[21px] font-bold text-[#203430] tracking-tight">
+              <h1 className="text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-tight">
                 Squad Operations & Team Hub
               </h1>
               {livePunch.isClockedIn && (
@@ -959,15 +961,10 @@ export default function TeamLeadDashboardPage() {
             <button
               type="button"
               onClick={handleToggleDelegate}
-              className={cn(
-                "h-9 px-3 rounded-xl text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors whitespace-nowrap",
-                delegateToSenior
-                  ? "bg-[#E4F2D3] border-[#cfe4b7] text-[#0E4D41]"
-                  : "bg-white border-[#DCE2E0] text-[#475569] hover:bg-[#F7F7F7]"
-              )}
+              className="h-9 px-3 rounded-xl bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
               title="Toggle whether Daniel Cheung (Senior) performs 1st-level screening"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#35BFA3]" />
+              <span className={cn("h-2 w-2 rounded-full shrink-0", delegateToSenior ? "bg-[#0E4D41]" : "bg-slate-300")} />
               <span>1st-Lvl Delegate: {delegateToSenior ? "Daniel (On)" : "Off"}</span>
             </button>
 
@@ -975,12 +972,7 @@ export default function TeamLeadDashboardPage() {
               <button
                 type="button"
                 onClick={handleTogglePunch}
-                className={cn(
-                  "h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors whitespace-nowrap",
-                  livePunch.isClockedIn
-                    ? "bg-[#35BFA3] hover:bg-[#28A38B] text-white"
-                    : "bg-[#0E4D41] hover:bg-[#175f51] text-white"
-                )}
+                className="h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-colors whitespace-nowrap"
               >
                 {livePunch.isClockedIn ? (
                   <>
@@ -998,18 +990,18 @@ export default function TeamLeadDashboardPage() {
               <button
                 type="button"
                 onClick={openMyApplyLeave}
-                className="h-9 px-3.5 rounded-xl bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors whitespace-nowrap"
+                className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 text-[#0E4D41]" />
                 <span>Apply Leave</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => openMyAttendanceModal(myOwnAttendance[0] ?? null)}
-                className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F7F7] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Clock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                <Clock className="h-3.5 w-3.5 text-[#0E4D41]" />
                 <span>Fix / Apply Attendance</span>
               </button>
             </div>
@@ -1156,7 +1148,7 @@ export default function TeamLeadDashboardPage() {
                                   className={cn(
                                     "py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer border-none transition-all text-center",
                                     calendarMonth === mIdx
-                                      ? "bg-[#35BFA3] text-white font-bold shadow-sm"
+                                      ? "bg-[#0E4D41] text-white font-bold shadow-xs"
                                       : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
                                   )}
                                 >
@@ -1177,7 +1169,7 @@ export default function TeamLeadDashboardPage() {
                             ? (setCalendarMonth(11), setCalendarYear((y) => y - 1))
                             : setCalendarMonth((m) => m - 1)
                         }
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -1188,7 +1180,7 @@ export default function TeamLeadDashboardPage() {
                             ? (setCalendarMonth(0), setCalendarYear((y) => y + 1))
                             : setCalendarMonth((m) => m + 1)
                         }
-                        className="p-1.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#203430] cursor-pointer transition-colors border-none"
+                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -1227,9 +1219,9 @@ export default function TeamLeadDashboardPage() {
                             className={cn(
                               "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all tabular-nums relative",
                               isSelected
-                                ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#0E4D41]/20"
+                                ? "bg-[#0E4D41] text-white font-bold ring-2 ring-[#0E4D41]/20"
                                 : hasEvent
-                                  ? "bg-[#0E4D41] text-white font-bold"
+                                  ? "bg-[#F2F4F3] text-[#0E4D41] font-bold ring-1 ring-[#DCE2E0]"
                                   : "text-[#203430] hover:bg-[#F7F7F7]"
                             )}
                           >
@@ -1248,15 +1240,15 @@ export default function TeamLeadDashboardPage() {
 
                 <div className="space-y-3 flex-1 flex flex-col justify-start overflow-y-auto pr-0.5">
                   <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
-                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px]">
+                    <div className="flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px]">
                       <button
                         type="button"
                         onClick={() => setScheduleTab("schedule")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "schedule"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         Team Schedules
@@ -1265,10 +1257,10 @@ export default function TeamLeadDashboardPage() {
                         type="button"
                         onClick={() => setScheduleTab("upcoming")}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap",
                           scheduleTab === "upcoming"
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         Upcoming ({upcomingEvents.length})
@@ -1282,7 +1274,7 @@ export default function TeamLeadDashboardPage() {
                           setScheduleTab("schedule");
                           setShowAddEvent(!showAddEvent);
                         }}
-                        className="text-[10px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2 py-1 rounded-[8px] cursor-pointer transition-colors border-none whitespace-nowrap"
+                        className="text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap"
                       >
                         + Add Event
                       </button>
@@ -1351,7 +1343,7 @@ export default function TeamLeadDashboardPage() {
                           </button>
                           <button
                             type="submit"
-                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28A38B] cursor-pointer border-none"
+                            className="text-[10px] font-bold bg-[#0E4D41] text-white px-2.5 py-1 rounded hover:bg-[#0B3C32] cursor-pointer border-none"
                           >
                             Save
                           </button>
@@ -1363,14 +1355,14 @@ export default function TeamLeadDashboardPage() {
                   {scheduleTab === "schedule" ? (
                     <div className="space-y-2.5 mt-1">
                       {selectedDaySchedules.length === 0 ? (
-                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-1.5 bg-[#F7F7F7]/50">
+                        <div className="py-8 px-4 text-center border border-dashed border-[#E5E6E6] rounded-xl flex flex-col items-center justify-center space-y-2 bg-[#F7F7F7]/50">
                           <p className="text-[12px] font-bold text-[#63716E]">
                             No Schedules for {selectedDay} {MONTH_NAMES[calendarMonth]}
                           </p>
                           <button
                             type="button"
                             onClick={() => setShowAddEvent(true)}
-                            className="text-[11px] text-[#35BFA3] font-bold hover:underline cursor-pointer border-none bg-transparent"
+                            className="text-[11px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer border-none transition-colors"
                           >
                             + Schedule Team Sync
                           </button>
@@ -1492,7 +1484,7 @@ export default function TeamLeadDashboardPage() {
                       onPresetSelect={(p) => setAttendanceTimeframe(p)}
                       onChange={({ label: l }) => setAttendanceTimeframe(l)}
                       icon={false}
-                      buttonClassName="bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] text-[12px] px-3 py-1 font-medium"
+                      buttonClassName="text-[12px] px-3 py-1 font-medium"
                     />
                   </div>
 
@@ -1551,7 +1543,7 @@ export default function TeamLeadDashboardPage() {
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-[#F7F7F7] p-0.5 rounded-[8px] shrink-0">
+                    <div className="flex items-center gap-1 bg-[#F2F4F3] p-0.5 rounded-[8px] shrink-0">
                       {(
                         [
                           { id: "sprint", label: "Sprint" },
@@ -1563,10 +1555,10 @@ export default function TeamLeadDashboardPage() {
                           type="button"
                           onClick={() => setRankingRange(tab.id)}
                           className={cn(
-                            "px-2 py-0.5 text-[10.5px] font-semibold rounded-[6px] cursor-pointer border-none transition-colors",
+                            "px-2 py-0.5 text-[10.5px] rounded-[6px] cursor-pointer border-none transition-colors",
                             rankingRange === tab.id
-                              ? "bg-[#35BFA3] text-white"
-                              : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                              ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                              : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                           )}
                         >
                           {tab.label}
@@ -1680,12 +1672,12 @@ export default function TeamLeadDashboardPage() {
               id="team-approvals-card"
               className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between gap-2.5 h-auto lg:h-[448px]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:flex-wrap">
                   <h3 className="text-[16px] font-semibold text-[#203430]">
                     Team Approvals &amp; Live Roster
                   </h3>
-                  <div className="flex items-center gap-1 bg-[#F7F7F7] p-1 rounded-[10px] overflow-x-auto max-w-full">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-1 bg-[#F2F4F3] p-1 rounded-[10px] w-full sm:w-auto max-w-full">
                     {(
                       [
                         { id: "approvals", label: `Approvals (${totalPendingApprovals})` },
@@ -1699,10 +1691,10 @@ export default function TeamLeadDashboardPage() {
                         type="button"
                         onClick={() => setActiveBottomTab(tab.id)}
                         className={cn(
-                          "px-2.5 py-1 text-[11px] font-semibold rounded-[7px] transition-colors cursor-pointer border-none whitespace-nowrap",
+                          "px-2.5 py-1.5 sm:py-1 text-[11px] rounded-[8px] transition-colors cursor-pointer border-none whitespace-nowrap text-center",
                           activeBottomTab === tab.id
-                            ? "bg-[#35BFA3] text-white shadow-sm"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         {tab.label}
@@ -1711,21 +1703,21 @@ export default function TeamLeadDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-1.5 sm:flex-wrap">
                   <button
                     type="button"
                     onClick={() => openMyAttendanceModal(null)}
-                    className="text-[11px] font-semibold text-[#0E4D41] bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] px-2.5 py-1.5 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1"
+                    className="h-9 sm:h-auto justify-center text-[11px] font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] px-2.5 py-1.5 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1"
                   >
-                    <Clock className="h-3 w-3 text-[#35BFA3]" />
+                    <Clock className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-[#0E4D41]" />
                     <span>Apply Attendance</span>
                   </button>
                   <button
                     type="button"
                     onClick={openMyApplyLeave}
-                    className="text-[11px] font-semibold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#d8ebc3] px-2.5 py-1.5 rounded-[8px] border-none cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1"
+                    className="h-9 sm:h-auto justify-center text-[11px] font-semibold text-[#203430] bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] px-2.5 py-1.5 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-[#0E4D41]" />
                     <span>Apply Leave</span>
                   </button>
                 </div>
@@ -1734,7 +1726,7 @@ export default function TeamLeadDashboardPage() {
               {/* Contextual Sub-Bar: Team Filters or Quick Metrics */}
               {activeBottomTab === "roster" ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E5E6E6]">
-                  <div className="flex items-center gap-1 bg-[#F7F7F7] p-0.5 rounded-[8px]">
+                  <div className="flex items-center gap-1 bg-[#F2F4F3] p-0.5 rounded-[8px]">
                     {(
                       [
                         { id: "roster", label: "Live Status" },
@@ -1747,10 +1739,10 @@ export default function TeamLeadDashboardPage() {
                         type="button"
                         onClick={() => setTeamLogFilter(sub.id)}
                         className={cn(
-                          "px-2.5 py-1 text-[10.5px] font-semibold rounded-[6px] border-none cursor-pointer transition-colors whitespace-nowrap",
+                          "px-2.5 py-1 text-[10.5px] rounded-[6px] border-none cursor-pointer transition-colors whitespace-nowrap",
                           teamLogFilter === sub.id
-                            ? "bg-[#0E4D41] text-white"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         {sub.label}
@@ -1817,7 +1809,7 @@ export default function TeamLeadDashboardPage() {
                 {activeBottomTab === "approvals" && (
                   totalPendingApprovals === 0 ? (
                     <div className="py-10 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 flex flex-col items-center justify-center gap-1.5">
-                      <CheckCircle2 className="h-7 w-7 text-[#35BFA3]" />
+                      <CheckCircle2 className="h-7 w-7 text-[#0E4D41]" />
                       <p className="text-[12.5px] font-bold text-[#203430]">
                         All squad approvals cleared!
                       </p>
@@ -1827,364 +1819,453 @@ export default function TeamLeadDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      {pendingFixes.map((fx, i) => (
-                        <div
-                          key={`tl-fix-${fx.id}-${i}`}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={fx.avatar}
-                              alt={fx.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                  {fx.name}
-                                </p>
-                                <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0]">
-                                  Punch Fix
-                                </span>
+                      {/* Mobile collapsed Cardons for approvals */}
+                      <div className="sm:hidden space-y-2">
+                        {pendingFixes.map((fx, i) => (
+                          <MobileCardon
+                            key={`mob-tl-fix-${fx.id}-${i}`}
+                            defaultExpanded={false}
+                            avatar={<img src={fx.avatar} alt={fx.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={fx.name}
+                            subtitle={`Punch Fix · ${fx.date}`}
+                            badge={
+                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
+                                Pending Fix
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] tabular-nums">
+                                Req {fx.requestedIn || fx.in} – {fx.requestedOut || fx.out}
+                              </span>
+                            }
+                            specs={[
+                              { label: "Date", value: fx.date },
+                              { label: "Requested", value: `${fx.requestedIn || fx.in} – ${fx.requestedOut || fx.out}` },
+                              { label: "Reason", value: fx.reasonCategory || "Time adjustment", fullWidth: true },
+                            ]}
+                            actionsSlot={
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTeamFixRecord(fx);
+                                  setIsTeamFixOpen(true);
+                                }}
+                                className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                              >
+                                Review Fix
+                              </button>
+                            }
+                          />
+                        ))}
+                        {pendingLeaves.map((lv, i) => (
+                          <MobileCardon
+                            key={`mob-tl-lv-${lv.id}-${i}`}
+                            defaultExpanded={false}
+                            avatar={<img src={lv.avatar} alt={lv.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={lv.name}
+                            subtitle={`${lv.type} · ${lv.duration}`}
+                            badge={
+                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
+                                Leave
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] tabular-nums">
+                                {lv.period}
+                              </span>
+                            }
+                            specs={[
+                              { label: "Period", value: lv.period },
+                              { label: "Duration", value: lv.duration },
+                              { label: "Reason", value: lv.reason || "Leave request", fullWidth: true },
+                            ]}
+                            actionsSlot={
+                              <div className="flex items-center gap-2 w-full">
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickApproveLeave(lv)}
+                                  className="flex-1 h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeaveReview(lv);
+                                    setIsLeaveReviewOpen(true);
+                                  }}
+                                  className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  Details
+                                </button>
                               </div>
-                              <p className="text-[11px] text-[#63716E] truncate tabular-nums">
-                                {fx.date} · Req {fx.requestedIn || fx.in} – {fx.requestedOut || fx.out} ·{" "}
-                                {fx.reasonCategory || "Time adjustment"}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedTeamFixRecord(fx);
-                              setIsTeamFixOpen(true);
-                            }}
-                            className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                          >
-                            Review Fix
-                          </button>
-                        </div>
-                      ))}
+                            }
+                          />
+                        ))}
+                        {pendingTimesheets.map((ts) => (
+                          <MobileCardon
+                            key={`mob-tl-ts-${ts.id}`}
+                            defaultExpanded={false}
+                            avatar={<img src={ts.avatar} alt={ts.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={ts.name}
+                            subtitle={`Timesheet · ${ts.hours}`}
+                            badge={
+                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
+                                Timesheet
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E]">
+                                {ts.week} · {ts.verifiedBySenior ? `Verified by ${ts.verifiedBySenior}` : "Awaiting sign-off"}
+                              </span>
+                            }
+                            specs={[
+                              { label: "Week", value: ts.week },
+                              { label: "Hours", value: ts.hours },
+                              { label: "1st-Lvl", value: ts.verifiedBySenior || "Pending", fullWidth: true },
+                            ]}
+                            actionsSlot={
+                              <button
+                                type="button"
+                                onClick={() => handleApproveTimesheet(ts)}
+                                className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                              >
+                                Approve Timesheet
+                              </button>
+                            }
+                          />
+                        ))}
+                      </div>
 
-                      {pendingLeaves.map((lv, i) => (
-                        <div
-                          key={`tl-lv-${lv.id}-${i}`}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={lv.avatar}
-                              alt={lv.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                  {lv.name}
+                      {/* Desktop approvals list */}
+                      <div className="hidden sm:block space-y-2">
+                        {pendingFixes.map((fx, i) => (
+                          <div
+                            key={`tl-fix-${fx.id}-${i}`}
+                            className="flex flex-row items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={fx.avatar}
+                                alt={fx.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                    {fx.name}
+                                  </p>
+                                  <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0]">
+                                    Punch Fix
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#63716E] truncate tabular-nums">
+                                  {fx.date} · Req {fx.requestedIn || fx.in} – {fx.requestedOut || fx.out} ·{" "}
+                                  {fx.reasonCategory || "Time adjustment"}
                                 </p>
-                                <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0]">
-                                  {lv.type} · {lv.duration}
-                                </span>
                               </div>
-                              <p className="text-[11px] text-[#63716E] truncate tabular-nums">
-                                {lv.period} · {lv.reason || "Leave request"}
-                              </p>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleQuickApproveLeave(lv)}
-                              className="h-8 px-2.5 rounded-lg bg-[#35BFA3] hover:bg-[#28A38B] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap"
-                            >
-                              Approve
-                            </button>
                             <button
                               type="button"
                               onClick={() => {
-                                setSelectedLeaveReview(lv);
-                                setIsLeaveReviewOpen(true);
+                                setSelectedTeamFixRecord(fx);
+                                setIsTeamFixOpen(true);
                               }}
-                              className="h-8 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                              className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
                             >
-                              Details
+                              Review Fix
                             </button>
                           </div>
-                        </div>
-                      ))}
+                        ))}
 
-                      {pendingTimesheets.map((ts) => (
-                        <div
-                          key={ts.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F7F7F7] border border-[#EBECEB]"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={ts.avatar}
-                              alt={ts.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                  {ts.name}
+                        {pendingLeaves.map((lv, i) => (
+                          <div
+                            key={`tl-lv-${lv.id}-${i}`}
+                            className="flex flex-row items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F8FCF3] border border-[#E4F2D3]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={lv.avatar}
+                                alt={lv.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                    {lv.name}
+                                  </p>
+                                  <span className="text-[10px] font-semibold text-[#0E4D41] bg-white px-1.5 py-0.5 rounded-[6px] border border-[#DCE2E0]">
+                                    {lv.type} · {lv.duration}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#63716E] truncate tabular-nums">
+                                  {lv.period} · {lv.reason || "Leave request"}
                                 </p>
-                                <span className="text-[10px] font-semibold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded-[6px]">
-                                  Timesheet · {ts.hours}
-                                </span>
                               </div>
-                              <p className="text-[11px] text-[#63716E] truncate">
-                                {ts.week} ·{" "}
-                                {ts.verifiedBySenior
-                                  ? `1st-Lvl Verified by ${ts.verifiedBySenior}`
-                                  : "Awaiting final sign-off"}
-                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleQuickApproveLeave(lv)}
+                                className="h-8 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLeaveReview(lv);
+                                  setIsLeaveReviewOpen(true);
+                                }}
+                                className="h-8 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                              >
+                                Details
+                              </button>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleApproveTimesheet(ts)}
-                            className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                        ))}
+
+                        {pendingTimesheets.map((ts) => (
+                          <div
+                            key={ts.id}
+                            className="flex flex-row items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F7F7F7] border border-[#EBECEB]"
                           >
-                            Approve Timesheet
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={ts.avatar}
+                                alt={ts.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                    {ts.name}
+                                  </p>
+                                  <span className="text-[10px] font-semibold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded-[6px]">
+                                    Timesheet · {ts.hours}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#63716E] truncate">
+                                  {ts.week} ·{" "}
+                                  {ts.verifiedBySenior
+                                    ? `1st-Lvl Verified by ${ts.verifiedBySenior}`
+                                    : "Awaiting final sign-off"}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveTimesheet(ts)}
+                              className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                            >
+                              Approve Timesheet
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </>
                   )
                 )}
 
                 {activeBottomTab === "roster" && teamLogFilter === "roster" && (
-                  <div className="divide-y divide-[#EBECEB]">
-                    {rankedTeam.map((m) => (
-                      <div
-                        key={m.id}
-                        className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <img
-                            src={m.avatar}
-                            alt={m.name}
-                            className="h-8 w-8 rounded-full object-cover shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                              {m.name} {m.isSelf && "(You)"}
-                            </p>
-                            <p className="text-[11px] text-[#63716E] truncate">
-                              {m.role} · {m.model} ·{" "}
-                              <span className="tabular-nums">
-                                {m.checkIn} – {m.checkOut}
+                  rankedTeam.length === 0 ? (
+                    <div className="py-10 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 text-[12px] text-[#63716E]">
+                      No squad members found.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="sm:hidden space-y-2">
+                        {rankedTeam.map((m) => (
+                          <MobileCardon
+                            key={`mob-tl-roster-${m.id}`}
+                            defaultExpanded={false}
+                            avatar={<img src={m.avatar} alt={m.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={`${m.name}${m.isSelf ? " (You)" : ""}`}
+                            subtitle={m.role}
+                            badge={
+                              <span
+                                className={cn(
+                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                  m.todayStatus === "On-Time"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : m.todayStatus === "Late"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : m.todayStatus === "On Leave"
+                                        ? "bg-[#E5E6E6] text-[#203430]"
+                                        : "bg-[#0E4D41] text-white"
+                                )}
+                              >
+                                {m.todayStatus}
                               </span>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                          <span className="text-[11px] font-bold text-[#0E4D41] tabular-nums">
-                            {m.score} pts · {m.tasksDone}
-                          </span>
-                          <span
-                            className={cn(
-                              "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
-                              m.todayStatus === "On-Time"
-                                ? "bg-[#35BFA3] text-white"
-                                : m.todayStatus === "Late"
-                                  ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                  : m.todayStatus === "On Leave"
-                                    ? "bg-[#E5E6E6] text-[#203430]"
-                                    : "bg-[#0E4D41] text-white"
-                            )}
-                          >
-                            {m.todayStatus}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/employees/${m.id}`)}
-                            className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer"
-                          >
-                            Profile
-                          </button>
-                        </div>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] tabular-nums">
+                                {m.model} · {m.checkIn} – {m.checkOut} · {m.score} pts
+                              </span>
+                            }
+                            specs={[
+                              { label: "Work Model", value: m.model },
+                              { label: "Check In / Out", value: `${m.checkIn} – ${m.checkOut}` },
+                              { label: "Score", value: `${m.score} pts` },
+                              { label: "Tasks", value: String(m.tasksDone) },
+                            ]}
+                            actionsSlot={
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/employees/${m.id}`)}
+                                className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                              >
+                                Profile
+                              </button>
+                            }
+                          />
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                      <div className="hidden sm:block divide-y divide-[#EBECEB]">
+                        {rankedTeam.map((m) => (
+                          <div
+                            key={m.id}
+                            className="py-2.5 flex flex-row items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={m.avatar}
+                                alt={m.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                  {m.name} {m.isSelf && "(You)"}
+                                </p>
+                                <p className="text-[11px] text-[#63716E] truncate">
+                                  {m.role} · {m.model} ·{" "}
+                                  <span className="tabular-nums">
+                                    {m.checkIn} – {m.checkOut}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 shrink-0">
+                              <span className="text-[11px] font-bold text-[#0E4D41] tabular-nums">
+                                {m.score} pts · {m.tasksDone}
+                              </span>
+                              <span
+                                className={cn(
+                                  "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
+                                  m.todayStatus === "On-Time"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : m.todayStatus === "Late"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : m.todayStatus === "On Leave"
+                                        ? "bg-[#E5E6E6] text-[#203430]"
+                                        : "bg-[#0E4D41] text-white"
+                                )}
+                              >
+                                {m.todayStatus}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/employees/${m.id}`)}
+                                className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer"
+                              >
+                                Profile
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )
                 )}
 
                 {activeBottomTab === "roster" && teamLogFilter === "attendance" && (
                   teammatesAttendance.length === 0 ? (
-                    <div className="py-8 text-center text-[12px] text-[#63716E]">
+                    <div className="py-8 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 text-[12px] text-[#63716E]">
                       No team attendance logs match this filter.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EBECEB]">
-                      {teammatesAttendance.map((a, idx) => (
-                        <div
-                          key={`tm-att-${a.id}-${a.date}-${idx}`}
-                          className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={a.avatar}
-                              alt={a.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                {a.name}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] tabular-nums truncate">
-                                {a.date} · {a.in} – {a.out || "—"} ({a.duration}) · {a.model}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                            <span
-                              className={cn(
-                                "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
-                                a.status === "On-Time"
-                                  ? "bg-[#35BFA3] text-white"
-                                  : a.status === "Late"
-                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                    : "bg-[#E5E6E6] text-[#203430]"
-                              )}
-                            >
-                              {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
-                            </span>
-                            {a.forwardedStatus === "Pending" ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedTeamFixRecord(a);
-                                  setIsTeamFixOpen(true);
-                                }}
-                                className="h-7 px-2.5 rounded-lg bg-[#0E4D41] text-white text-[10.5px] font-semibold border-none cursor-pointer whitespace-nowrap"
+                    <>
+                      <div className="sm:hidden space-y-2">
+                        {teammatesAttendance.map((a, idx) => (
+                          <MobileCardon
+                            key={`mob-tm-att-${a.id}-${a.date}-${idx}`}
+                            defaultExpanded={false}
+                            avatar={<img src={a.avatar} alt={a.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={a.name}
+                            subtitle={`${a.date} · ${a.model}`}
+                            badge={
+                              <span
+                                className={cn(
+                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                  a.status === "On-Time"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : a.status === "Late"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : "bg-[#E5E6E6] text-[#203430]"
+                                )}
                               >
-                                Review Fix
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => navigate("/attendance")}
-                                className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                View
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                )}
-
-                {activeBottomTab === "roster" && teamLogFilter === "leaves" && (
-                  teammatesLeaves.length === 0 ? (
-                    <div className="py-8 text-center text-[12px] text-[#63716E]">
-                      No team leave requests recorded for this selection.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-[#EBECEB]">
-                      {teammatesLeaves.map((lv, idx) => (
-                        <div
-                          key={`tm-lv-${lv.id}-${lv.submit}-${idx}`}
-                          className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={lv.avatar}
-                              alt={lv.name}
-                              className="h-8 w-8 rounded-full object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-bold text-[#203430] truncate">
-                                {lv.name} ·{" "}
-                                <span className="font-semibold text-[#0E4D41]">{lv.type}</span>
-                              </p>
-                              <p className="text-[11px] text-[#63716E] tabular-nums truncate">
-                                {lv.period} ({lv.duration}) · {lv.reason || "No comment"}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                            <span
-                              className={cn(
-                                "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
-                                lv.status === "Approved"
-                                  ? "bg-[#35BFA3] text-white"
-                                  : lv.status === "Pending"
-                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                    : lv.status === "Cancelled"
-                                      ? "bg-slate-200 text-slate-600"
-                                      : "bg-[#0E4D41] text-white"
-                              )}
-                            >
-                              {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
-                            </span>
-                            {lv.status === "Pending" ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedLeaveReview(lv);
-                                  setIsLeaveReviewOpen(true);
-                                }}
-                                className="h-7 px-2.5 rounded-lg bg-[#0E4D41] text-white text-[10.5px] font-semibold border-none cursor-pointer whitespace-nowrap"
-                              >
-                                Review
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedLeaveReview(lv);
-                                  setIsLeaveReviewOpen(true);
-                                }}
-                                className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Details
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                )}
-
-                {activeBottomTab === "my_attendance" && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 bg-[#F8FCF3] border border-[#E4F2D3] px-3 py-2 rounded-xl">
-                      <p className="text-[11.5px] text-[#0E4D41] font-medium">
-                        Need to log a missed date or adjust your own check-in?
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => openMyAttendanceModal(null)}
-                        className="h-7 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold border-none cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        + Request Attendance
-                      </button>
-                    </div>
-                    {myOwnAttendance.length === 0 ? (
-                      <div className="py-8 text-center text-[12px] text-[#63716E]">
-                        No personal attendance records logged yet.
+                                {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] tabular-nums">
+                                {a.in} – {a.out || "—"} ({a.duration})
+                              </span>
+                            }
+                            specs={[
+                              { label: "Date", value: a.date },
+                              { label: "Work Model", value: a.model },
+                              { label: "Check In / Out", value: `${a.in} – ${a.out || "—"}` },
+                              { label: "Duration", value: a.duration },
+                            ]}
+                            actionsSlot={
+                              a.forwardedStatus === "Pending" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedTeamFixRecord(a);
+                                    setIsTeamFixOpen(true);
+                                  }}
+                                  className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                >
+                                  Review Fix
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate("/attendance")}
+                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  View
+                                </button>
+                              )
+                            }
+                          />
+                        ))}
                       </div>
-                    ) : (
-                      <div className="divide-y divide-[#EBECEB]">
-                        {myOwnAttendance.map((a, idx) => (
+                      <div className="hidden sm:block divide-y divide-[#EBECEB]">
+                        {teammatesAttendance.map((a, idx) => (
                           <div
-                            key={`my-att-${a.date}-${idx}`}
-                            className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1"
+                            key={`tm-att-${a.id}-${a.date}-${idx}`}
+                            className="py-2.5 flex flex-row items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg"
                           >
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-bold text-[#203430] tabular-nums">
-                                {a.date} · {a.model}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] tabular-nums">
-                                In {a.in} · Out {a.out || "—"} · {a.duration}
-                              </p>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={a.avatar}
+                                alt={a.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                  {a.name}
+                                </p>
+                                <p className="text-[11px] text-[#63716E] tabular-nums truncate">
+                                  {a.date} · {a.in} – {a.out || "—"} ({a.duration}) · {a.model}
+                                </p>
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                            <div className="flex items-center justify-end gap-2 shrink-0">
                               <span
                                 className={cn(
                                   "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
@@ -2197,64 +2278,126 @@ export default function TeamLeadDashboardPage() {
                               >
                                 {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => openMyAttendanceModal(a)}
-                                className="h-7 px-2.5 rounded-lg bg-[#F7F7F7] hover:bg-[#E4F2D3] border border-[#DCE2E0] text-[#0E4D41] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
-                              </button>
-                              {a.forwardedStatus === "Pending" && (
+                              {a.forwardedStatus === "Pending" ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleWithdrawMyAttendanceFix(a)}
-                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] text-[#475569] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                  onClick={() => {
+                                    setSelectedTeamFixRecord(a);
+                                    setIsTeamFixOpen(true);
+                                  }}
+                                  className="h-7 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[10.5px] font-semibold border-none cursor-pointer whitespace-nowrap"
                                 >
-                                  Withdraw
+                                  Review Fix
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate("/attendance")}
+                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  View
                                 </button>
                               )}
                             </div>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )
                 )}
 
-                {activeBottomTab === "my_leaves" && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 bg-[#F8FCF3] border border-[#E4F2D3] px-3 py-2 rounded-xl">
-                      <p className="text-[11.5px] text-[#0E4D41] font-medium">
-                        Personal leave requests &amp; remaining PTO balance
-                      </p>
-                      <button
-                        type="button"
-                        onClick={openMyApplyLeave}
-                        className="h-7 px-2.5 rounded-lg bg-[#35BFA3] hover:bg-[#28A38B] text-white text-[11px] font-semibold border-none cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        + Apply Leave
-                      </button>
+                {activeBottomTab === "roster" && teamLogFilter === "leaves" && (
+                  teammatesLeaves.length === 0 ? (
+                    <div className="py-8 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 text-[12px] text-[#63716E]">
+                      No team leave requests recorded for this selection.
                     </div>
-                    {myOwnLeaves.length === 0 ? (
-                      <div className="py-8 text-center text-[12px] text-[#63716E]">
-                        You have not submitted any leave requests yet.
+                  ) : (
+                    <>
+                      <div className="sm:hidden space-y-2">
+                        {teammatesLeaves.map((lv, idx) => (
+                          <MobileCardon
+                            key={`mob-tm-lv-${lv.id}-${lv.submit}-${idx}`}
+                            defaultExpanded={false}
+                            avatar={<img src={lv.avatar} alt={lv.name} className="h-8 w-8 rounded-full object-cover" />}
+                            title={lv.name}
+                            subtitle={`${lv.type} · ${lv.duration}`}
+                            badge={
+                              <span
+                                className={cn(
+                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                  lv.status === "Approved"
+                                    ? "bg-[#35BFA3] text-white"
+                                    : lv.status === "Pending"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                      : lv.status === "Cancelled"
+                                        ? "bg-slate-200 text-slate-600"
+                                        : "bg-[#0E4D41] text-white"
+                                )}
+                              >
+                                {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
+                              </span>
+                            }
+                            summarySlot={
+                              <span className="text-[11px] text-[#63716E] tabular-nums">
+                                {lv.period}
+                              </span>
+                            }
+                            specs={[
+                              { label: "Period", value: lv.period },
+                              { label: "Duration", value: lv.duration },
+                              { label: "Reason", value: lv.reason || "No comment", fullWidth: true },
+                            ]}
+                            actionsSlot={
+                              lv.status === "Pending" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeaveReview(lv);
+                                    setIsLeaveReviewOpen(true);
+                                  }}
+                                  className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                >
+                                  Review
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeaveReview(lv);
+                                    setIsLeaveReviewOpen(true);
+                                  }}
+                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  Details
+                                </button>
+                              )
+                            }
+                          />
+                        ))}
                       </div>
-                    ) : (
-                      <div className="divide-y divide-[#EBECEB]">
-                        {myOwnLeaves.map((lv, idx) => (
+                      <div className="hidden sm:block divide-y divide-[#EBECEB]">
+                        {teammatesLeaves.map((lv, idx) => (
                           <div
-                            key={`my-lv-${lv.submit}-${idx}`}
-                            className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1"
+                            key={`tm-lv-${lv.id}-${lv.submit}-${idx}`}
+                            className="py-2.5 flex flex-row items-center justify-between gap-2 hover:bg-[#F7F7F7]/50 px-1.5 rounded-lg"
                           >
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-bold text-[#203430]">
-                                {lv.type} · {lv.duration}
-                              </p>
-                              <p className="text-[11px] text-[#63716E] tabular-nums truncate">
-                                {lv.period} · {lv.comment || lv.reason || "Submitted"}
-                              </p>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={lv.avatar}
+                                alt={lv.name}
+                                className="h-8 w-8 rounded-full object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-bold text-[#203430] truncate">
+                                  {lv.name} ·{" "}
+                                  <span className="font-semibold text-[#0E4D41]">{lv.type}</span>
+                                </p>
+                                <p className="text-[11px] text-[#63716E] tabular-nums truncate">
+                                  {lv.period} ({lv.duration}) · {lv.reason || "No comment"}
+                                </p>
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                            <div className="flex items-center justify-end gap-2 shrink-0">
                               <span
                                 className={cn(
                                   "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
@@ -2269,19 +2412,274 @@ export default function TeamLeadDashboardPage() {
                               >
                                 {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
                               </span>
-                              {lv.status === "Pending" && (
+                              {lv.status === "Pending" ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleWithdrawMyLeave(lv)}
-                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F7F7] border border-[#DCE2E0] text-[#475569] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                  onClick={() => {
+                                    setSelectedLeaveReview(lv);
+                                    setIsLeaveReviewOpen(true);
+                                  }}
+                                  className="h-7 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[10.5px] font-semibold border-none cursor-pointer whitespace-nowrap"
                                 >
-                                  Withdraw
+                                  Review
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeaveReview(lv);
+                                    setIsLeaveReviewOpen(true);
+                                  }}
+                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  Details
                                 </button>
                               )}
                             </div>
                           </div>
                         ))}
                       </div>
+                    </>
+                  )
+                )}
+
+                {activeBottomTab === "my_attendance" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 bg-[#F8FCF3] border border-[#E4F2D3] px-3 py-2 rounded-xl">
+                      <p className="text-[11.5px] text-[#0E4D41] font-medium">
+                        Need to log a missed date or adjust your own check-in?
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openMyAttendanceModal(null)}
+                        className="h-7 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        + Request Attendance
+                      </button>
+                    </div>
+                    {myOwnAttendance.length === 0 ? (
+                      <div className="py-8 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 text-[12px] text-[#63716E]">
+                        No personal attendance records logged yet.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="sm:hidden space-y-2">
+                          {myOwnAttendance.map((a, idx) => (
+                            <MobileCardon
+                              key={`mob-my-att-${a.date}-${idx}`}
+                              defaultExpanded={false}
+                              title={a.date}
+                              subtitle={a.model}
+                              badge={
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                    a.status === "On-Time"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : a.status === "Late"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : "bg-[#E5E6E6] text-[#203430]"
+                                  )}
+                                >
+                                  {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
+                                </span>
+                              }
+                              summarySlot={
+                                <span className="text-[11px] text-[#63716E] tabular-nums">
+                                  In {a.in} · Out {a.out || "—"} · {a.duration}
+                                </span>
+                              }
+                              specs={[
+                                { label: "Check In", value: a.in },
+                                { label: "Check Out", value: a.out || "—" },
+                                { label: "Duration", value: a.duration },
+                                { label: "Work Model", value: a.model },
+                              ]}
+                              actionsSlot={
+                                <div className="flex items-center gap-2 w-full">
+                                  <button
+                                    type="button"
+                                    onClick={() => openMyAttendanceModal(a)}
+                                    className="flex-1 h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
+                                  </button>
+                                  {a.forwardedStatus === "Pending" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleWithdrawMyAttendanceFix(a)}
+                                      className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#475569] text-[11px] font-semibold cursor-pointer"
+                                    >
+                                      Withdraw
+                                    </button>
+                                  )}
+                                </div>
+                              }
+                            />
+                          ))}
+                        </div>
+                        <div className="hidden sm:block divide-y divide-[#EBECEB]">
+                          {myOwnAttendance.map((a, idx) => (
+                            <div
+                              key={`my-att-${a.date}-${idx}`}
+                              className="py-2.5 flex flex-row items-center justify-between gap-2 px-1"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-bold text-[#203430] tabular-nums">
+                                  {a.date} · {a.model}
+                                </p>
+                                <p className="text-[11px] text-[#63716E] tabular-nums">
+                                  In {a.in} · Out {a.out || "—"} · {a.duration}
+                                </p>
+                              </div>
+                              <div className="flex items-center justify-end gap-2 shrink-0">
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
+                                    a.status === "On-Time"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : a.status === "Late"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : "bg-[#E5E6E6] text-[#203430]"
+                                  )}
+                                >
+                                  {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openMyAttendanceModal(a)}
+                                  className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  {a.forwardedStatus === "Pending" ? "Update Fix" : "Request Fix"}
+                                </button>
+                                {a.forwardedStatus === "Pending" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawMyAttendanceFix(a)}
+                                    className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#475569] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                  >
+                                    Withdraw
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {activeBottomTab === "my_leaves" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 bg-[#F8FCF3] border border-[#E4F2D3] px-3 py-2 rounded-xl">
+                      <p className="text-[11.5px] text-[#0E4D41] font-medium">
+                        Personal leave requests &amp; remaining PTO balance
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openMyApplyLeave}
+                        className="h-7 px-2.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        + Apply Leave
+                      </button>
+                    </div>
+                    {myOwnLeaves.length === 0 ? (
+                      <div className="py-8 text-center border border-dashed border-[#E5E6E6] rounded-xl bg-[#F7F7F7]/40 text-[12px] text-[#63716E]">
+                        You have not submitted any leave requests yet.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="sm:hidden space-y-2">
+                          {myOwnLeaves.map((lv, idx) => (
+                            <MobileCardon
+                              key={`mob-my-lv-${lv.submit}-${idx}`}
+                              defaultExpanded={false}
+                              title={lv.type}
+                              subtitle={lv.duration}
+                              badge={
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
+                                    lv.status === "Approved"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : lv.status === "Pending"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : lv.status === "Cancelled"
+                                          ? "bg-slate-200 text-slate-600"
+                                          : "bg-[#0E4D41] text-white"
+                                  )}
+                                >
+                                  {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
+                                </span>
+                              }
+                              summarySlot={
+                                <span className="text-[11px] text-[#63716E] tabular-nums">
+                                  {lv.period}
+                                </span>
+                              }
+                              specs={[
+                                { label: "Period", value: lv.period },
+                                { label: "Duration", value: lv.duration },
+                                { label: "Note", value: lv.comment || lv.reason || "Submitted", fullWidth: true },
+                              ]}
+                              actionsSlot={
+                                lv.status === "Pending" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawMyLeave(lv)}
+                                    className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#475569] text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    Withdraw
+                                  </button>
+                                ) : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                        <div className="hidden sm:block divide-y divide-[#EBECEB]">
+                          {myOwnLeaves.map((lv, idx) => (
+                            <div
+                              key={`my-lv-${lv.submit}-${idx}`}
+                              className="py-2.5 flex flex-row items-center justify-between gap-2 px-1"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-bold text-[#203430]">
+                                  {lv.type} · {lv.duration}
+                                </p>
+                                <p className="text-[11px] text-[#63716E] tabular-nums truncate">
+                                  {lv.period} · {lv.comment || lv.reason || "Submitted"}
+                                </p>
+                              </div>
+                              <div className="flex items-center justify-end gap-2 shrink-0">
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center justify-center px-2 py-0.5 rounded-[7px] text-[10.5px] font-semibold whitespace-nowrap",
+                                    lv.status === "Approved"
+                                      ? "bg-[#35BFA3] text-white"
+                                      : lv.status === "Pending"
+                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                        : lv.status === "Cancelled"
+                                          ? "bg-slate-200 text-slate-600"
+                                          : "bg-[#0E4D41] text-white"
+                                  )}
+                                >
+                                  {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
+                                </span>
+                                {lv.status === "Pending" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawMyLeave(lv)}
+                                    className="h-7 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#475569] text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                                  >
+                                    Withdraw
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -2401,60 +2799,46 @@ export default function TeamLeadDashboardPage() {
                   <button
                     type="button"
                     onClick={handleOpenAddLeadTask}
-                    className="inline-flex items-center gap-1 text-[11px] bg-[#E4F2D3] hover:bg-[#d8ebc3] text-[#0E4D41] font-bold px-2.5 py-1 rounded-[8px] cursor-pointer border-none transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-[11px] bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3 w-3 text-[#0E4D41]" />
                     Add Task
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveMenu(activeMenu === "tlTasksMenu" ? null : "tlTasksMenu")
-                    }
-                    className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                  >
-                    <MoreHorizontal className="h-5 w-5" />
-                  </button>
-                  {activeMenu === "tlTasksMenu" && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[199]"
-                        onClick={() => setActiveMenu(null)}
-                      />
-                      <div className="absolute right-0 top-7 z-[200] w-44 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const remaining = tasks.filter((t) => !t.completed);
-                            setTasks(remaining);
-                            localStorage.setItem(
-                              `db_lead_tasks_${selfId}`,
-                              JSON.stringify(remaining)
-                            );
-                            setActiveMenu(null);
-                            showToast("Cleared completed tasks");
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Clear Completed
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTasks(DEFAULT_LEAD_TASKS);
-                            localStorage.setItem(
-                              `db_lead_tasks_${selfId}`,
-                              JSON.stringify(DEFAULT_LEAD_TASKS)
-                            );
-                            setActiveMenu(null);
-                          }}
-                          className="w-full text-left px-4 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                        >
-                          Reset Default Tasks
-                        </button>
-                      </div>
-                    </>
-                  )}
+                  <CardActionMenu
+                    open={activeMenu === "tlTasksMenu"}
+                    onOpenChange={(next) => setActiveMenu(next ? "tlTasksMenu" : null)}
+                    title="Lead Tasks"
+                    subtitle="Squad checklist options"
+                    desktopMenuWidthClass="w-44"
+                    triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                    iconClassName="h-5 w-5"
+                    actions={[
+                      {
+                        label: "Clear Completed",
+                        icon: <CheckCircle2 className="h-4 w-4" />,
+                        onClick: () => {
+                          const remaining = tasks.filter((t) => !t.completed);
+                          setTasks(remaining);
+                          localStorage.setItem(
+                            `db_lead_tasks_${selfId}`,
+                            JSON.stringify(remaining)
+                          );
+                          showToast("Cleared completed tasks");
+                        },
+                      },
+                      {
+                        label: "Reset Default Tasks",
+                        icon: <RotateCcw className="h-4 w-4" />,
+                        onClick: () => {
+                          setTasks(DEFAULT_LEAD_TASKS);
+                          localStorage.setItem(
+                            `db_lead_tasks_${selfId}`,
+                            JSON.stringify(DEFAULT_LEAD_TASKS)
+                          );
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -2513,7 +2897,7 @@ export default function TeamLeadDashboardPage() {
                 </h3>
 
                 <div className="flex items-center gap-1.5">
-                  <div className="flex items-center gap-0.5 bg-[#F7F7F7] p-0.5 rounded-[8px]">
+                  <div className="flex items-center gap-0.5 bg-[#F2F4F3] p-0.5 rounded-[8px]">
                     {(
                       [
                         { id: "all", label: "All" },
@@ -2526,10 +2910,10 @@ export default function TeamLeadDashboardPage() {
                         type="button"
                         onClick={() => setRecentActionFilter(f.id)}
                         className={cn(
-                          "px-2 py-0.5 text-[10px] font-semibold rounded-[6px] border-none cursor-pointer transition-colors",
+                          "px-2 py-0.5 text-[10px] rounded-[6px] border-none cursor-pointer transition-colors",
                           recentActionFilter === f.id
-                            ? "bg-[#35BFA3] text-white"
-                            : "bg-transparent text-[#63716E] hover:text-[#203430]"
+                            ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                            : "bg-transparent text-[#63716E] font-semibold hover:text-[#203430]"
                         )}
                       >
                         {f.label}
@@ -2537,53 +2921,37 @@ export default function TeamLeadDashboardPage() {
                     ))}
                   </div>
 
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveMenu(activeMenu === "tlRecentMenu" ? null : "tlRecentMenu")
-                      }
-                      className="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg border-none bg-transparent cursor-pointer"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-                    {activeMenu === "tlRecentMenu" && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-[199]"
-                          onClick={() => setActiveMenu(null)}
-                        />
-                        <div className="absolute right-0 top-7 z-[200] w-40 bg-white rounded-xl shadow-lg border border-[#E5E6E6] py-1 text-left">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenu(null);
-                              navigate("/inbox");
-                            }}
-                            className="w-full text-left px-3.5 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                          >
-                            Open Inbox
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const prev = [...recentActions];
-                              setRecentActions([]);
-                              localStorage.setItem(`db_lead_recent_actions_${selfId}`, JSON.stringify([]));
-                              setActiveMenu(null);
-                              showToast("Cleared recent actions", () => {
-                                setRecentActions(prev);
-                                localStorage.setItem(`db_lead_recent_actions_${selfId}`, JSON.stringify(prev));
-                              });
-                            }}
-                            className="w-full text-left px-3.5 py-2 text-[11px] text-[#203430] hover:bg-slate-50 font-semibold cursor-pointer border-none bg-transparent"
-                          >
-                            Clear Log
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <CardActionMenu
+                    open={activeMenu === "tlRecentMenu"}
+                    onOpenChange={(next) => setActiveMenu(next ? "tlRecentMenu" : null)}
+                    title="Recent Actions"
+                    subtitle="Activity history options"
+                    desktopMenuWidthClass="w-40"
+                    triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                    iconClassName="h-4 w-4"
+                    actions={[
+                      {
+                        label: "Open Inbox",
+                        icon: <ArrowUpRight className="h-4 w-4" />,
+                        tone: "primary",
+                        onClick: () => navigate("/inbox"),
+                      },
+                      {
+                        label: "Clear Log",
+                        icon: <RotateCcw className="h-4 w-4" />,
+                        tone: "danger",
+                        onClick: () => {
+                          const prev = [...recentActions];
+                          setRecentActions([]);
+                          localStorage.setItem(`db_lead_recent_actions_${selfId}`, JSON.stringify([]));
+                          showToast("Cleared recent actions", () => {
+                            setRecentActions(prev);
+                            localStorage.setItem(`db_lead_recent_actions_${selfId}`, JSON.stringify(prev));
+                          });
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -2661,7 +3029,7 @@ export default function TeamLeadDashboardPage() {
                 if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
                 fn?.();
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#E4F2D3] hover:bg-[#d8ecbe] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F2F4F3] text-[#0E4D41] text-[11px] font-bold border-none cursor-pointer shrink-0 flex items-center gap-1"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Undo</span>

@@ -42,16 +42,18 @@ export function MobileQuickActionBar({
       )}
     >
       <div className={cn("grid gap-1.5", gridColsClass)}>
-        {visibleActions.map((act) => {
-          const variant = act.variant ?? "neutral";
-          const styleClass =
-            variant === "mint"
-              ? "bg-[#35BFA3] text-white border-transparent hover:bg-[#28C2A9]"
-              : variant === "forest"
-                ? "bg-[#0E4D41] text-white border-transparent hover:bg-[#175f51]"
-                : variant === "sage"
-                  ? "bg-[#E4F2D3] text-[#0E4D41] border-transparent hover:bg-[#d8ebc3]"
-                  : "bg-[#F7F7F7] text-[#203430] border-[#DCE2E0] hover:bg-[#EBEFEF]";
+        {visibleActions.map((act, idx) => {
+          const requestedVariant = act.variant ?? "neutral";
+          const isPrimaryRequested = requestedVariant === "forest" || requestedVariant === "mint";
+          // Enforce strictly 1 primary CTA in the thumb bar (first primary requested, or fallback)
+          const hasEarlierPrimary = visibleActions
+            .slice(0, idx)
+            .some((prev) => prev.variant === "forest" || prev.variant === "mint");
+          const isPrimary = isPrimaryRequested && !hasEarlierPrimary;
+
+          const styleClass = isPrimary
+            ? "bg-[#0E4D41] text-white border-transparent hover:bg-[#0B3C32] shadow-2xs"
+            : "bg-white text-[#203430] border-[#DCE2E0] hover:bg-[#F7F9F8]";
 
           return (
             <button
@@ -59,7 +61,7 @@ export function MobileQuickActionBar({
               type="button"
               onClick={act.onClick}
               className={cn(
-                "h-9 px-1.5 rounded-lg border font-semibold text-[10.5px] leading-none flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all whitespace-nowrap shrink-0 min-w-0",
+                "h-9 px-2 rounded-xl border font-semibold text-[11px] leading-none flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all whitespace-nowrap shrink-0 min-w-0",
                 styleClass
               )}
             >
@@ -69,7 +71,7 @@ export function MobileQuickActionBar({
                 <span
                   className={cn(
                     "ml-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none tabular-nums shrink-0",
-                    variant === "mint" || variant === "forest"
+                    isPrimary
                       ? "bg-white/20 text-white"
                       : "bg-[#0E4D41] text-white"
                   )}

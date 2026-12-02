@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 const CATEGORY_OPTIONS: { id: "all" | AuditCategory; label: string }[] = [
   { id: "all", label: "All Activity" },
@@ -130,9 +131,9 @@ export default function AuditLogsPage() {
           <button
             type="button"
             onClick={handleExport}
-            className="h-10 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0b3c32] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex h-10 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
           >
-            <Download className="h-4 w-4 text-[#35BFA3]" />
+            <Download className="h-4 w-4 text-white/90" />
             <span>Download CSV ({filteredLogs.length})</span>
           </button>
         </section>
@@ -197,7 +198,7 @@ export default function AuditLogsPage() {
                     setCategory("all");
                     setSeverity("all");
                   }}
-                  className="h-10 px-3 rounded-xl bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="h-10 px-3 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -206,17 +207,17 @@ export default function AuditLogsPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 bg-[#F2F4F3] p-1 rounded-xl">
             {CATEGORY_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setCategory(opt.id)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer",
+                  "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                   category === opt.id
-                    ? "bg-[#0E4D41] text-white"
-                    : "bg-[#F8F9F8] text-[#63716E] hover:bg-[#E4F2D3] hover:text-[#0E4D41]"
+                    ? "bg-white text-[#0E4D41] font-bold shadow-xs"
+                    : "bg-transparent text-[#63716E] hover:text-[#203430]"
                 )}
               >
                 {opt.label}
@@ -225,33 +226,67 @@ export default function AuditLogsPage() {
           </div>
         </section>
 
-        {/* Audit Events Table / Mobile Cards */}
+        {/* Audit Events Table / Mobile Cardons */}
         <section className="bg-white rounded-[16px] border border-slate-100 shadow-2xs overflow-hidden">
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="md:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
             {filteredLogs.length === 0 ? (
-              <div className="p-10 text-center text-xs text-[#63716E]">
-                No activity matches your current filters.
+              <div className="p-10 text-center space-y-2.5 bg-white rounded-2xl border border-dashed border-[#DCE2E0]">
+                <FileClock className="h-6 w-6 text-[#63716E] mx-auto" />
+                <p className="text-xs font-bold text-[#203430]">No activity records found</p>
+                <p className="text-[11px] text-[#63716E]">
+                  No activity matches your current search or filters.
+                </p>
+                {(search || category !== "all" || severity !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setCategory("all");
+                      setSeverity("all");
+                    }}
+                    className="h-8 px-3 rounded-xl bg-white border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
               </div>
             ) : (
               filteredLogs.map((entry) => (
-                <div key={`m-${entry.id}`} className="p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-md">
-                      {CATEGORY_LABELS[entry.category] || entry.category}
+                <MobileCardon
+                  key={`m-${entry.id}`}
+                  defaultExpanded={false}
+                  title={entry.action}
+                  subtitle={`${entry.actor} · ${entry.timestamp}`}
+                  badge={
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0",
+                        entry.severity === "critical"
+                          ? "bg-[#0E4D41] text-white"
+                          : entry.severity === "warning"
+                          ? "bg-[#FFF8E7] text-[#8C6400]"
+                          : "bg-[#F2F4F3] text-[#63716E]"
+                      )}
+                    >
+                      {IMPACT_LABELS[entry.severity]}
                     </span>
-                    <span className="text-[11px] text-[#63716E]">{entry.timestamp}</span>
-                  </div>
-                  <p className="text-xs font-bold text-[#203430]">{entry.action}</p>
-                  <p className="text-xs text-[#63716E] leading-relaxed">{entry.details}</p>
-                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                    <span className="font-semibold text-[#203430]">
-                      {entry.actor} · {entry.actorRole}
-                    </span>
-                    <span className="font-medium text-[#63716E] truncate max-w-[140px]">
-                      {entry.target}
-                    </span>
-                  </div>
-                </div>
+                  }
+                  summarySlot={
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
+                      <span className="font-medium text-[#0E4D41]">
+                        {CATEGORY_LABELS[entry.category] || entry.category}
+                      </span>
+                      <span className="truncate max-w-[160px]">{entry.target}</span>
+                    </div>
+                  }
+                  specs={[
+                    { label: "Event ID", value: entry.id },
+                    { label: "Actor Role", value: entry.actorRole },
+                    { label: "Category", value: CATEGORY_LABELS[entry.category] || entry.category },
+                    { label: "Target", value: entry.target },
+                  ]}
+                  note={entry.details}
+                />
               ))
             )}
           </div>
@@ -272,8 +307,14 @@ export default function AuditLogsPage() {
               <tbody className="divide-y divide-slate-100">
                 {filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-xs text-[#63716E]">
-                      No activity matches your current filters.
+                    <td colSpan={7} className="py-12 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <FileClock className="h-6 w-6 text-[#63716E]" />
+                        <p className="text-xs font-bold text-[#203430]">No activity records found</p>
+                        <p className="text-[11px] text-[#63716E]">
+                          No activity matches your current filters.
+                        </p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -343,14 +384,14 @@ export default function AuditLogsPage() {
             id: "audit-export",
             label: "Download CSV",
             icon: <Download className="h-3.5 w-3.5" />,
-            variant: "mint",
+            variant: "forest",
             onClick: handleExport,
           },
           {
             id: "audit-roles",
             label: "Roles & Teams",
             icon: <Lock className="h-3.5 w-3.5" />,
-            variant: "sage",
+            variant: "neutral",
             onClick: () => navigate("/settings/roles"),
           },
           {

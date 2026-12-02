@@ -1,5 +1,6 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
 import { getCollection, saveCollection } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
@@ -35,6 +36,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/src/lib/utils";
 import { EmployeePerformanceProfile } from "../components/performance/EmployeePerformanceProfile";
 import { ReviewWorkflow } from "../components/performance/ReviewWorkflow";
+import { CardActionMenu } from "../components/ui/CardActionMenu";
+import { MobileCardon } from "../components/ui/MobileCardon";
 
 /*
  * EXPECTED JSON SCHEMA / RECORD FORMAT FOR THE EMPLOYEE DATABASE STORE (db_employees) WITH PERFORMANCE METRICS:
@@ -1070,7 +1073,7 @@ export default function PerformancePage() {
                           setShowTeamPerfMenu(!showTeamPerfMenu);
                           setShowCategoryMenu(false);
                         }}
-                        className="flex items-center gap-2 bg-[#F7F7F7] hover:bg-[#EBEBEB] px-3 py-1.5 rounded-[8px] text-[12px] font-medium text-[#203430] transition-colors cursor-pointer"
+                        className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
                       >
                         {teamPerfTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
                       </button>
@@ -1161,9 +1164,9 @@ export default function PerformancePage() {
                           setShowCategoryMenu(!showCategoryMenu);
                           setShowTeamPerfMenu(false);
                         }}
-                        className="flex items-center gap-2 bg-[#E4F2D3] hover:bg-[#d8ebc3] px-3 py-1.5 rounded-[8px] text-[12px] font-medium text-[#0E4D41] transition-colors cursor-pointer"
+                        className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
                       >
-                        {categoryTimeframe} <ChevronDown className="h-3 w-3 text-[#0E4D41]" />
+                        {categoryTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
                       </button>
                       {showCategoryMenu && (
                         <div className="absolute right-0 top-8 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
@@ -1332,12 +1335,12 @@ export default function PerformancePage() {
                         e.stopPropagation();
                         setShowTableMenu(!showTableMenu);
                       }}
-                      className="flex items-center gap-2 bg-[#E4F2D3] hover:bg-[#d8ebc3] h-[34px] px-3 rounded-[8px] text-[12px] font-medium text-[#0E4D41] transition-colors cursor-pointer"
+                      className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] h-[34px] px-3 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
                     >
-                      {tableTimeframe} <ChevronDown className="h-3 w-3 text-[#0E4D41]" />
+                      {tableTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
                     </button>
                     {showTableMenu && (
-                      <div className="absolute right-0 top-9.5 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
+                      <div className="absolute left-0 sm:left-auto sm:right-0 top-9.5 z-30 w-36 max-w-[calc(100vw-24px)] bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
                         {["This Month", "Last Month", "This Quarter", "This Year"].map((opt) => (
                           <button
                             key={opt}
@@ -1364,10 +1367,10 @@ export default function PerformancePage() {
                 </div>
               </div>
 
-              {/* Mobile Scorecard Cards (< sm) */}
-              <div className="sm:hidden divide-y divide-[#E5E6E6]">
+              {/* Mobile Scorecard Cardons (< sm) */}
+              <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
                 {paginatedEmployees.length === 0 ? (
-                  <div className="px-4 py-12 text-center space-y-2">
+                  <div className="px-4 py-10 text-center space-y-2 rounded-2xl bg-white border border-[#EBECEB]">
                     <div className="h-10 w-10 bg-slate-50 border border-slate-100 rounded-full flex items-center justify-center shadow-sm text-slate-400 mx-auto">
                       <TrendingUp className="h-4 w-4" />
                     </div>
@@ -1379,82 +1382,81 @@ export default function PerformancePage() {
                         ? `No employees match "${searchQuery}". Clear your search query to see all scorecards.`
                         : "There are currently no performance reviews recorded."}
                     </p>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                      >
+                        Clear Search
+                      </button>
+                    )}
                   </div>
                 ) : (
                   paginatedEmployees.map((e) => {
                     const state = checkOverdueReviews(e);
+                    const scoreBadge =
+                      e.score !== undefined && e.score !== null ? (
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E4F2D3] text-[#0E4D41] whitespace-nowrap">
+                          {e.score}%
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F7F7F7] text-[10px] text-[#63716E] font-semibold whitespace-nowrap">
+                          Pending
+                        </span>
+                      );
                     return (
-                      <div
+                      <MobileCardon
                         key={`mob-${e.id}`}
-                        onClick={() => {
-                          setSelectedEmployee(e);
-                          setModalStep(1);
-                          setShowModal(true);
-                        }}
-                        className="p-4 space-y-2.5 active:bg-[#F7F7F7] transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={e.avatar}
-                              className="h-8.5 w-8.5 rounded-full object-cover shadow-xs border border-slate-100 shrink-0"
-                              alt={e.name}
-                            />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[13px] font-bold text-[#203430] truncate">
-                                  {e.name}
-                                </span>
-                                {state.hasAny && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 uppercase shrink-0">
-                                    Due
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-[#63716E] truncate">
-                                {e.role} · {e.id}
-                              </p>
-                            </div>
-                          </div>
-
-                          {e.score !== undefined && e.score !== null ? (
-                            <span className="inline-block px-2.5 py-1 rounded-md text-[12px] font-bold bg-[#E4F2D3] text-[#0E4D41] shrink-0">
-                              {e.score}%
+                        title={e.name}
+                        subtitle={`${e.role} · ${e.id}`}
+                        avatar={
+                          <img
+                            src={e.avatar}
+                            className="h-9 w-9 rounded-full object-cover shadow-xs border border-slate-100"
+                            alt={e.name}
+                          />
+                        }
+                        badge={scoreBadge}
+                        summarySlot={
+                          <div className="flex items-center justify-between gap-2 text-[11px] bg-[#F7F9F8] rounded-xl px-2.5 py-1.5">
+                            <span className="text-[#63716E] truncate">
+                              Team <strong className="text-[#203430]">{e.teamwork ?? "—"}</strong> · Quality <strong className="text-[#203430]">{e.quality ?? "—"}</strong>
                             </span>
-                          ) : (
-                            <span className="text-[10px] text-[#A4ACAB] font-medium shrink-0">
-                              Not Evaluated
+                            {state.hasAny && (
+                              <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                Review Due
+                              </span>
+                            )}
+                          </div>
+                        }
+                        specs={[
+                          { label: "Teamwork", value: e.teamwork ? `${e.teamwork} / 5.0` : "—" },
+                          { label: "Work Quality", value: e.quality ? `${e.quality} / 5.0` : "—" },
+                          { label: "Problem Solving", value: e.problem ? `${e.problem} / 5.0` : "—" },
+                          { label: "Time Management", value: e.time ? `${e.time} / 5.0` : "—" },
+                          { label: "Department", value: e.dept || "—" },
+                          { label: "Review Cycle", value: state.hasAny ? "Appraisal Due" : "Up to Date" },
+                        ]}
+                        actionsSlot={
+                          <div className="w-full flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-[#63716E] truncate">
+                              Overall Score: <strong className="text-[#0E4D41]">{e.score !== undefined && e.score !== null ? `${e.score}/100` : "Not rated"}</strong>
                             </span>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#F7F7F7] px-2.5 py-2 text-center text-[10px]">
-                          <div>
-                            <p className="text-[#63716E]">Team</p>
-                            <p className="font-bold text-[#203430]">
-                              {e.teamwork ?? "—"}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedEmployee(e);
+                                setModalStep(1);
+                                setShowModal(true);
+                              }}
+                              className="h-8 px-3 rounded-xl bg-[#0E4D41] text-white text-[11px] font-bold border-none cursor-pointer whitespace-nowrap"
+                            >
+                              View &amp; Review
+                            </button>
                           </div>
-                          <div>
-                            <p className="text-[#63716E]">Quality</p>
-                            <p className="font-bold text-[#203430]">
-                              {e.quality ?? "—"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[#63716E]">Problem</p>
-                            <p className="font-bold text-[#203430]">
-                              {e.problem ?? "—"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[#63716E]">Time</p>
-                            <p className="font-bold text-[#203430]">
-                              {e.time ?? "—"}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                        }
+                      />
                     );
                   })
                 )}
@@ -1544,6 +1546,15 @@ export default function PerformancePage() {
                             <p className="text-[11px] text-[#63716E] max-w-sm mx-auto leading-relaxed">
                               {searchQuery ? `No employees match "${searchQuery}". Clear your search query to see all scorecards.` : "There are currently no performance reviews recorded."}
                             </p>
+                            {searchQuery && (
+                              <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                className="mt-1 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                              >
+                                Clear Search
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1570,11 +1581,11 @@ export default function PerformancePage() {
                                 />
                                 <div className="flex flex-col">
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[13px] font-bold text-[#203430] leading-none whitespace-nowrap group-hover:text-[#35BFA3] transition-colors">
+                                    <span className="text-[13px] font-bold text-[#203430] leading-none whitespace-nowrap group-hover:text-[#0E4D41] transition-colors">
                                       {e.name}
                                     </span>
                                     {state.hasAny && (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-tight shrink-0">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-tight shrink-0">
                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                                         Due
                                       </span>
@@ -1691,7 +1702,7 @@ export default function PerformancePage() {
                         className={cn(
                           "h-8 min-w-[32px] px-2 flex items-center justify-center rounded-[8px] text-[12px] font-bold transition-colors cursor-pointer",
                           currentPage === pNum
-                            ? "bg-[#35BFA3] text-white shadow-xs"
+                            ? "bg-[#0E4D41] text-white shadow-xs"
                             : "bg-[#F5F5F5] text-[#203430] hover:bg-[#EBEBEB]"
                         )}
                       >
@@ -1721,44 +1732,29 @@ export default function PerformancePage() {
                   <h3 className="text-[16px] font-bold text-[#203430]">
                     Average Performance
                   </h3>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveCardMenu(activeCardMenu === "avg" ? null : "avg");
-                      }}
-                      className="p-1 rounded-md hover:bg-slate-100 transition-colors text-[#63716E]"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-                    {activeCardMenu === "avg" && (
-                      <div className="absolute right-0 top-7 z-30 w-44 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showToast("KPI calculation criteria loaded.");
-                            setActiveCardMenu(null);
-                          }}
-                          className="w-full text-left px-3.5 py-1.5 text-[12px] text-[#203430] hover:bg-slate-50 font-medium flex items-center gap-2"
-                        >
-                          <Eye className="h-3.5 w-3.5 text-[#63716E]" />
-                          <span>View Scoring Rubric</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showToast("Average performance report exported.");
-                            setActiveCardMenu(null);
-                          }}
-                          className="w-full text-left px-3.5 py-1.5 text-[12px] text-[#203430] hover:bg-slate-50 font-medium flex items-center gap-2"
-                        >
-                          <Download className="h-3.5 w-3.5 text-[#63716E]" />
-                          <span>Export Summary</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <CardActionMenu
+                    open={activeCardMenu === "avg"}
+                    onOpenChange={(next) => setActiveCardMenu(next ? "avg" : null)}
+                    title="Average Performance"
+                    subtitle="KPI calculation & summary options"
+                    desktopMenuWidthClass="w-44"
+                    triggerClassName="p-1 rounded-md hover:bg-slate-100 text-[#63716E]"
+                    iconClassName="h-4 w-4 text-[#63716E]"
+                    actions={[
+                      {
+                        label: "View Scoring Rubric",
+                        description: "See weights for teamwork, quality & speed",
+                        icon: <Eye className="h-3.5 w-3.5 text-[#63716E]" />,
+                        onClick: () => showToast("KPI calculation criteria loaded."),
+                      },
+                      {
+                        label: "Export Summary",
+                        description: "Download current cycle performance snapshot",
+                        icon: <Download className="h-3.5 w-3.5 text-[#63716E]" />,
+                        onClick: () => showToast("Average performance report exported."),
+                      },
+                    ]}
+                  />
                 </div>
 
                 {employees.length === 0 ? (
@@ -1783,33 +1779,23 @@ export default function PerformancePage() {
                 <h3 className="text-[16px] font-bold text-[#203430]">
                   Top Performers
                 </h3>
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveCardMenu(activeCardMenu === "top" ? null : "top");
-                    }}
-                    className="p-1 rounded-md hover:bg-slate-100 transition-colors text-[#63716E]"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-                  {activeCardMenu === "top" && (
-                    <div className="absolute right-0 top-7 z-30 w-44 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          showToast("Top performer leaderboard refreshed.");
-                          setActiveCardMenu(null);
-                        }}
-                        className="w-full text-left px-3.5 py-1.5 text-[12px] text-[#203430] hover:bg-slate-50 font-medium flex items-center gap-2"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5 text-[#63716E]" />
-                        <span>Refresh Rankings</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                <CardActionMenu
+                  open={activeCardMenu === "top"}
+                  onOpenChange={(next) => setActiveCardMenu(next ? "top" : null)}
+                  title="Top Performers"
+                  subtitle="Leaderboard options"
+                  desktopMenuWidthClass="w-44"
+                  triggerClassName="p-1 rounded-md hover:bg-slate-100 text-[#63716E]"
+                  iconClassName="h-4 w-4 text-[#63716E]"
+                  actions={[
+                    {
+                      label: "Refresh Rankings",
+                      description: "Recalculate leaderboard from latest reviews",
+                      icon: <RefreshCw className="h-3.5 w-3.5 text-[#63716E]" />,
+                      onClick: () => showToast("Top performer leaderboard refreshed."),
+                    },
+                  ]}
+                />
               </div>
 
               <div className="flex-1 divide-y divide-[#E5E6E6]">
@@ -1860,33 +1846,23 @@ export default function PerformancePage() {
                   <h3 className="text-[16px] font-bold text-[#203430]">
                     Time Management Alerts
                   </h3>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveCardMenu(activeCardMenu === "alert" ? null : "alert");
-                      }}
-                      className="p-1 rounded-md hover:bg-slate-100 transition-colors text-[#63716E]"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-                    {activeCardMenu === "alert" && (
-                      <div className="absolute right-0 top-7 z-30 w-44 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showToast("All time alerts marked as acknowledged.");
-                            setActiveCardMenu(null);
-                          }}
-                          className="w-full text-left px-3.5 py-1.5 text-[12px] text-[#203430] hover:bg-slate-50 font-medium flex items-center gap-2"
-                        >
-                          <Check className="h-3.5 w-3.5 text-[#63716E]" />
-                          <span>Mark Acknowledged</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <CardActionMenu
+                    open={activeCardMenu === "alert"}
+                    onOpenChange={(next) => setActiveCardMenu(next ? "alert" : null)}
+                    title="Time Management Alerts"
+                    subtitle="Alert actions"
+                    desktopMenuWidthClass="w-44"
+                    triggerClassName="p-1 rounded-md hover:bg-slate-100 text-[#63716E]"
+                    iconClassName="h-4 w-4 text-[#63716E]"
+                    actions={[
+                      {
+                        label: "Mark Acknowledged",
+                        description: "Dismiss current shift & punctuality flags",
+                        icon: <Check className="h-3.5 w-3.5 text-[#63716E]" />,
+                        onClick: () => showToast("All time alerts marked as acknowledged."),
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div className="divide-y divide-[#E5E6E6]">
@@ -1965,9 +1941,9 @@ export default function PerformancePage() {
               {modalStep === 1 && (
                 <div id="step-1" className="flex flex-col flex-1 min-h-0">
                   <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 shrink-0 pr-10">
-                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Performance Actions
-                    </h1>
+                    </h2>
                     <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Choose an action for {selectedEmployee.name} ({selectedEmployee.id})
                     </p>
@@ -2006,7 +1982,7 @@ export default function PerformancePage() {
                           <div className="mx-3.5 sm:mx-6 mb-3 sm:mb-4 p-2.5 sm:p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-[#7a4100] flex gap-2 items-start">
                             <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                             <div className="flex-1">
-                              <h4 className="text-[11px] font-extrabold tracking-tight uppercase">
+                              <h4 className="text-[11px] font-bold tracking-tight uppercase">
                                 Review Timing Due:
                               </h4>
                               <p className="text-[11px] font-medium leading-relaxed mt-0.5">
@@ -2026,7 +2002,7 @@ export default function PerformancePage() {
                       <div className="mx-3.5 sm:mx-6 mb-3 sm:mb-4 p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex gap-2 items-start">
                         <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
                         <div className="flex-1">
-                          <h4 className="text-[11px] font-extrabold tracking-tight uppercase text-slate-700">
+                          <h4 className="text-[11px] font-bold tracking-tight uppercase text-slate-700">
                             Newly Onboarded Employee
                           </h4>
                           <p className="text-[11px] font-medium leading-relaxed mt-0.5">
@@ -2040,10 +2016,10 @@ export default function PerformancePage() {
                     <div className="px-3.5 sm:px-6 pb-3.5 sm:pb-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                       <button
                         type="button"
-                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
+                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#0E4D41] hover:bg-[#F7F9F8] transition-all text-left rounded-xl cursor-pointer"
                         onClick={() => setModalStep(2)}
                       >
-                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors shrink-0">
+                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#0E4D41] group-hover:text-white transition-colors shrink-0">
                           <ClipboardSignature className="h-4.5 w-4.5" />
                         </div>
                         <div className="min-w-0">
@@ -2058,13 +2034,13 @@ export default function PerformancePage() {
 
                       <button
                         type="button"
-                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#35BFA3] hover:bg-[#E4F2D3]/15 transition-all text-left rounded-xl cursor-pointer"
+                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#0E4D41] hover:bg-[#F7F9F8] transition-all text-left rounded-xl cursor-pointer"
                         onClick={() => {
                           setCurrentView("previous-reports");
                           setShowModal(false);
                         }}
                       >
-                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-slate-100 text-[#0E4D41] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors shrink-0">
+                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#0E4D41] group-hover:text-white transition-colors shrink-0">
                           <History className="h-4.5 w-4.5" />
                         </div>
                         <div className="min-w-0">
@@ -2094,9 +2070,9 @@ export default function PerformancePage() {
               {modalStep === 2 && (
                 <div id="step-2" className="flex flex-col flex-1 min-h-0">
                   <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 border-b border-slate-100 shrink-0 pr-10">
-                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Select Review Period
-                    </h1>
+                    </h2>
                     <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Define the evaluation timeline structure for {selectedEmployee.name}.
                     </p>
@@ -2126,9 +2102,9 @@ export default function PerformancePage() {
                       <label
                         key={period.id}
                         className={cn(
-                          "relative flex items-center p-3 sm:p-3.5 border rounded-xl cursor-pointer hover:bg-[#F7F7F7] transition-all group",
+                          "relative flex items-center p-3 sm:p-3.5 border rounded-xl cursor-pointer hover:bg-[#F7F9F8] transition-all group",
                           selectedPeriod === period.id
-                            ? "border-[#35BFA3] bg-[#E4F2D3]/20"
+                            ? "border-[#0E4D41] bg-[#F4F8F6]"
                             : "border-[#E5E6E6]"
                         )}
                       >
@@ -2172,7 +2148,7 @@ export default function PerformancePage() {
                     <button
                       type="button"
                       onClick={startReviewForEmployee}
-                      className="bg-[#35BFA3] hover:bg-[#2CA88E] text-white font-bold text-xs h-9 px-4 sm:px-5 rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-2"
+                      className="bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold text-xs h-9 px-4 sm:px-5 rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-2"
                     >
                       <span>Confirm & Start Review</span>
                     </button>
@@ -2183,9 +2159,9 @@ export default function PerformancePage() {
               {modalStep === 3 && (
                 <div id="step-3" className="flex flex-col flex-1 min-h-0">
                   <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-6 pb-2.5 sm:pb-4 border-b border-slate-100 shrink-0 pr-10">
-                    <h1 className="text-base sm:text-xl font-bold text-[#203430] tracking-tight">
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#203430] tracking-tight">
                       Performance History
-                    </h1>
+                    </h2>
                     <p className="text-[11px] sm:text-xs text-[#63716E] mt-0.5 sm:mt-1">
                       Historical report cards and approval trail logs for {selectedEmployee.name}.
                     </p>
@@ -2205,7 +2181,7 @@ export default function PerformancePage() {
                             <span className="text-[12.5px] sm:text-[13px] font-bold text-[#203430] truncate">
                               {historyItem.period}
                             </span>
-                            <span className="text-[10px] font-extrabold text-[#0E4D41] uppercase tracking-wide whitespace-nowrap">
+                            <span className="text-[10px] font-bold text-[#0E4D41] uppercase tracking-wide whitespace-nowrap">
                               {historyItem.status}
                             </span>
                           </div>
@@ -2246,26 +2222,36 @@ export default function PerformancePage() {
         )}
       </AnimatePresence>
 
-      {/* Footer */}
-      <footer className="mt-10 sm:mt-16 py-6 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
-        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-12">
-          <p className="text-[12px] font-bold text-[#203430]">
-            Copyright © 2025 Peterdraw
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-            {["Privacy Policy", "Term and conditions", "Contact"].map((l) => (
-              <a
-                key={l}
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                className="text-[12px] text-[#63716E] hover:text-[#35BFA3] transition-colors whitespace-nowrap"
-              >
-                {l}
-              </a>
-            ))}
-          </div>
-        </div>
-      </footer>
+      {currentView === "dashboard" && (
+        <MobileQuickActionBar
+          actions={[
+            {
+              id: "perf-review-first",
+              label: "Start Review",
+              icon: <ClipboardSignature className="h-3.5 w-3.5" />,
+              variant: "forest",
+              badge: employees.filter((e) => checkOverdueReviews(e).hasAny).length,
+              onClick: () => {
+                const dueEmp =
+                  employees.find((e) => checkOverdueReviews(e).hasAny) ||
+                  paginatedEmployees[0];
+                if (dueEmp) {
+                  setSelectedEmployee(dueEmp);
+                  setModalStep(1);
+                  setShowModal(true);
+                }
+              },
+            },
+            {
+              id: "perf-sort-score",
+              label: sortField === "score" && sortDirection === "asc" ? "Lowest First" : "Top Rated",
+              icon: <Award className="h-3.5 w-3.5" />,
+              variant: "neutral",
+              onClick: () => handleSort("score"),
+            },
+          ]}
+        />
+      )}
     </AppLayout>
   );
 }

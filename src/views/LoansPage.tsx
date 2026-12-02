@@ -1,7 +1,9 @@
 import * as React from "react";
 import { HandCoins, Wallet, CalendarClock, BadgeCheck, Plus, Eye, Lock, Search, Info } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
+import { MobileCardon } from "../components/ui/MobileCardon";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../lib/utils";
@@ -87,13 +89,13 @@ export default function LoansPage() {
         <RoleScopeBanner module="payroll" />
 
         {!canIssue && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2.5 text-xs text-[#63716E]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2 text-[11px] sm:text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             View only — loans and advances are issued by the Finance manager.
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           <FinanceStatCard label="Active Loans" value={String(active.length)} chip={`${loans.length} issued`} icon={HandCoins} highlight />
           <FinanceStatCard label="Outstanding" value={format(totalOutstanding)} chip="to recover" icon={Wallet} />
           <FinanceStatCard label="Monthly Recovery" value={format(monthly)} chip="via payroll" icon={CalendarClock} />
@@ -103,31 +105,105 @@ export default function LoansPage() {
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
           <div className="flex flex-col gap-3 mb-4">
             <div>
-              <h3 className="text-[16px] font-bold text-[#203430]">Loan Register</h3>
+              <h3 className="font-display text-[16px] font-bold text-[#203430]">Loan Register</h3>
               <p className="text-[11px] text-[#63716E]">
                 Installments are deducted in payroll; a repayment is recorded only when that period is paid.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <FilterTabs<Tab> tabs={TABS} value={tab} onChange={setTab} counts={counts} />
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#A4ACAB]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search loan or employee"
-                  className="h-9 w-56 pl-8 pr-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#35BFA3]"
+                  className="h-9 w-full sm:w-56 pl-8 pr-3 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl text-xs text-[#203430] outline-none focus:border-[#0E4D41]"
                 />
               </div>
               {canIssue && (
-                <button type="button" className={cn(primaryBtn, "ml-auto")} onClick={() => setCreating(true)}>
+                <button type="button" className={cn(primaryBtn, "hidden sm:inline-flex sm:ml-auto")} onClick={() => setCreating(true)}>
                   <Plus className="h-3.5 w-3.5" /> New Loan / Advance
                 </button>
               )}
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Loan Cardons (< sm) */}
+          <div className="sm:hidden space-y-2.5">
+            {rows.length === 0 ? (
+              <div className="px-4 py-10 text-center rounded-2xl border border-[#EBECEB] bg-[#F8FAF9]">
+                <p className="text-[13px] font-bold text-[#203430]">No loans in this view</p>
+                <p className="text-[11px] text-[#63716E] mt-0.5">Try switching tabs or clearing your search.</p>
+                {(query.trim() || tab !== "All") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setTab("All");
+                    }}
+                    className="mt-3 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              rows.map((l) => {
+                const emp = empById.get(l.employeeId);
+                const pct = l.principal ? Math.min(100, (repaidTotal(l) / l.principal) * 100) : 0;
+                return (
+                  <MobileCardon
+                    key={`mob-${l.id}`}
+                    avatar={
+                      emp?.avatar ? (
+                        <img src={emp.avatar} alt={emp.name} className="h-9 w-9 rounded-full object-cover" />
+                      ) : (
+                        <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
+                      )
+                    }
+                    title={emp?.name || l.employeeId}
+                    subtitle={`${l.type} · ${l.id}`}
+                    badge={<StatusPill status={isActive(l) ? "Active" : "Closed"} />}
+                    summarySlot={
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#63716E]">
+                            Outstanding: <strong className="text-[#0E4D41]">{format(outstanding(l))}</strong>
+                          </span>
+                          <span className="font-semibold text-[#203430]">{pct.toFixed(0)}% repaid</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#F0F2F1] overflow-hidden">
+                          <div className="h-full rounded-full bg-[#35BFA3]" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    }
+                    specs={[
+                      { label: "Principal", value: format(l.principal) },
+                      { label: "Installment", value: `${format(l.installment)} / mo` },
+                      { label: "Total Repaid", value: format(repaidTotal(l)) },
+                      { label: "Remaining Payments", value: `${remainingInstallments(l)} month(s)` },
+                    ]}
+                    note={l.reason}
+                    actionsSlot={
+                      <div className="w-full flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-[#63716E] truncate">Issued {l.issuedOn}</span>
+                        <button
+                          type="button"
+                          onClick={() => setViewing(l)}
+                          className="h-8 px-3 rounded-xl text-[11px] font-bold bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Eye className="h-3 w-3 text-[#0E4D41]" /> View Ledger
+                        </button>
+                      </div>
+                    }
+                  />
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[780px]">
               <thead className={tableHead}>
                 <tr className="border-b border-[#EBECEB]">
@@ -145,14 +221,26 @@ export default function LoansPage() {
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-6 py-14 text-center text-[12px] text-[#63716E]">
-                      No loans in this view.
+                      <p className="font-bold text-[#203430]">No loans in this view.</p>
+                      {(query.trim() || tab !== "All") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuery("");
+                            setTab("All");
+                          }}
+                          className="mt-2.5 h-8 px-3.5 rounded-lg bg-white border border-[#DCE2E0] text-xs font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ) : (
                   rows.map((l) => {
                     const pct = l.principal ? Math.min(100, (repaidTotal(l) / l.principal) * 100) : 0;
                     return (
-                      <tr key={l.id} className="hover:bg-[#F8FCF3] transition-colors">
+                      <tr key={l.id} className="hover:bg-[#F8FAF9] transition-colors">
                         <td className="px-4 py-3 whitespace-nowrap">
                           <p className="font-bold text-[#203430]">{l.id}</p>
                           <p className="text-[10px] text-[#A4ACAB]">{l.type}</p>
@@ -160,21 +248,21 @@ export default function LoansPage() {
                         <td className="px-4 py-3">
                           <EmployeeCell employee={empById.get(l.employeeId)} fallbackId={l.employeeId} />
                         </td>
-                        <td className="px-4 py-3 text-[#203430] whitespace-nowrap">{format(l.principal)}</td>
-                        <td className="px-4 py-3 text-[#203430] whitespace-nowrap">
+                        <td className="px-4 py-3 text-[#203430] whitespace-nowrap tabular-nums">{format(l.principal)}</td>
+                        <td className="px-4 py-3 text-[#203430] whitespace-nowrap tabular-nums">
                           {format(l.installment)}
                           <span className="text-[#A4ACAB]"> / mo</span>
                         </td>
                         <td className="px-4 py-3 w-40">
-                          <div className="flex items-center justify-between text-[10px] text-[#63716E] mb-1">
+                          <div className="flex items-center justify-between text-[10px] text-[#63716E] mb-1 tabular-nums">
                             <span>{format(repaidTotal(l))}</span>
                             <span>{pct.toFixed(0)}%</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-[#F7F7F7] overflow-hidden">
-                            <div className="h-full rounded-full bg-[#35BFA3]" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-[#0E4D41]" style={{ width: `${pct}%` }} />
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-bold text-[#0E4D41] whitespace-nowrap">{format(outstanding(l))}</td>
+                        <td className="px-4 py-3 font-bold text-[#0E4D41] whitespace-nowrap tabular-nums">{format(outstanding(l))}</td>
                         <td className="px-4 py-3">
                           <StatusPill status={isActive(l) ? "Active" : "Closed"} />
                         </td>
@@ -182,9 +270,9 @@ export default function LoansPage() {
                           <button
                             type="button"
                             onClick={() => setViewing(l)}
-                            className="h-7 px-3 rounded-[8px] text-[11px] font-bold bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41] cursor-pointer inline-flex items-center gap-1"
+                            className="h-7 px-3 rounded-[8px] text-[11px] font-bold bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer inline-flex items-center gap-1"
                           >
-                            <Eye className="h-3 w-3" /> View
+                            <Eye className="h-3 w-3 text-[#0E4D41]" /> View
                           </button>
                         </td>
                       </tr>
@@ -261,6 +349,28 @@ export default function LoansPage() {
           }}
         />
       )}
+      <MobileQuickActionBar
+        actions={[
+          ...(canIssue
+            ? [
+                {
+                  id: "loan-new",
+                  label: "Issue Loan",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "forest" as const,
+                  onClick: () => setCreating(true),
+                },
+              ]
+            : []),
+          {
+            id: "loan-filter",
+            label: tab === "Active" ? "Show All" : "Active Loans",
+            badge: tab === "Active" ? undefined : active.length,
+            variant: "neutral",
+            onClick: () => setTab(tab === "Active" ? "All" : "Active"),
+          },
+        ]}
+      />
     </AppLayout>
   );
 }

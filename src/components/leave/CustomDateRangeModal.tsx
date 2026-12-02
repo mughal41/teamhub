@@ -54,8 +54,8 @@ export function CustomDateRangeModal({
         </div>
         <div className="flex items-center justify-between pb-2.5 border-b border-[#EBECEB] mb-3">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-[#35BFA3]" />
-            <h3 className="text-[14.5px] sm:text-[15px] font-bold text-[#203430]">Custom Date Range</h3>
+            <Calendar className="h-4 w-4 text-[#0E4D41]" />
+            <h3 className="font-display text-[14.5px] sm:text-[15px] font-bold text-[#203430]">Custom Date Range</h3>
           </div>
           <button
             type="button"
@@ -82,7 +82,7 @@ export function CustomDateRangeModal({
                 setStart(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
+              className="w-full text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl px-3 py-2 focus:outline-none focus:border-[#0E4D41] tabular-nums"
               required
             />
           </div>
@@ -99,7 +99,7 @@ export function CustomDateRangeModal({
                 setEnd(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#35BFA3]"
+              className="w-full text-[12px] font-semibold text-[#203430] bg-[#F7F7F7] border border-[#EBECEB] rounded-xl px-3 py-2 focus:outline-none focus:border-[#0E4D41] tabular-nums"
               required
             />
           </div>
@@ -108,13 +108,13 @@ export function CustomDateRangeModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-3.5 border border-[#EBECEB] bg-white hover:bg-slate-50 text-[#63716E] font-semibold text-[11.5px] rounded-xl cursor-pointer"
+              className="h-9 px-3.5 border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] font-semibold text-[11.5px] rounded-xl cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-9 px-4 bg-[#35BFA3] hover:bg-[#2ea88f] text-white font-bold text-[11.5px] rounded-xl cursor-pointer transition-colors"
+              className="h-9 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-bold text-[11.5px] rounded-xl cursor-pointer transition-colors"
             >
               Apply Range
             </button>

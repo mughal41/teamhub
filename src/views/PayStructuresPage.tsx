@@ -242,7 +242,7 @@ export default function PayStructuresPage() {
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <h2 className="text-[18px] font-bold text-[#203430] tracking-[-0.03em] leading-tight">
+              <h2 className="font-display text-[18px] sm:text-[20px] font-bold text-[#203430] tracking-[-0.02em] leading-tight">
                 Pay Structures
               </h2>
               <p className="text-xs text-[#63716E]">
@@ -251,14 +251,14 @@ export default function PayStructuresPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setEditorMode("create");
                 setJustCreatedStructure(null);
               }}
-              className="h-[34px] px-3.5 bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="h-9 px-4 bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Structure</span>
@@ -283,15 +283,24 @@ export default function PayStructuresPage() {
                   placeholder="Search structures..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-8 pl-8 pr-3 text-xs bg-[#F7F7F7] border border-[#EBECEB] rounded-lg outline-none focus:border-[#35BFA3]"
+                  className="w-full h-9 pl-8 pr-3 text-xs bg-[#F7F9F8] border border-[#EBECEB] rounded-lg outline-none focus:border-[#0E4D41]"
                 />
               </div>
 
               {/* Directory List */}
               <div className="space-y-1.5 max-h-[240px] lg:max-h-none overflow-y-auto pr-0.5">
                 {filteredStructures.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#63716E]">
-                    No pay structures found.
+                  <div className="py-8 text-center text-xs text-[#63716E] space-y-2">
+                    <p>No pay structures found.</p>
+                    {searchTerm.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchTerm("")}
+                        className="h-7 px-3 rounded-lg bg-white border border-[#DCE2E0] text-[11px] font-bold text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                      >
+                        Clear Search
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredStructures.map((struc) => {
@@ -309,8 +318,8 @@ export default function PayStructuresPage() {
                         className={cn(
                           "p-3 rounded-xl border text-left cursor-pointer transition-all",
                           isSelected
-                            ? "bg-[#E4F2D3]/50 border-[#35BFA3] shadow-2xs"
-                            : "bg-white border-[#EBECEB] hover:bg-[#F7F7F7]"
+                            ? "bg-[#F8FAF9] border-[#0E4D41] shadow-2xs"
+                            : "bg-white border-[#EBECEB] hover:bg-[#F7F9F8]"
                         )}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -322,7 +331,7 @@ export default function PayStructuresPage() {
                           >
                             {struc.name}
                           </span>
-                          <span className="text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41] px-1.5 py-0.2 rounded-full">
+                          <span className="text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41] px-2 py-0.5 rounded-full">
                             {struc.status}
                           </span>
                         </div>
@@ -331,9 +340,9 @@ export default function PayStructuresPage() {
                           {struc.description}
                         </p>
 
-                        <div className="flex items-center justify-between text-[10px] text-[#63716E]">
+                        <div className="flex items-center justify-between text-[10px] text-[#63716E] tabular-nums">
                           <span className="flex items-center gap-1 font-medium">
-                            <Users className="h-3 w-3 text-[#35BFA3]" />
+                            <Users className="h-3 w-3 text-[#0E4D41]" />
                             {assignedCount} Assigned Staff
                           </span>
                           <span>Scope: {struc.applicableScope}</span>
@@ -413,10 +422,10 @@ export default function PayStructuresPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EBECEB] pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-[17px] font-bold text-[#203430] tracking-[-0.03em]">
+                        <h3 className="font-display text-[17px] font-bold text-[#203430] tracking-[-0.02em]">
                           {selectedStructure.name}
                         </h3>
-                        <span className="text-[10px] font-bold bg-[#0E4D41] text-white px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41] px-2 py-0.5 rounded-full">
                           {selectedStructure.status}
                         </span>
                       </div>
@@ -429,7 +438,7 @@ export default function PayStructuresPage() {
                       <button
                         type="button"
                         onClick={() => setEditorMode("edit")}
-                        className="h-8 px-3 rounded-lg text-xs font-bold border border-[#EBECEB] bg-white text-[#203430] hover:bg-[#F7F7F7] flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                        className="h-8 px-3 rounded-lg text-xs font-bold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Edit className="h-3.5 w-3.5 text-[#63716E]" />
                         <span>Edit</span>
@@ -437,7 +446,7 @@ export default function PayStructuresPage() {
                       <button
                         type="button"
                         onClick={() => setIsAssignModalOpen(true)}
-                        className="h-8 px-3 rounded-lg text-xs font-bold bg-[#0E4D41] text-white hover:bg-[#165a4e] flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                        className="h-8 px-3 rounded-lg text-xs font-bold border border-[#DCE2E0] bg-white text-[#0E4D41] hover:bg-[#F7F9F8] flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Users className="h-3.5 w-3.5" />
                         <span>Assign Structure</span>
@@ -671,7 +680,7 @@ export default function PayStructuresPage() {
                   label: "Assign",
                   icon: <Users className="h-3.5 w-3.5" />,
                   onClick: () => setIsAssignModalOpen(true),
-                  variant: "sage" as const,
+                  variant: "neutral" as const,
                 },
               ]
             : []),
@@ -683,7 +692,7 @@ export default function PayStructuresPage() {
               setEditorMode("create");
               setJustCreatedStructure(null);
             },
-            variant: "mint",
+            variant: "forest",
           },
         ]}
       />
