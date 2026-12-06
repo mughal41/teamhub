@@ -12,6 +12,7 @@ export function FinanceStatCard({
   chipNote,
   icon: Icon,
   highlight,
+  borderless,
 }: {
   label: string;
   value: string;
@@ -19,12 +20,18 @@ export function FinanceStatCard({
   chipNote?: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   highlight?: boolean;
+  borderless?: boolean;
 }) {
   return (
     <Card
       className={cn(
-        "p-3 sm:p-4 border rounded-[16px] shadow-2xs flex items-center justify-between gap-2 sm:gap-3 min-h-[84px] sm:min-h-[108px] h-auto sm:h-[116px] transition-shadow hover:shadow-xs bg-white",
-        highlight ? "border-[#35BFA3]/25" : "border-[#EBECEB]"
+        "p-3 sm:p-4 rounded-[16px] flex items-center justify-between gap-2 sm:gap-3 min-h-[84px] sm:min-h-[108px] h-auto sm:h-[116px] bg-white",
+        borderless
+          ? "border border-[#EBECEB] shadow-none"
+          : cn(
+              "shadow-2xs transition-shadow hover:shadow-xs",
+              highlight ? "border border-[#35BFA3]/25" : "border border-[#EBECEB]"
+            )
       )}
     >
       <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">

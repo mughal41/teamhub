@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
-import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
 import {
   LineChart,
@@ -56,7 +55,6 @@ import { isLocked, money, periodKey, periodLabel, recordsForPeriod, upsertPayrol
 import { currentCycleParts } from "../lib/cycle";
 import { getPayableArrears, getPayableClaims } from "../lib/finance";
 import { logAudit } from "../lib/audit";
-import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
 import { MobileCardon } from "../components/ui/MobileCardon";
 
 function SegmentedProgressBar({
@@ -522,7 +520,6 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   const body = (
     <>
       <div className="space-y-5 relative pb-16 sm:pb-0">
-        <RoleScopeBanner module="payroll" />
         {/* Real-time Interactive Toast Indicator */}
         {toast && (
           <div className="fixed bottom-16 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
@@ -982,18 +979,6 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
             </div>
           </Card>
         </div>
-
-        {/* Payroll run for the selected period: maker-checker approval and lock */}
-        {!payrollOwnOnly && (
-          <PayrollRunBar
-            period={activePeriodLabel}
-            headcount={employees.length}
-            processedCount={
-              currentPeriodPayrolls.filter((p) => p.status === "Processed" || p.status === "Paid").length
-            }
-            onToast={showToast}
-          />
-        )}
 
         {/* =========================================================================
             ROW 3: PAYROLL LIST (TABLE) WITH CONTROLS & PERIOD SELECTOR

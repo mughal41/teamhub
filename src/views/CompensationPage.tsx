@@ -73,16 +73,18 @@ export default function CompensationPage() {
                 {active.label}
               </h2>
               <p className="text-[12px] text-[#63716E] mt-0.5 leading-snug">
-                {active.description}
+                {active.id === "payroll"
+                  ? "Follow the steps on this page — prepare payslips, send to HR, then pay & finish."
+                  : active.description}
               </p>
             </div>
           </div>
 
-          {/* Filter-pill tab strip — canonical TeamHub pattern */}
+          {/* Tab buttons — bordered so they read as clickable from a distance */}
           <div
             role="tablist"
             aria-label="Compensation sections"
-            className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {visibleTabs.map((t) => {
               const Icon = t.icon;
@@ -97,13 +99,13 @@ export default function CompensationPage() {
                     if (!isActive) navigate(t.path);
                   }}
                   className={cn(
-                    "h-[34px] px-3 rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer",
+                    "h-9 px-4 rounded-xl text-[12px] font-bold flex items-center gap-2 shrink-0 transition-colors cursor-pointer border shadow-2xs",
                     isActive
-                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                      : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#E4F2D3] hover:text-[#0E4D41]"
+                      ? "bg-[#35BFA3] border-[#35BFA3] text-white hover:bg-[#28C2A9] hover:border-[#28C2A9]"
+                      : "bg-white border-[#E5E6E6] text-[#203430] hover:bg-[#F7F7F7] hover:border-[#35BFA3]/50"
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className={cn("h-4 w-4", isActive ? "text-white" : "text-[#006B5F]")} />
                   <span className="sm:hidden whitespace-nowrap">{t.shortLabel}</span>
                   <span className="hidden sm:inline whitespace-nowrap">{t.label}</span>
                 </button>

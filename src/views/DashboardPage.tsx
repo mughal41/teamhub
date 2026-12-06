@@ -1,4 +1,5 @@
 import * as React from "react";
+import { motion } from "motion/react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { getCollection, saveCollection } from "../lib/db";
 import { Card } from "../components/ui/LayoutAddons";
@@ -32,6 +33,13 @@ import {
   Globe,
   Sparkles,
   CalendarDays,
+  Mail,
+  CircleDollarSign,
+  LineChart,
+  UserPlus2,
+  FileBarChart,
+  Banknote,
+  TrendingUp,
 } from "lucide-react";
 import {
   AreaChart,
@@ -61,6 +69,18 @@ import {
   getCompanyUpcomingMilestones,
   sortUpcomingScheduleEvents,
 } from "../lib/scheduleMilestones";
+import { getStoredRuns } from "../lib/cycle";
+import { getIncrements, INCREMENTS_KEY } from "../lib/finance";
+import { getLoans, outstanding } from "../lib/loans";
+import { DashboardHero } from "../components/dashboard/DashboardHero";
+import { PortalPulse, type PulseTile } from "../components/dashboard/PortalPulse";
+import { NeedsAttention, type AttentionItem } from "../components/dashboard/NeedsAttention";
+import { ModuleLauncher, type ModuleLink } from "../components/dashboard/ModuleLauncher";
+import {
+  staggerContainer,
+  staggerItem,
+  usePrefersReducedMotion,
+} from "../components/dashboard/motion";
 
 // Days of week for Heatmap
 const heatmapDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -76,8 +96,8 @@ const satisfactionSub = [
 const getAttendanceHeatmap = (timeframe: string) => {
   if (timeframe === "This Week") {
     return [
-      { time: "8:00 AM", cells: ["#0E4D41", "#35BFA3", "#0E4D41", "#35BFA3", "#0E4D41"] },
-      { time: "8:30 AM", cells: ["#35BFA3", "#35BFA3", "#E4F2D3", "#0E4D41", "#35BFA3"] },
+      { time: "8:00 AM", cells: ["#006B5F", "#35BFA3", "#006B5F", "#35BFA3", "#006B5F"] },
+      { time: "8:30 AM", cells: ["#35BFA3", "#35BFA3", "#E4F2D3", "#006B5F", "#35BFA3"] },
       { time: "9:00 AM", cells: ["#E4F2D3", "#35BFA3", "#E4F2D3", "#35BFA3", "#E4F2D3"] },
       { time: "9:30 AM", cells: ["#E4F2D3", "#E4F2D3", "#F7F7F7", "#E4F2D3", "#F7F7F7"] },
       { time: "10:00 AM", cells: ["#F7F7F7", "#E4F2D3", "#F7F7F7", "#F7F7F7", "#F7F7F7"] },
@@ -86,8 +106,8 @@ const getAttendanceHeatmap = (timeframe: string) => {
   }
   if (timeframe === "Last Month") {
     return [
-      { time: "8:00 AM", cells: ["#0E4D41", "#0E4D41", "#35BFA3", "#0E4D41", "#0E4D41"] },
-      { time: "8:30 AM", cells: ["#0E4D41", "#35BFA3", "#35BFA3", "#35BFA3", "#0E4D41"] },
+      { time: "8:00 AM", cells: ["#006B5F", "#006B5F", "#35BFA3", "#006B5F", "#006B5F"] },
+      { time: "8:30 AM", cells: ["#006B5F", "#35BFA3", "#35BFA3", "#35BFA3", "#006B5F"] },
       { time: "9:00 AM", cells: ["#35BFA3", "#35BFA3", "#35BFA3", "#35BFA3", "#35BFA3"] },
       { time: "9:30 AM", cells: ["#E4F2D3", "#E4F2D3", "#E4F2D3", "#E4F2D3", "#E4F2D3"] },
       { time: "10:00 AM", cells: ["#E4F2D3", "#F7F7F7", "#E4F2D3", "#F7F7F7", "#E4F2D3"] },
@@ -96,9 +116,9 @@ const getAttendanceHeatmap = (timeframe: string) => {
   }
   // Default: This Month
   return [
-    { time: "8:00 AM", cells: ["#0E4D41", "#0E4D41", "#0E4D41", "#0E4D41", "#0E4D41"] },
-    { time: "8:30 AM", cells: ["#E4F2D3", "#35BFA3", "#0E4D41", "#0E4D41", "#0E4D41"] },
-    { time: "9:00 AM", cells: ["#E4F2D3", "#35BFA3", "#0E4D41", "#35BFA3", "#35BFA3"] },
+    { time: "8:00 AM", cells: ["#006B5F", "#006B5F", "#006B5F", "#006B5F", "#006B5F"] },
+    { time: "8:30 AM", cells: ["#E4F2D3", "#35BFA3", "#006B5F", "#006B5F", "#006B5F"] },
+    { time: "9:00 AM", cells: ["#E4F2D3", "#35BFA3", "#006B5F", "#35BFA3", "#35BFA3"] },
     { time: "9:30 AM", cells: ["#E4F2D3", "#E4F2D3", "#35BFA3", "#E4F2D3", "#E4F2D3"] },
     { time: "10:00 AM", cells: ["#F7F7F7", "#E4F2D3", "#E4F2D3", "#E4F2D3", "#F7F7F7"] },
     { time: "10:30 AM", cells: ["#F7F7F7", "#F7F7F7", "#E4F2D3", "#F7F7F7", "#F7F7F7"] },
@@ -248,6 +268,12 @@ export default function DashboardPage() {
   const [tasks, setTasks] = React.useState<any[]>([]);
   const [activities, setActivities] = React.useState<any[]>([]);
   const [satisfactionData, setSatisfactionData] = React.useState<any[]>([]);
+  const [emailsList, setEmailsList] = React.useState<any[]>([]);
+  const [payrollList, setPayrollList] = React.useState<any[]>([]);
+  const [payrollRuns, setPayrollRuns] = React.useState<ReturnType<typeof getStoredRuns>>([]);
+  const [incrementsList, setIncrementsList] = React.useState<ReturnType<typeof getIncrements>>([]);
+  const [loansList, setLoansList] = React.useState<ReturnType<typeof getLoans>>([]);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const employeesList = React.useMemo(
     () =>
@@ -288,25 +314,45 @@ export default function DashboardPage() {
   const [attendancePage, setAttendancePage] = React.useState(1);
   const pageSize = 5;
 
-  // Load real data from DB
+  // Load real data from DB (portal-wide collections)
   const loadDashboardData = React.useCallback(() => {
     const emps = getCollection<any[]>("db_employees", []);
     const atts = getCollection<any[]>("db_attendance", initialAttendance);
     const leaves = getCollection<any[]>("db_leaves", initialLeaves);
     const schedulesFromDb = getCollection<any[]>("db_schedules", []);
+    const schedulesV2 = getCollection<any[]>("db_schedules_v2", []);
     const tasksFromDb = getCollection<any[]>("db_tasks", []);
     const activitiesFromDb = getCollection<any[]>("db_activities", []);
     const applicantsFromDb = getCollection<any[]>("db_applicants", []);
     const satisfactionFromDb = getCollection<any[]>("db_satisfaction", []);
+    const emailsFromDb = getCollection<any[]>("db_emails", []);
+    const payrollFromDb = getCollection<any[]>("db_payroll", []);
 
     setEmployeesList(emps);
     setAttendance(atts);
     setLeavesList(leaves);
     setApplicantsList(applicantsFromDb);
-    setSchedulesList(schedulesFromDb);
+    setSchedulesList(schedulesFromDb.length ? schedulesFromDb : schedulesV2);
     setTasks(tasksFromDb);
     setActivities(activitiesFromDb);
     setSatisfactionData(satisfactionFromDb);
+    setEmailsList(emailsFromDb);
+    setPayrollList(payrollFromDb);
+    try {
+      setPayrollRuns(getStoredRuns());
+    } catch {
+      setPayrollRuns([]);
+    }
+    try {
+      setIncrementsList(getIncrements());
+    } catch {
+      setIncrementsList(getCollection(INCREMENTS_KEY, []));
+    }
+    try {
+      setLoansList(getLoans());
+    } catch {
+      setLoansList([]);
+    }
   }, []);
 
   React.useEffect(() => {
@@ -747,238 +793,376 @@ export default function DashboardPage() {
     [allCalendarEvents]
   );
 
+  const unreadInboxCount = React.useMemo(
+    () =>
+      emailsList.filter(
+        (e) => (!e.category || e.category === "Inbox") && e.unread
+      ).length,
+    [emailsList]
+  );
+
+  const openPayrollRun = React.useMemo(
+    () => payrollRuns.find((r) => r.status === "Open" || r.status === "Submitted"),
+    [payrollRuns]
+  );
+
+  const unpaidPayrollCount = React.useMemo(
+    () => payrollList.filter((p) => p.status && p.status !== "Paid").length,
+    [payrollList]
+  );
+
+  const pendingIncrements = React.useMemo(
+    () => incrementsList.filter((i) => i.status === "Pending").length,
+    [incrementsList]
+  );
+
+  const activeLoansCount = React.useMemo(
+    () => loansList.filter((l) => outstanding(l) > 0).length,
+    [loansList]
+  );
+
+  const incompleteTasksCount = React.useMemo(
+    () => tasks.filter((t) => !t.completed).length,
+    [tasks]
+  );
+
+  const calendarAgendaCount = allCalendarEvents.length;
+
+  const pulseTiles = React.useMemo((): PulseTile[] => {
+    const tiles: (PulseTile | false)[] = [
+      canView("employees") && {
+        id: "employees",
+        label: "Total Employees",
+        value: employeesCount.toString(),
+        unit: employeesCount === 1 ? "Employee" : "Employees",
+        sub: employeesCount > 0 ? "Growing active roster" : "No active employees registered.",
+        icon: Users,
+        onClick: () => navigate("/employees"),
+        actions: [
+          ...(canManage("employees")
+            ? [{ label: "Register New Hire", onClick: () => navigate("/employees/new") }]
+            : []),
+          { label: "View Personnel Directory", onClick: () => navigate("/employees") },
+        ],
+      },
+      canView("attendance") && {
+        id: "attendance",
+        label: "Attendance",
+        value: attendance.length > 0 ? `${overallAttendanceVal}%` : "0%",
+        unit: attendance.length > 0 ? "Present" : "No logs",
+        sub: attendance.length > 0 ? "Attendance logs reconciled" : "No attendance records available.",
+        icon: Clock,
+        onClick: () => navigate("/attendance"),
+        actions: [{ label: "Launch Attendance Workspace", onClick: () => navigate("/attendance") }],
+      },
+      canView("leave") && {
+        id: "leaves",
+        label: "Leave Requests",
+        value: pendingLeavesCount.toString(),
+        unit: canApprove("leave") ? "Pending Review" : "Pending",
+        sub: canApprove("leave")
+          ? pendingLeavesCount > 0
+            ? `${pendingLeavesCount} awaiting approval`
+            : "No pending leave requests."
+          : "Self-service leave status",
+        icon: CalendarIcon,
+        onClick: () => navigate("/leave"),
+        actions: [
+          {
+            label: canApprove("leave") ? "Manage Leave Approvals" : "My Leave",
+            onClick: () => navigate("/leave"),
+          },
+        ],
+      },
+      canAccessNav("recruitment") && {
+        id: "applicants",
+        label: "Job Applicants",
+        value: applicantsCount > 0 ? `+${applicantsCount}` : "0",
+        unit: applicantsCount === 1 ? "Applicant" : "Applicants",
+        sub:
+          applicantsCount > 0
+            ? `${applicantsCount} candidates in pipeline`
+            : "No job applicants recorded.",
+        icon: UserPlus2,
+        onClick: () => navigate("/recruitment"),
+        actions: [{ label: "Launch Recruiting Pipeline", onClick: () => navigate("/recruitment") }],
+      },
+      canManage("payroll") && {
+        id: "payroll",
+        label: "Payroll Cycle",
+        value: openPayrollRun?.status ?? "Paid",
+        unit: openPayrollRun?.period ?? "June '35",
+        sub:
+          unpaidPayrollCount > 0
+            ? `${unpaidPayrollCount} payslips not paid`
+            : "Review & disburse monthly payroll",
+        icon: Wallet,
+        onClick: () => navigate("/compensation/payroll"),
+        actions: [
+          { label: "Open Payroll Ledger", onClick: () => navigate("/compensation/payroll") },
+          { label: "Manage Pay Structures", onClick: () => navigate("/compensation/structures") },
+        ],
+      },
+      (canManage("payroll") || canAccessNav("compensation")) &&
+        pendingIncrements > 0 && {
+          id: "increments",
+          label: "Increments",
+          value: pendingIncrements.toString(),
+          unit: "Pending",
+          sub: "Compensation change requests",
+          icon: TrendingUp,
+          onClick: () => navigate("/compensation/increments"),
+        },
+      canManage("payroll") &&
+        activeLoansCount > 0 && {
+          id: "loans",
+          label: "Active Loans",
+          value: activeLoansCount.toString(),
+          unit: "Outstanding",
+          sub: "Loans & salary advances",
+          icon: Banknote,
+          onClick: () => navigate("/compensation/loans"),
+        },
+      canAccessNav("inbox") && {
+        id: "inbox",
+        label: "Inbox",
+        value: unreadInboxCount.toString(),
+        unit: "Unread",
+        sub: unreadInboxCount > 0 ? "New messages waiting" : "Inbox is clear",
+        icon: Mail,
+        onClick: () => navigate("/inbox"),
+      },
+      canAccessNav("calendar") && {
+        id: "calendar",
+        label: "Calendar",
+        value: calendarAgendaCount.toString(),
+        unit: "Agendas",
+        sub: "Schedules & milestones ahead",
+        icon: CalendarDays,
+        onClick: () => navigate("/calendar"),
+      },
+      canManage("roles") && {
+        id: "security",
+        label: "System Security",
+        value: "99.9%",
+        unit: "Healthy",
+        sub: "Audit & privacy policies active",
+        icon: ShieldCheck,
+        onClick: () => navigate("/settings/security"),
+        actions: [
+          { label: "Security & Privacy", onClick: () => navigate("/settings/security") },
+          { label: "Billing & Plan", onClick: () => navigate("/settings/billing") },
+        ],
+      },
+    ];
+    return tiles.filter(Boolean) as PulseTile[];
+  }, [
+    canView,
+    canManage,
+    canApprove,
+    canAccessNav,
+    employeesCount,
+    attendance.length,
+    overallAttendanceVal,
+    pendingLeavesCount,
+    applicantsCount,
+    openPayrollRun,
+    unpaidPayrollCount,
+    pendingIncrements,
+    activeLoansCount,
+    unreadInboxCount,
+    calendarAgendaCount,
+    navigate,
+  ]);
+
+  const attentionItems = React.useMemo((): AttentionItem[] => {
+    const items: AttentionItem[] = [];
+    teamPendingLeaves.slice(0, 4).forEach((l) => {
+      items.push({
+        id: `leave-${l.id}`,
+        title: `Leave · ${l.name}`,
+        detail: `${l.type} · ${l.period}`,
+        tone: "warn",
+        cta: "Review",
+        onClick: () => {
+          setSelectedLeaveReview(l);
+          setIsLeaveReviewOpen(true);
+        },
+      });
+    });
+    teamPendingFixes.slice(0, 3).forEach((r) => {
+      items.push({
+        id: `fix-${r.id}-${r.date}`,
+        title: `Punch fix · ${r.name}`,
+        detail: r.date,
+        tone: "action",
+        cta: "Review",
+        onClick: () => {
+          setSelectedTeamFixRecord(r);
+          setIsTeamFixOpen(true);
+        },
+      });
+    });
+    myPendingLeaves.slice(0, 2).forEach((l) => {
+      items.push({
+        id: `my-leave-${l.id}`,
+        title: "Your leave pending",
+        detail: `${l.type} · ${l.period}`,
+        tone: "info",
+        cta: "View",
+        onClick: () => navigate("/leave"),
+      });
+    });
+    if (incompleteTasksCount > 0) {
+      items.push({
+        id: "tasks-open",
+        title: `${incompleteTasksCount} open task${incompleteTasksCount === 1 ? "" : "s"}`,
+        detail: "Checklist items still incomplete",
+        tone: "action",
+        cta: "Open tasks",
+        onClick: () => {
+          document.getElementById("tasks-card-section")?.scrollIntoView({ behavior: "smooth" });
+        },
+      });
+    }
+    if (canManage("payroll") && unpaidPayrollCount > 0) {
+      items.push({
+        id: "payroll-unpaid",
+        title: "Payroll needs action",
+        detail: `${unpaidPayrollCount} payslips not marked Paid`,
+        tone: "warn",
+        cta: "Open payroll",
+        onClick: () => navigate("/compensation/payroll"),
+      });
+    }
+    return items;
+  }, [
+    teamPendingLeaves,
+    teamPendingFixes,
+    myPendingLeaves,
+    incompleteTasksCount,
+    canManage,
+    unpaidPayrollCount,
+    navigate,
+  ]);
+
+  const moduleLinks = React.useMemo((): ModuleLink[] => {
+    const links: (ModuleLink | false)[] = [
+      canAccessNav("inbox") && {
+        id: "inbox",
+        label: "Inbox",
+        hint: unreadInboxCount ? `${unreadInboxCount} unread` : "Messages",
+        icon: Mail,
+        onClick: () => navigate("/inbox"),
+      },
+      canAccessNav("calendar") && {
+        id: "calendar",
+        label: "Calendar",
+        hint: "Agendas & milestones",
+        icon: CalendarIcon,
+        onClick: () => navigate("/calendar"),
+      },
+      canAccessNav("employees") && {
+        id: "employees",
+        label: "Employees",
+        hint: "Directory & profiles",
+        icon: Users,
+        onClick: () => navigate("/employees"),
+      },
+      canAccessNav("attendance") && {
+        id: "attendance",
+        label: "Attendance",
+        hint: "Timecards & fixes",
+        icon: Clock,
+        onClick: () => navigate("/attendance"),
+      },
+      canAccessNav("leave") && {
+        id: "leave",
+        label: "Leave",
+        hint: "Requests & balances",
+        icon: CalendarPlus,
+        onClick: () => navigate("/leave"),
+      },
+      canAccessNav("performance") && {
+        id: "performance",
+        label: "Performance",
+        hint: "Reviews & scores",
+        icon: LineChart,
+        onClick: () => navigate("/performance"),
+      },
+      canAccessNav("compensation") && {
+        id: "compensation",
+        label: "Compensation",
+        hint: "Payroll & benefits",
+        icon: CircleDollarSign,
+        onClick: () => navigate("/compensation"),
+      },
+      canAccessNav("recruitment") && {
+        id: "recruitment",
+        label: "Recruitment",
+        hint: "Hiring pipeline",
+        icon: UserPlus2,
+        onClick: () => navigate("/recruitment"),
+      },
+      canAccessNav("reports") && {
+        id: "reports",
+        label: "Finance Reports",
+        hint: "Spend & trends",
+        icon: FileBarChart,
+        onClick: () => navigate("/reports"),
+      },
+      canAccessNav("my_pay") && {
+        id: "my_pay",
+        label: "My Pay",
+        hint: "Payslips & earnings",
+        icon: Wallet,
+        onClick: () => navigate("/my-pay"),
+      },
+    ];
+    return links.filter(Boolean) as ModuleLink[];
+  }, [canAccessNav, navigate, unreadInboxCount]);
+
   return (
     <AppLayout title="Dashboard" breadcrumbs={[]}>
-      <div className="space-y-5">
-        {/* Greeting Header & Role-Appropriate Quick Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p className="text-[13px] sm:text-[14px] text-[#63716E]">
-              Hello {user?.name?.split(" ")[0] ?? "there"}!
-            </p>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-tight">
-                Good Morning
-              </h1>
-              {canView("attendance") && livePunch.isClockedIn && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10.5px] font-semibold">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#35BFA3] animate-pulse" />
-                  In {livePunch.clockInTime}
-                </span>
-              )}
-            </div>
-            <p className="text-[11.5px] sm:text-[12px] text-slate-500 font-medium mt-0.5">
-              Viewing as <span className="text-[#0E4D41] font-bold">{user?.roleLabel}</span>
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Self-service quick controls on sm+ (mobile uses slim anchored bottom bar) */}
-            {(canView("attendance") || canView("leave")) && (
-              <div className="hidden sm:flex items-center gap-2">
-                {canView("attendance") && (
-                  <button
-                    type="button"
-                    onClick={handleTogglePunch}
-                    className="h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-colors shadow-2xs whitespace-nowrap"
-                  >
-                    {livePunch.isClockedIn ? (
-                      <>
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>Punch Out</span>
-                      </>
-                    ) : (
-                      <>
-                        <LogIn className="h-3.5 w-3.5" />
-                        <span>Punch In</span>
-                      </>
-                    )}
-                  </button>
-                )}
-                {canView("leave") && (
-                  <button
-                    type="button"
-                    onClick={handleOpenSelfLeaveModal}
-                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    <Plus className="h-3.5 w-3.5 text-[#0E4D41]" />
-                    <span>Apply Leave</span>
-                  </button>
-                )}
-                {canView("attendance") && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenSelfPunchFix()}
-                    className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    <Clock className="h-3.5 w-3.5 text-[#0E4D41]" />
-                    <span>Fix Punch</span>
-                  </button>
-                )}
-              </div>
-            )}
-
-            {canManage("roles") && (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleSeedData}
-                  className="text-[11px] font-semibold bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  Seed Sample Data
-                </button>
-                <button
-                  onClick={handleClearData}
-                  className="text-[11px] font-semibold bg-white border border-[#DCE2E0] text-[#475569] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  Clear DB
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      <motion.div
+        className="space-y-5 pb-16 sm:pb-0"
+        variants={prefersReducedMotion ? undefined : staggerContainer}
+        initial={prefersReducedMotion ? false : "hidden"}
+        animate="show"
+      >
+        <DashboardHero
+          firstName={user?.name?.split(" ")[0] ?? "there"}
+          roleLabel={user?.roleLabel}
+          isClockedIn={livePunch.isClockedIn}
+          clockInTime={livePunch.clockInTime}
+          showAttendance={canView("attendance")}
+          showLeave={canView("leave")}
+          canManageRoles={canManage("roles")}
+          onPunch={handleTogglePunch}
+          onApplyLeave={handleOpenSelfLeaveModal}
+          onFixPunch={() => handleOpenSelfPunchFix()}
+          onSeed={handleSeedData}
+          onClear={handleClearData}
+        />
 
         <RoleScopeBanner module={canView("employees") ? "employees" : canView("attendance") ? "attendance" : "profile"} />
 
-        {/* Top Summary Row - KPI Cards filtered by role */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          {[
-            canView("employees") && {
-              id: "employees",
-              label: "Total Employees",
-              val: employeesCount.toString(),
-              unit: employeesCount === 1 ? "Employee" : "Employees",
-              sub: employeesCount > 0 ? "Growing active roster" : "No active employees registered.",
-              actions: [
-                ...(canManage("employees")
-                  ? [{ label: "Register New Hire", act: () => navigate("/employees/new") }]
-                  : []),
-                { label: "View Personnel Directory", act: () => navigate("/employees") },
-              ],
-            },
-            canView("attendance") && {
-              id: "attendance",
-              label: "Attendance",
-              val: attendance.length > 0 ? `${overallAttendanceVal}%` : "0%",
-              unit: attendance.length > 0 ? "Present" : "No logs",
-              sub: attendance.length > 0 ? "Attendance logs reconciled" : "No attendance records available.",
-              actions: [
-                { label: "Launch Attendance Workspace", act: () => navigate("/attendance") },
-              ],
-            },
-            canView("leave") && {
-              id: "leaves",
-              label: "Leave Requests",
-              val: pendingLeavesCount.toString(),
-              unit: canApprove("leave")
-                ? pendingLeavesCount === 1
-                  ? "Pending Review"
-                  : "Pending"
-                : "Pending",
-              sub: canApprove("leave")
-                ? pendingLeavesCount > 0
-                  ? `${pendingLeavesCount} request(s) awaiting approval`
-                  : "No pending leave requests."
-                : "Self-service leave status",
-              actions: [
-                {
-                  label: canApprove("leave") ? "Manage Leave Approvals" : "My Leave",
-                  act: () => navigate("/leave"),
-                },
-              ],
-            },
-            canAccessNav("recruitment") && {
-              id: "applicants",
-              label: "Job Applicants",
-              val: applicantsCount > 0 ? `+${applicantsCount}` : "0",
-              unit: applicantsCount === 1 ? "Applicant" : "Applicants",
-              sub: applicantsCount > 0 ? `${applicantsCount} candidates in pipeline` : "No job applicants recorded.",
-              actions: [
-                { label: "Launch Recruiting Pipeline", act: () => navigate("/recruitment") },
-              ],
-            },
-            canManage("payroll") && {
-              id: "payroll",
-              label: "Payroll Cycle",
-              val: "June '35",
-              unit: "Cycle Active",
-              sub: "Review & disburse monthly payroll",
-              actions: [
-                { label: "Open Payroll Ledger", act: () => navigate("/compensation/payroll") },
-                { label: "Manage Pay Structures", act: () => navigate("/compensation/structures") },
-              ],
-            },
-            canManage("roles") && {
-              id: "roles",
-              label: "Roles & Access",
-              val: "12",
-              unit: "Role Profiles",
-              sub: "Privacy & access rules active",
-              actions: [
-                { label: "Roles & Teams", act: () => navigate("/settings/roles") },
-                { label: "Company Info", act: () => navigate("/settings/organization") },
-              ],
-            },
-            canManage("roles") && {
-              id: "security",
-              label: "System Security",
-              val: "99.9%",
-              unit: "Healthy",
-              sub: "Audit & privacy policies active",
-              actions: [
-                { label: "Security & Privacy", act: () => navigate("/settings/security") },
-                { label: "Billing & Plan", act: () => navigate("/settings/billing") },
-              ],
-            },
-          ]
-            .filter(Boolean)
-            .map((stat: any) => (
-            <Card
-              key={stat.label}
-              className="p-3 sm:p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between min-h-[104px] h-auto sm:h-[144px]"
-            >
-              <div className="space-y-1.5 sm:space-y-2">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[12px] sm:text-[14px] text-[#63716E] truncate">
-                    {stat.label}
-                  </span>
-                  <CardActionMenu
-                    open={activeMenu === stat.id}
-                    onOpenChange={(next) => setActiveMenu(next ? stat.id : null)}
-                    title={stat.label}
-                    subtitle={`${stat.val} ${stat.unit}`}
-                    ariaLabel={`${stat.label} options`}
-                    actions={stat.actions.map((act: { label: string; act: () => void }) => ({
-                      label: act.label,
-                      onClick: act.act,
-                    }))}
-                  />
-                </div>
-                <div className="flex items-baseline gap-1.5 sm:gap-2">
-                  <span className="text-[19px] sm:text-[28px] font-bold text-[#203430] leading-none">
-                    {stat.val}
-                  </span>
-                  <span className="text-[10px] text-[#63716E] truncate">
-                    {stat.unit}
-                  </span>
-                </div>
-              </div>
-              <div className="bg-[#F7F9F8] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[10px] mt-2">
-                <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                  {stat.sub}
-                </p>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <PortalPulse
+          tiles={pulseTiles}
+          activeMenu={activeMenu}
+          onMenuChange={setActiveMenu}
+        />
 
-        {/* Main Layout Grid matching exact Figma 1214px equal height columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <NeedsAttention items={attentionItems} />
+
+        {/* Main Layout Grid */}
+        <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left + Middle Column Group (8/12 cols ~758px) */}
           <div className="lg:col-span-8 flex flex-col gap-5">
             {/* Top Sub-row: 746px height on desktop */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 h-auto lg:h-[746px]">
               {/* Calendar & Schedules Combined Card */}
-              <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[746px]">
+              <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[746px]">
                 {/* Top Section: Month Calendar View */}
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -988,7 +1172,7 @@ export default function DashboardPage() {
                         onClick={() => setShowMonthMenu(!showMonthMenu)}
                         className="flex items-center gap-1.5 cursor-pointer hover:bg-[#F7F7F7] px-2 py-1 rounded-[8px] transition-colors border-none bg-transparent"
                       >
-                        <span className="text-[18px] font-bold text-[#203430]">
+                        <span className="text-[16px] sm:text-[18px] font-bold text-[#203430] tracking-[-0.03em]">
                           {MONTH_NAMES[calendarMonth]} {calendarYear}
                         </span>
                         <ChevronDown className="h-4 w-4 text-[#63716E]" />
@@ -1009,7 +1193,7 @@ export default function DashboardPage() {
                                   e.stopPropagation();
                                   setCalendarYear((y) => y - 1);
                                 }}
-                                className="p-1 rounded-lg hover:bg-slate-100 text-[#203430] border-none bg-transparent cursor-pointer transition-colors"
+                                className="p-1 rounded-lg hover:bg-[#F7F7F7] text-[#203430] border-none bg-transparent cursor-pointer transition-colors"
                                 title="Previous Year"
                               >
                                 <ChevronLeft className="h-4 w-4" />
@@ -1023,7 +1207,7 @@ export default function DashboardPage() {
                                   e.stopPropagation();
                                   setCalendarYear((y) => y + 1);
                                 }}
-                                className="p-1 rounded-lg hover:bg-slate-100 text-[#203430] border-none bg-transparent cursor-pointer transition-colors"
+                                className="p-1 rounded-lg hover:bg-[#F7F7F7] text-[#203430] border-none bg-transparent cursor-pointer transition-colors"
                                 title="Next Year"
                               >
                                 <ChevronRight className="h-4 w-4" />
@@ -1044,8 +1228,8 @@ export default function DashboardPage() {
                                   className={cn(
                                     "py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer border-none transition-all text-center",
                                     calendarMonth === mIdx
-                                      ? "bg-[#0E4D41] text-white font-bold shadow-xs"
-                                      : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
+                                      ? "bg-[#E4F2D3] text-[#0E4D41] font-bold"
+                                      : "bg-[#F7F7F7] text-[#203430] hover:bg-[#E5E6E6]"
                                   )}
                                 >
                                   {mName.slice(0, 3)}
@@ -1059,14 +1243,14 @@ export default function DashboardPage() {
                     <div className="flex gap-1">
                       <button
                         onClick={handlePrevMonth}
-                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
+                        className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#63716E] cursor-pointer transition-colors"
                         title="Previous Month"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
                       <button
                         onClick={handleNextMonth}
-                        className="p-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer transition-colors"
+                        className="h-7 w-7 flex items-center justify-center rounded-[8px] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#63716E] cursor-pointer transition-colors"
                         title="Next Month"
                       >
                         <ChevronRight className="h-4 w-4" />
@@ -1106,7 +1290,7 @@ export default function DashboardPage() {
                             className={cn(
                               "h-7 w-7 rounded-full flex items-center justify-center text-[13px] font-medium transition-all tabular-nums relative",
                               isSelected
-                                ? "bg-[#0E4D41] text-white font-bold ring-2 ring-[#0E4D41]/20"
+                                ? "bg-[#35BFA3] text-white font-bold ring-2 ring-[#35BFA3]/20"
                                 : hasEvent
                                   ? "bg-[#F2F4F3] text-[#0E4D41] font-bold ring-1 ring-[#DCE2E0]"
                                   : "text-[#203430] hover:bg-[#F7F7F7]"
@@ -1227,13 +1411,13 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setShowAddEvent(false)}
-                            className="text-[10px] font-bold px-2 py-1 rounded hover:bg-slate-200 cursor-pointer border-none bg-transparent"
+                            className="text-[10px] font-bold px-2 py-1 rounded hover:bg-[#E5E6E6] cursor-pointer border-none bg-transparent"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
-                            className="text-[10px] font-bold bg-[#0E4D41] text-white px-2.5 py-1 rounded hover:bg-[#0B3C32] cursor-pointer border-none"
+                            className="text-[10px] font-bold bg-[#35BFA3] text-white px-2.5 py-1 rounded hover:bg-[#28C2A9] cursor-pointer border-none"
                           >
                             Save
                           </button>
@@ -1252,7 +1436,7 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setShowAddEvent(true)}
-                            className="text-[11px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer border-none transition-colors"
+                            className="text-[11px] bg-[#35BFA3] hover:bg-[#28C2A9] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer border-none transition-colors"
                           >
                             + Add New Schedule
                           </button>
@@ -1263,7 +1447,7 @@ export default function DashboardPage() {
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-[10px] font-semibold text-[#35BFA3] flex items-center gap-1">
                                 {s.kind === "birthday" ? (
-                                  <Cake className="h-3 w-3 text-amber-500" />
+                                  <Cake className="h-3 w-3 text-[#F8C947]" />
                                 ) : s.kind === "holiday" ? (
                                   <Sparkles className="h-3 w-3 text-[#0E4D41]" />
                                 ) : s.kind === "international" ? (
@@ -1293,7 +1477,7 @@ export default function DashboardPage() {
                                     />
                                   ))}
                                   {s.extra && (
-                                    <div className="h-5 w-5 rounded-full bg-[#0E4D41] text-white border border-white flex items-center justify-center text-[8px] font-normal shrink-0">
+                                    <div className="h-5 w-5 rounded-full bg-[#35BFA3] text-white border border-white flex items-center justify-center text-[8px] font-normal shrink-0">
                                       {s.extra}
                                     </div>
                                   )}
@@ -1325,7 +1509,7 @@ export default function DashboardPage() {
                                 ev.kind === "birthday"
                                   ? "bg-amber-100 text-amber-700"
                                   : ev.kind === "holiday"
-                                    ? "bg-[#0E4D41] text-white"
+                                    ? "bg-[#35BFA3] text-white"
                                     : ev.kind === "international"
                                       ? "bg-[#E4F2D3] text-[#0E4D41]"
                                       : "bg-white text-[#35BFA3] border border-[#E5E6E6]"
@@ -1363,9 +1547,9 @@ export default function DashboardPage() {
               {/* Attendance Report + Employee Satisfaction Stack */}
               <div className="flex flex-col gap-5 h-auto lg:h-[746px]">
                 {/* Attendance Report Heatmap Card */}
-                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[300px]">
+                <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[300px]">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-[16px] font-semibold text-[#203430]">
+                    <h3 className="text-[16px] font-bold text-[#203430]">
                       Attendance Report
                     </h3>
                     <TeamHubDatePicker
@@ -1391,7 +1575,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => navigate("/attendance")}
-                        className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none shadow-2xs"
+                        className="text-[11px] bg-[#35BFA3] text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-[#28C2A9] cursor-pointer border-none shadow-2xs"
                       >
                         Manage Attendance
                       </button>
@@ -1400,10 +1584,10 @@ export default function DashboardPage() {
                     <>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[24px] font-semibold text-[#203430]">
+                          <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums leading-none">
                             {overallAttendanceVal}%
                           </span>
-                          <span className="bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-medium px-1.5 py-0.5 rounded-[8px] flex items-center gap-0.5">
+                          <span className="bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold px-1.5 py-0.5 rounded-[8px] flex items-center gap-0.5">
                             <ArrowUpRight className="h-3 w-3 text-[#35BFA3]" /> +1.54%
                           </span>
                         </div>
@@ -1448,9 +1632,9 @@ export default function DashboardPage() {
                 </Card>
 
                 {/* Employee Satisfaction Card */}
-                <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[426px]">
+                <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[426px]">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-[16px] font-semibold text-[#203430]">
+                    <h3 className="text-[16px] font-bold text-[#203430]">
                       Employee Satisfaction
                     </h3>
 
@@ -1461,7 +1645,7 @@ export default function DashboardPage() {
                       title="Employee Satisfaction"
                       subtitle="Pulse survey & feedback options"
                       desktopMenuWidthClass="w-48"
-                      triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                      triggerClassName="text-[#363B3F] hover:bg-[#F7F7F7] p-1 rounded-lg"
                       iconClassName="h-5 w-5 text-[#363B3F]"
                       actions={[
                         {
@@ -1492,7 +1676,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={handleSeedData}
-                        className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none mt-1 shadow-2xs"
+                        className="text-[11px] bg-[#35BFA3] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#28C2A9] cursor-pointer border-none mt-1 shadow-2xs"
                       >
                         Launch Pulse Survey
                       </button>
@@ -1546,11 +1730,11 @@ export default function DashboardPage() {
                                     y1={cy}
                                     x2={needleX}
                                     y2={needleY}
-                                    stroke="#0E4D41"
+                                    stroke="#006B5F"
                                     strokeWidth="3.5"
                                     strokeLinecap="round"
                                   />
-                                  <circle cx={cx} cy={cy} r="6" fill="#0E4D41" />
+                                  <circle cx={cx} cy={cy} r="6" fill="#006B5F" />
                                 </svg>
                               </div>
                             </div>
@@ -1629,9 +1813,9 @@ export default function DashboardPage() {
             </div>
 
             {/* Bottom Sub-row: Employee Attendance Table Card */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[448px]">
+            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[448px]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-semibold text-[#203430]">
+                <h3 className="text-[16px] font-bold text-[#203430]">
                   Employee Attendance
                 </h3>
 
@@ -1709,7 +1893,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={handleSeedData}
-                      className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none mt-1"
+                      className="text-[11px] bg-[#35BFA3] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#28C2A9] cursor-pointer border-none mt-1"
                     >
                       Seed Attendance Records
                     </button>
@@ -1741,7 +1925,7 @@ export default function DashboardPage() {
                                   ? "bg-[#E4F2D3] text-[#203430]"
                                   : a.status === "On Leave"
                                     ? "bg-[#E5E6E6] text-[#203430]"
-                                    : "bg-[#0E4D41] text-white"
+                                    : "bg-[#35BFA3] text-white"
                             )}
                           >
                             {a.status}
@@ -1848,7 +2032,7 @@ export default function DashboardPage() {
                                       ? "bg-[#E4F2D3] text-[#203430]"
                                       : a.status === "On Leave"
                                         ? "bg-[#E5E6E6] text-[#203430]"
-                                        : "bg-[#0E4D41] text-white"
+                                        : "bg-[#35BFA3] text-white"
                                 )}
                               >
                                 {a.status}
@@ -1893,8 +2077,8 @@ export default function DashboardPage() {
                             className={cn(
                               "h-7 w-7 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer border-none",
                               attendancePage === pageNum
-                                ? "bg-[#0E4D41] text-white"
-                                : "bg-[#F7F7F7] text-[#203430] hover:bg-slate-200"
+                                ? "bg-[#35BFA3] text-white"
+                                : "bg-[#F7F7F7] text-[#203430] hover:bg-[#E5E6E6]"
                             )}
                           >
                             {pageNum}
@@ -1918,9 +2102,9 @@ export default function DashboardPage() {
           {/* Right Column Group */}
           <div className="lg:col-span-4 flex flex-col gap-5 h-auto lg:h-[1214px]">
             {/* Team Performance Card */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[300px]">
+            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[300px]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-semibold text-[#203430]">
+                <h3 className="text-[16px] font-bold text-[#203430]">
                   Team Performance
                 </h3>
 
@@ -1947,7 +2131,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/performance")}
-                    className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none mt-1 shadow-2xs"
+                    className="text-[11px] bg-[#35BFA3] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#28C2A9] cursor-pointer border-none mt-1 shadow-2xs"
                   >
                     Conduct Review
                   </button>
@@ -2021,9 +2205,9 @@ export default function DashboardPage() {
             </Card>
 
             {/* Employment Status Card */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[283px]">
+            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[283px]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-semibold text-[#203430]">
+                <h3 className="text-[16px] font-bold text-[#203430]">
                   Employment Status
                 </h3>
 
@@ -2034,7 +2218,7 @@ export default function DashboardPage() {
                   title="Employment Status"
                   subtitle={`${employeesCount} total staff`}
                   desktopMenuWidthClass="w-48"
-                  triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                  triggerClassName="text-[#363B3F] hover:bg-[#F7F7F7] p-1 rounded-lg"
                   iconClassName="h-5 w-5 text-[#363B3F]"
                   actions={[
                     {
@@ -2048,7 +2232,7 @@ export default function DashboardPage() {
               </div>
 
               <div>
-                <span className="text-[24px] font-semibold text-[#203430]">
+                <span className="text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums leading-none">
                   {employeesCount}
                 </span>
                 <span className="text-[11px] text-[#63716E] ml-1.5">
@@ -2058,7 +2242,7 @@ export default function DashboardPage() {
 
               {/* Multi-segment Status Progress Bar */}
               <div className="h-2.5 w-full flex bg-[#F7F7F7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#0E4D41]" style={{ width: `${ftPct}%` }} />
+                <div className="h-full bg-[#006B5F]" style={{ width: `${ftPct}%` }} />
                 <div className="h-full bg-[#35BFA3]" style={{ width: `${ptPct}%` }} />
                 <div className="h-full bg-[#E4F2D3]" style={{ width: `${flPct}%` }} />
                 <div className="h-full bg-[#A4ACAB]" style={{ width: `${inPct}%` }} />
@@ -2075,7 +2259,7 @@ export default function DashboardPage() {
                     label: "Full-Time",
                     pct: `${ftPct}%`,
                     emp: `${fullTimeCount} Employees`,
-                    color: "bg-[#0E4D41]",
+                    color: "bg-[#006B5F]",
                   },
                   {
                     label: "Part-Time",
@@ -2114,7 +2298,7 @@ export default function DashboardPage() {
             {/* Tasks Card (includes Pending Requests & Actions + Checklist Tasks) */}
             <Card
               id="tasks-card-section"
-              className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col gap-3 h-auto max-h-[420px] lg:max-h-none lg:h-[308px]"
+              className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col gap-3 h-auto max-h-[420px] lg:max-h-none lg:h-[308px]"
             >
               {(() => {
                 const showPendingQueue = canView("leave") || canView("attendance");
@@ -2131,7 +2315,7 @@ export default function DashboardPage() {
                   <>
                     <div className="flex items-center justify-between shrink-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-[16px] font-semibold text-[#203430]">
+                        <h3 className="text-[16px] font-bold text-[#203430]">
                           Tasks
                         </h3>
                         {totalActionCount > 0 && (
@@ -2157,7 +2341,7 @@ export default function DashboardPage() {
                           title="Tasks & Approvals"
                           subtitle="Manage checklist items"
                           desktopMenuWidthClass="w-48"
-                          triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                          triggerClassName="text-[#363B3F] hover:bg-[#F7F7F7] p-1 rounded-lg"
                           iconClassName="h-5 w-5 text-[#363B3F]"
                           actions={[
                             {
@@ -2200,7 +2384,7 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={handleOpenAddTaskModal}
-                          className="text-[11px] font-semibold text-white bg-[#0E4D41] hover:bg-[#0B3C32] px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors"
+                          className="text-[11px] font-semibold text-white bg-[#35BFA3] hover:bg-[#28C2A9] px-3 py-1.5 rounded-lg border-none cursor-pointer transition-colors"
                         >
                           + Add Task
                         </button>
@@ -2227,7 +2411,7 @@ export default function DashboardPage() {
                                   setSelectedLeaveReview(lv);
                                   setIsLeaveReviewOpen(true);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
+                                className="px-2.5 py-1 rounded-lg bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
                               >
                                 Review
                               </button>
@@ -2254,7 +2438,7 @@ export default function DashboardPage() {
                                   setSelectedTeamFixRecord(fx);
                                   setIsTeamFixOpen(true);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
+                                className="px-2.5 py-1 rounded-lg bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
                               >
                                 Review
                               </button>
@@ -2371,9 +2555,9 @@ export default function DashboardPage() {
             </Card>
 
             {/* Recent Activities Card */}
-            <Card className="p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between h-auto lg:h-[263px]">
+            <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[263px]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-semibold text-[#203430]">
+                <h3 className="text-[16px] font-bold text-[#203430]">
                   Recent Activities
                 </h3>
 
@@ -2384,7 +2568,7 @@ export default function DashboardPage() {
                   title="Recent Activities"
                   subtitle="System activity feed"
                   desktopMenuWidthClass="w-48"
-                  triggerClassName="text-[#363B3F] hover:bg-slate-100 p-1 rounded-lg"
+                  triggerClassName="text-[#363B3F] hover:bg-[#F7F7F7] p-1 rounded-lg"
                   iconClassName="h-5 w-5 text-[#363B3F]"
                   actions={[
                     {
@@ -2441,8 +2625,10 @@ export default function DashboardPage() {
               )}
             </Card>
           </div>
-        </div>
-      </div>
+        </motion.div>
+
+        <ModuleLauncher modules={moduleLinks} />
+      </motion.div>
 
       {/* Footer Legal & Links */}
       <footer className="mt-8 py-4 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4">

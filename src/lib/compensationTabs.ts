@@ -33,7 +33,7 @@ export const COMPENSATION_TABS: CompensationTabDef[] = [
     id: "payroll",
     label: "Payroll Run",
     shortLabel: "Payroll",
-    description: "Cycle, ledger & payslips",
+    description: "Prepare → HR approve → pay",
     path: "/compensation/payroll",
     icon: CircleDollarSign,
     nav: "payroll",
