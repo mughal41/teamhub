@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
+import { StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { useAuth } from "../context/AuthContext";
 import { SYNTHETIC_DATA_NOTICE, useFeatureFlags } from "../lib/featureFlags";
 import {
@@ -635,93 +636,69 @@ export default function BatchOnboardingPage() {
           </div>
         )}
 
-        {/* 4-Metric KPI Summary Strip (matches Reference Image 4) */}
-        <div className="grid grid-cols-1 min-[375px]:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
-          <div className="bg-white rounded-2xl border border-[#EBECEB] px-4 py-3 flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#F4F6F5] text-[#0E4D41] flex items-center justify-center shrink-0">
-              <Users className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[11px] font-medium text-[#63716E] block truncate">
-                Total Employees
-              </span>
-              <span className="text-lg font-bold text-[#203430] tabular-nums">
-                {batch.rows.length}
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-[#EBECEB] px-4 py-3 flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[11px] font-medium text-[#63716E] block truncate">
-                Ready to Add
-              </span>
-              <span className="text-lg font-bold text-[#0E4D41] tabular-nums">
-                {batch.readyCount}
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-[#EBECEB] px-4 py-3 flex items-center gap-3">
-            <div
-              className={cn(
-                "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
-                batch.attentionCount > 0
-                  ? "bg-[#F1F5F9] text-[#334155]"
-                  : "bg-[#F4F6F5] text-[#63716E]"
-              )}
-            >
-              <AlertCircle className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[11px] font-medium text-[#63716E] block truncate">
-                Needs Attention
-              </span>
-              <span
-                className={cn(
-                  "text-lg font-bold tabular-nums",
-                  batch.attentionCount > 0 ? "text-[#334155]" : "text-[#203430]"
-                )}
-              >
-                {batch.attentionCount}
-              </span>
-            </div>
-          </div>
-
-          <div className="relative bg-white rounded-2xl border border-[#EBECEB] px-4 py-3 flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#E4F2D3]/70 text-[#0E4D41] flex items-center justify-center shrink-0">
-              <Layers className="h-4 w-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-medium text-[#63716E] truncate">
-                  Draft Compensation Total
-                </span>
+        {/* 4-Metric KPI Summary Strip */}
+        <StatSummaryGrid
+          pageId="batchOnboarding"
+          className="grid-cols-1 min-[375px]:grid-cols-2 lg:grid-cols-4 gap-3 text-left"
+        >
+          <StatSummaryCard
+            tone="sage"
+            label="Total Employees"
+            value={batch.rows.length}
+            unit="Draft Rows"
+            summary="Batch onboarding roster"
+            actionSlot={<Users className="h-4 w-4 shrink-0" />}
+          />
+          <StatSummaryCard
+            tone="teal"
+            label="Ready to Add"
+            value={batch.readyCount}
+            unit="Verified"
+            summary="Passed validation checks"
+            actionSlot={<CheckCircle2 className="h-4 w-4 shrink-0" />}
+          />
+          <StatSummaryCard
+            tone="forest"
+            label="Needs Attention"
+            value={batch.attentionCount}
+            unit="Issues"
+            summary={
+              batch.attentionCount > 0
+                ? "Click below to review missing fields"
+                : "All draft rows look complete"
+            }
+            actionSlot={<AlertCircle className="h-4 w-4 shrink-0" />}
+          />
+          <div className="relative">
+            <StatSummaryCard
+              tone="slate"
+              label="Draft Compensation Total"
+              value={
+                <div className="text-sm sm:text-base font-bold text-[#0E4D41] tabular-nums leading-snug space-y-0.5">
+                  {primaryCompDisplay.slice(0, 2).map((line) => (
+                    <div key={line} className="truncate">
+                      {line}
+                    </div>
+                  ))}
+                  {primaryCompDisplay.length > 2 && (
+                    <div className="text-[11px] font-medium text-[#63716E]">
+                      +{primaryCompDisplay.length - 2} more pay group(s)
+                    </div>
+                  )}
+                </div>
+              }
+              summary="Grouped base cash by pay cycle"
+              actionSlot={
                 <button
                   type="button"
                   onClick={() => setShowCompTooltip((v) => !v)}
                   aria-label="Compensation grouping details"
-                  className="text-[#63716E] hover:text-[#0E4D41] cursor-pointer shrink-0"
+                  className="p-0.5 rounded hover:bg-white/15 cursor-pointer shrink-0 border-none bg-transparent text-white/90"
                 >
                   <Info className="h-3.5 w-3.5" />
                 </button>
-              </div>
-              <div className="text-xs sm:text-sm font-bold text-[#203430] tabular-nums leading-snug mt-0.5 space-y-0.5">
-                {primaryCompDisplay.slice(0, 2).map((line) => (
-                  <div key={line} className="truncate">
-                    {line}
-                  </div>
-                ))}
-                {primaryCompDisplay.length > 2 && (
-                  <div className="text-[11px] font-medium text-[#63716E]">
-                    +{primaryCompDisplay.length - 2} more pay group(s)
-                  </div>
-                )}
-              </div>
-            </div>
+              }
+            />
 
             {showCompTooltip && (
               <div className="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-xl border border-[#DCE2E0] bg-white p-3 shadow-lg text-[11px] text-[#203430] space-y-1">
@@ -732,7 +709,7 @@ export default function BatchOnboardingPage() {
               </div>
             )}
           </div>
-        </div>
+        </StatSummaryGrid>
 
         {/* STAGE 1: BUILD YOUR TEAM */}
         {batch.stage === 1 && (

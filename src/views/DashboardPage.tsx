@@ -1,7 +1,8 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { getCollection, saveCollection } from "../lib/db";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
+import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
   MobileEmployeeCard,
@@ -844,7 +845,7 @@ export default function DashboardPage() {
         <RoleScopeBanner module={canView("employees") ? "employees" : canView("attendance") ? "attendance" : "profile"} />
 
         {/* Top Summary Row - KPI Cards filtered by role */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="dashboard">
           {[
             canView("employees") && {
               id: "employees",
@@ -935,16 +936,16 @@ export default function DashboardPage() {
             },
           ]
             .filter(Boolean)
-            .map((stat: any) => (
-            <Card
-              key={stat.label}
-              className="p-3 sm:p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between min-h-[104px] h-auto sm:h-[144px]"
-            >
-              <div className="space-y-1.5 sm:space-y-2">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[12px] sm:text-[14px] text-[#63716E] truncate">
-                    {stat.label}
-                  </span>
+            .map((stat: any, idx: number) => (
+              <StatSummaryCard
+                key={stat.label}
+                tone={TOP_STAT_TONE_SEQUENCE[idx % TOP_STAT_TONE_SEQUENCE.length]}
+                label={stat.label}
+                value={stat.val}
+                unit={stat.unit}
+                summary={stat.sub}
+                className="border-none shadow-sm"
+                actionSlot={
                   <CardActionMenu
                     open={activeMenu === stat.id}
                     onOpenChange={(next) => setActiveMenu(next ? stat.id : null)}
@@ -956,24 +957,10 @@ export default function DashboardPage() {
                       onClick: act.act,
                     }))}
                   />
-                </div>
-                <div className="flex items-baseline gap-1.5 sm:gap-2">
-                  <span className="text-[19px] sm:text-[28px] font-bold text-[#203430] leading-none">
-                    {stat.val}
-                  </span>
-                  <span className="text-[10px] text-[#63716E] truncate">
-                    {stat.unit}
-                  </span>
-                </div>
-              </div>
-              <div className="bg-[#F7F9F8] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[10px] mt-2">
-                <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                  {stat.sub}
-                </p>
-              </div>
-            </Card>
-          ))}
-        </div>
+                }
+              />
+            ))}
+        </StatSummaryGrid>
 
         {/* Main Layout Grid matching exact Figma 1214px equal height columns */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

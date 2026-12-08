@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
@@ -133,8 +133,9 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
         )}
 
         {ownOnly && me ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+          <StatSummaryGrid pageId="medicalBenefits">
             <FinanceStatCard
+              tone="sage"
               label={`Yearly Limit (${CLAIM_YEAR()})`}
               value={format(getMedicalLimit(me.type))}
               unit="Annual"
@@ -142,28 +143,32 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
               highlight
             />
             <FinanceStatCard
+              tone="teal"
               label="Used So Far"
               value={format(getMedicalUsed(me.id, allClaims))}
               unit="Claimed"
               chip="Approved + paid"
             />
             <FinanceStatCard
+              tone="forest"
               label="Remaining"
               value={format(getMedicalRemaining(me, allClaims))}
               unit="Balance"
               chip="Available to claim"
             />
             <FinanceStatCard
+              tone="slate"
               label="Pending Claims"
               value={String(pending.length)}
               unit="Claims"
               chip={format(sum(pending))}
               chipNote="under review"
             />
-          </div>
+          </StatSummaryGrid>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+          <StatSummaryGrid pageId="medicalBenefits">
             <FinanceStatCard
+              tone="sage"
               label="Pending Claims"
               value={String(pending.length)}
               unit="Claims"
@@ -172,6 +177,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
               highlight
             />
             <FinanceStatCard
+              tone="teal"
               label="Awaiting Payout"
               value={format(sum(awaitingPayout, true))}
               unit="Approved"
@@ -179,18 +185,20 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
               chipNote="paid via payroll"
             />
             <FinanceStatCard
+              tone="forest"
               label={`Reimbursed ${CLAIM_YEAR()}`}
               value={format(sum(reimbursed, true))}
               unit="Paid"
               chip={`${reimbursed.length} claims`}
             />
             <FinanceStatCard
+              tone="slate"
               label="Budget Utilisation"
               value={`${utilisation.toFixed(1)}%`}
               unit="Used"
               chip={`${format(totalUsed)} of ${format(totalLimit)}`}
             />
-          </div>
+          </StatSummaryGrid>
         )}
 
         <div className={cn("grid grid-cols-1 gap-5", !ownOnly && "2xl:grid-cols-[minmax(0,1fr)_320px]")}>

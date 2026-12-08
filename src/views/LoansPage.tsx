@@ -2,7 +2,7 @@ import * as React from "react";
 import { Plus, Eye, Lock, Search, Info } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
@@ -95,12 +95,12 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
           </div>
         )}
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          <FinanceStatCard label="Active Loans" value={String(active.length)} unit="Active" chip={`${loans.length} issued`} highlight />
-          <FinanceStatCard label="Outstanding" value={format(totalOutstanding)} unit="Remaining" chip="To recover" />
-          <FinanceStatCard label="Monthly Recovery" value={format(monthly)} unit="Per Month" chip="Via payroll" />
-          <FinanceStatCard label={`Recovered ${year}`} value={format(recoveredThisYear)} unit="Recovered" chip="Paid payslips" />
-        </div>
+        <StatSummaryGrid pageId="loans">
+          <FinanceStatCard tone="sage" label="Active Loans" value={String(active.length)} unit="Active" chip={`${loans.length} issued`} highlight />
+          <FinanceStatCard tone="teal" label="Outstanding" value={format(totalOutstanding)} unit="Remaining" chip="To recover" />
+          <FinanceStatCard tone="forest" label="Monthly Recovery" value={format(monthly)} unit="Per Month" chip="Via payroll" />
+          <FinanceStatCard tone="slate" label={`Recovered ${year}`} value={format(recoveredThisYear)} unit="Recovered" chip="Paid payslips" />
+        </StatSummaryGrid>
 
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
           <div className="flex flex-col gap-3 mb-4">

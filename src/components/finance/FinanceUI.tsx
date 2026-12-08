@@ -3,6 +3,7 @@ import { CheckCircle, X } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { StatSummaryCard } from "../ui/LayoutAddons";
 import type { Employee } from "../../lib/db";
+import type { TopStatPageId, TopStatTone, TopStatVariant } from "../../lib/topStatConfig";
 
 /** Summary card — matches HR Manager Dashboard top info cards */
 export function FinanceStatCard({
@@ -16,6 +17,9 @@ export function FinanceStatCard({
   borderless,
   onClick,
   actionSlot,
+  pageId,
+  variant,
+  tone,
 }: {
   label: string;
   value: string;
@@ -28,6 +32,9 @@ export function FinanceStatCard({
   borderless?: boolean;
   onClick?: () => void;
   actionSlot?: React.ReactNode;
+  pageId?: TopStatPageId;
+  variant?: TopStatVariant;
+  tone?: TopStatTone;
 }) {
   const summary = sub || [chip, chipNote].filter(Boolean).join(" · ") || "Up to date";
   return (
@@ -40,6 +47,9 @@ export function FinanceStatCard({
       onClick={onClick}
       actionSlot={actionSlot}
       className={borderless ? "shadow-none" : undefined}
+      pageId={pageId}
+      variant={variant}
+      tone={tone}
     />
   );
 }

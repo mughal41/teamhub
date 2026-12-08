@@ -2,7 +2,7 @@ import * as React from "react";
 import { Download, ChevronDown } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { MobileCardon } from "../components/ui/MobileCardon";
 import { useCurrency } from "../lib/utils";
 import { cn } from "@/src/lib/utils";
@@ -159,8 +159,9 @@ export default function FinanceReportsPage() {
           <p className="text-[11px] text-[#63716E]">Payslips for {period}.</p>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="financeReports">
           <FinanceStatCard
+            tone="sage"
             label="Payslips"
             value={String(lines.length)}
             unit="Payslips"
@@ -168,24 +169,27 @@ export default function FinanceReportsPage() {
             highlight
           />
           <FinanceStatCard
+            tone="teal"
             label="Gross Pay"
             value={format(totals.gross)}
             unit="Gross"
             chip="Before payroll deductions"
           />
           <FinanceStatCard
+            tone="forest"
             label="Tax Withheld"
             value={format(totals.tax)}
             unit="Withheld"
             chip={totals.gross ? `${((totals.tax / totals.gross) * 100).toFixed(1)}% of gross` : "No tax entries"}
           />
           <FinanceStatCard
+            tone="slate"
             label="Net Pay"
             value={format(totals.net)}
             unit="Disbursed"
             chip={`${format(totals.ded)} deducted`}
           />
-        </div>
+        </StatSummaryGrid>
 
         <div className="grid grid-cols-1 2xl:grid-cols-2 gap-5">
           <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs min-w-0">

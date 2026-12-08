@@ -9,7 +9,8 @@ import {
   EmployeeCompensationOverride,
 } from "../lib/db";
 import { cn } from "../lib/utils";
-import { Card, StatSummaryCard } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
+import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import {
   ChevronLeft,
   ChevronRight,
@@ -527,9 +528,9 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
         )}
 
         {/* =========================================================================
-            ROW 1: FOUR SUMMARY CARDS (Uniform HR Manager Dashboard pattern)
+            ROW 1: FOUR SUMMARY CARDS
             ========================================================================= */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="payroll">
           {[
             {
               label: "Total Salary",
@@ -559,16 +560,17 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               change: trendPct(totalIncentives, prevTotals.incen),
               trendPeriod: trendLabel,
             },
-          ].map((stat) => (
+          ].map((stat, idx) => (
             <StatSummaryCard
               key={stat.label}
+              tone={TOP_STAT_TONE_SEQUENCE[idx % TOP_STAT_TONE_SEQUENCE.length]}
               label={stat.label}
               value={stat.val}
               unit={stat.unit}
               summary={[stat.change, stat.trendPeriod].filter(Boolean).join(" ") || "Monthly cycle"}
             />
           ))}
-        </div>
+        </StatSummaryGrid>
 
         {/* =========================================================================
             ROW 2: ANALYTICS (Payroll Overview Line Chart & Payroll Breakdown)

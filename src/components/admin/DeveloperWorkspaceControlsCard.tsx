@@ -8,6 +8,11 @@ import {
   setDevFeatureFlag,
   useFeatureFlags,
 } from "../../lib/featureFlags";
+import {
+  resetRuntimeTopStatVariants,
+  setRuntimeGlobalTopStatVariant,
+  useTopStatVariant,
+} from "../../lib/topStatConfig";
 
 const TOGGLEABLE_KEYS: Extract<
   FeatureFlagKey,
@@ -34,6 +39,7 @@ export function DeveloperWorkspaceControlsCard({
   className?: string;
 }) {
   const flags = useFeatureFlags();
+  const topStatVariant = useTopStatVariant();
 
   const handleToggle = (
     key: Extract<FeatureFlagKey, "batchOnboarding" | "spreadsheetImport" | "selfServiceInvites">,
@@ -44,9 +50,18 @@ export function DeveloperWorkspaceControlsCard({
     onChanged?.(`${meta.label} ${next ? "enabled" : "disabled"}`);
   };
 
+  const handleToggleTopStatStyle = () => {
+    const next = topStatVariant === "header-band" ? "classic" : "header-band";
+    setRuntimeGlobalTopStatVariant(next);
+    onChanged?.(
+      `Top KPI card style switched to ${next === "header-band" ? "Header Band" : "Classic"}`
+    );
+  };
+
   const handleReset = () => {
     resetDevFeatureFlags();
-    onChanged?.("Reset workspace capability flags to defaults");
+    resetRuntimeTopStatVariants();
+    onChanged?.("Reset workspace capability flags and card theme to defaults");
   };
 
   return (
@@ -83,6 +98,44 @@ export function DeveloperWorkspaceControlsCard({
       </div>
 
       <div className="grid grid-cols-1 gap-2.5">
+        <div className="flex items-start justify-between gap-4 p-3.5 rounded-xl border border-[#EBECEB] bg-[#FAFBFB]">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#203430]">
+                Top KPI Cards Header Band Style
+              </span>
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#E4F2D3] text-[#0E4D41]">
+                {topStatVariant === "header-band" ? "Header Band" : "Classic"}
+              </span>
+              <span className="text-[11px] font-medium text-[#63716E]">
+                · UI Theme (Reversible)
+              </span>
+            </div>
+            <p className="text-xs text-[#63716E] leading-relaxed">
+              Switches top KPI bar cards across pages between the colored header-band layout and the classic white card layout.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={topStatVariant === "header-band"}
+            aria-label="Toggle Top KPI Cards Header Band Style"
+            onClick={handleToggleTopStatStyle}
+            className={cn(
+              "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors mt-0.5 cursor-pointer",
+              topStatVariant === "header-band" ? "bg-[#0E4D41]" : "bg-slate-300"
+            )}
+          >
+            <span
+              className={cn(
+                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition",
+                topStatVariant === "header-band" ? "translate-x-5" : "translate-x-0"
+              )}
+            />
+          </button>
+        </div>
+
         {TOGGLEABLE_KEYS.map((key) => {
           const meta = FEATURE_FLAG_META[key];
           const active = flags[key];

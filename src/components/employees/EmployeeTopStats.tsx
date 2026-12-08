@@ -2,6 +2,8 @@ import * as React from "react";
 import { cn } from "@/src/lib/utils";
 import { Employee } from "../../lib/db";
 import { DepartmentsDonutChart } from "./DepartmentsDonutChart";
+import { StatSummaryCard, StatSummaryGrid } from "../ui/LayoutAddons";
+import { useTopStatVariant } from "../../lib/topStatConfig";
 
 export interface EmployeeTopStatsProps {
   employees: Employee[];
@@ -48,13 +50,62 @@ export function EmployeeTopStats({
     ? ((resignedCount / totalEmployees) * 100).toFixed(1)
     : "0.0";
 
+  const topStatVariant = useTopStatVariant("employeeList");
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
       {/* =========================================================================
           LEFT SECTION: FOUR KPI CARDS (2-column x 2-row grid)
-          Matching Figma Screenshot 1: Total Employees, New Employees, Turnover Rate, Resigned Employees
           ========================================================================= */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
+      {topStatVariant === "header-band" ? (
+        <StatSummaryGrid
+          pageId="employeeList"
+          className="lg:grid-cols-2 gap-2.5 sm:gap-5"
+        >
+          <StatSummaryCard
+            tone="sage"
+            label="Total Employees"
+            value={totalEmployees}
+            unit="Employees"
+            badge="+1.6%"
+            badgeTone="positive"
+            badgeNote="from last month"
+            highlight
+            className="min-h-[100px] sm:min-h-[112px]"
+          />
+          <StatSummaryCard
+            tone="teal"
+            label="New Employees (This Month)"
+            value={newEmployeesCount}
+            unit="Employees"
+            badge="+5.8%"
+            badgeTone="positive"
+            badgeNote="from last month"
+            className="min-h-[100px] sm:min-h-[112px]"
+          />
+          <StatSummaryCard
+            tone="forest"
+            label="Turnover Rate"
+            value={`${turnoverRate}%`}
+            unit="Monthly"
+            badge="-2.4%"
+            badgeTone="neutral"
+            badgeNote="from last month"
+            className="min-h-[100px] sm:min-h-[112px]"
+          />
+          <StatSummaryCard
+            tone="slate"
+            label="Resigned Employees (This Month)"
+            value={resignedCount}
+            unit="Employees"
+            badge="+2.1%"
+            badgeTone="positive"
+            badgeNote="from last month"
+            className="min-h-[100px] sm:min-h-[112px]"
+          />
+        </StatSummaryGrid>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
         {/* ROW 1 - CARD 1: Total Employees
             White card with crisp Deep Forest accent border; #E4F2D3 reserved for delta pill */}
         <div className="bg-white rounded-[16px] p-3 sm:p-4 min-h-[96px] h-auto sm:h-[109px] flex flex-col justify-between border border-[#0E4D41]/25 shadow-2xs">
@@ -270,6 +321,7 @@ export function EmployeeTopStats({
           </div>
         </div>
       </div>
+      )}
 
       {/* =========================================================================
           RIGHT SECTION: DEPARTMENTS DONUT CHART

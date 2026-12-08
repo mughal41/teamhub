@@ -26,7 +26,7 @@ import {
   X,
   Check,
 } from "lucide-react";
-import { Card, StatSummaryCard } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { cn } from "../lib/utils";
 import { AssignStructureModal } from "../components/payroll/AssignStructureModal";
 import { EmployeeOverrideModal } from "../components/payroll/EmployeeOverrideModal";
@@ -275,8 +275,9 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
             (selectedStructure?.earnings?.length || 0) +
             (selectedStructure?.deductions?.length || 0);
           return (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+            <StatSummaryGrid pageId="payStructures">
               <StatSummaryCard
+                tone="sage"
                 label="Pay Structures"
                 value={structures.length}
                 unit="Templates"
@@ -284,24 +285,27 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                 highlight
               />
               <StatSummaryCard
+                tone="teal"
                 label="Assigned Staff"
                 value={uniqueAssignedIds.size}
                 unit="Employees"
                 summary={`Across ${employees.length} roster staff`}
               />
               <StatSummaryCard
+                tone="forest"
                 label="Selected Rules"
                 value={ruleCount}
                 unit="Components"
                 summary={selectedStructure?.name || "Select a structure"}
               />
               <StatSummaryCard
+                tone="slate"
                 label="Allowance Overrides"
                 value={overrides.length}
                 unit="Staff"
                 summary="Individual allowance adjustments"
               />
-            </div>
+            </StatSummaryGrid>
           );
         })()}
 

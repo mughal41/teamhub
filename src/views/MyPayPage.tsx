@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { PayslipModal } from "../components/payroll/PayslipModal";
 import { FilterTabs, FinanceStatCard, StatusPill, useDbRefresh } from "../components/finance/FinanceUI";
 import { useAuth } from "../context/AuthContext";
@@ -67,8 +67,9 @@ export default function MyPayPage() {
           Only you can see this page. Payslips appear here once the month's payroll has been paid.
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="myPay">
           <FinanceStatCard
+            tone="sage"
             label={latestView ? `Last Net Pay (${latestView.periodLabel})` : "Last Net Pay"}
             value={latestView ? format(latestView.net) : "—"}
             unit="Net Pay"
@@ -76,24 +77,27 @@ export default function MyPayPage() {
             highlight
           />
           <FinanceStatCard
+            tone="teal"
             label={`Net Earned ${year || ""}`.trim()}
             value={format(netYtd)}
             unit="YTD"
             chip={`${thisYear.length} payslip(s) issued`}
           />
           <FinanceStatCard
+            tone="forest"
             label="Current Base Salary"
             value={format(getCurrentBaseSalary(me))}
             unit="Monthly"
             chip={pendingMine ? `${pendingMine} increment pending` : me.type}
           />
           <FinanceStatCard
+            tone="slate"
             label="Loan Balance"
             value={format(myLoans.reduce((s, l) => s + outstanding(l), 0))}
             unit="Remaining"
             chip={myLoans.some(isActive) ? "Recovered via payroll" : "No active loan"}
           />
-        </div>
+        </StatSummaryGrid>
 
         <FilterTabs<Tab> tabs={TABS} value={tab} onChange={setTab} />
 

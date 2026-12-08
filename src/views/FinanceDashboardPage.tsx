@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, TopStatScope } from "../components/ui/LayoutAddons";
+import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import {
   staggerContainer,
   staggerItem,
@@ -290,58 +291,61 @@ export default function FinanceDashboardPage() {
         animate="show"
       >
         {/* KPIs */}
-        <motion.div variants={staggerItem} className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          {(
-            [
-              {
-                label: "Net payroll",
-                value: format(payroll.totalNet),
-                chip: CURRENT_CYCLE(),
-                chipNote: `${payroll.paid}/${payroll.headcount} paid`,
-                icon: CircleDollarSign,
-                highlight: true,
-              },
-              {
-                label: "Waiting on you",
-                value: String(queue.length),
-                chip: `${pendingInc.length} increments`,
-                chipNote: `${pendingClaims.length} claims`,
-                icon: TrendingUp,
-              },
-              {
-                label: "Medical used",
-                value: `${medUtilPct.toFixed(1)}%`,
-                chip: `${format(medUsed)} spent`,
-                icon: HeartPulse,
-              },
-              {
-                label: "Loans out",
-                value: format(loansOutstanding),
-                chip: `${activeLoans.length} active`,
-                chipNote: `${((budgetUsed / ANNUAL_INCREMENT_BUDGET) * 100).toFixed(0)}% raise budget`,
-                icon: HandCoins,
-              },
-            ] as const
-          ).map((kpi, i) => (
-            <motion.div
-              key={kpi.label}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.45, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <FinanceStatCard
-                label={kpi.label}
-                value={kpi.value}
-                chip={kpi.chip}
-                chipNote={"chipNote" in kpi ? kpi.chipNote : undefined}
-                icon={kpi.icon}
-                highlight={"highlight" in kpi ? kpi.highlight : false}
-                borderless
-              />
-            </motion.div>
-          ))}
-        </motion.div>
+        <TopStatScope pageId="financeDashboard">
+          <motion.div variants={staggerItem} className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            {(
+              [
+                {
+                  label: "Net payroll",
+                  value: format(payroll.totalNet),
+                  chip: CURRENT_CYCLE(),
+                  chipNote: `${payroll.paid}/${payroll.headcount} paid`,
+                  icon: CircleDollarSign,
+                  highlight: true,
+                },
+                {
+                  label: "Waiting on you",
+                  value: String(queue.length),
+                  chip: `${pendingInc.length} increments`,
+                  chipNote: `${pendingClaims.length} claims`,
+                  icon: TrendingUp,
+                },
+                {
+                  label: "Medical used",
+                  value: `${medUtilPct.toFixed(1)}%`,
+                  chip: `${format(medUsed)} spent`,
+                  icon: HeartPulse,
+                },
+                {
+                  label: "Loans out",
+                  value: format(loansOutstanding),
+                  chip: `${activeLoans.length} active`,
+                  chipNote: `${((budgetUsed / ANNUAL_INCREMENT_BUDGET) * 100).toFixed(0)}% raise budget`,
+                  icon: HandCoins,
+                },
+              ] as const
+            ).map((kpi, i) => (
+              <motion.div
+                key={kpi.label}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{ duration: 0.45, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <FinanceStatCard
+                  tone={TOP_STAT_TONE_SEQUENCE[i % TOP_STAT_TONE_SEQUENCE.length]}
+                  label={kpi.label}
+                  value={kpi.value}
+                  chip={kpi.chip}
+                  chipNote={"chipNote" in kpi ? kpi.chipNote : undefined}
+                  icon={kpi.icon}
+                  highlight={"highlight" in kpi ? kpi.highlight : false}
+                  borderless
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+        </TopStatScope>
 
         {/* Charts */}
         <motion.div variants={staggerItem} className="space-y-3">

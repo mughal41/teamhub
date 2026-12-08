@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
+import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileCardon } from "../components/ui/MobileCardon";
 import {
@@ -1017,7 +1018,7 @@ export default function TeamLeadDashboardPage() {
         <RoleScopeBanner module="leave" />
 
         {/* 4 Actionable Team Lead KPIs (Zero HR/Finance Noise) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="teamLeadDashboard">
           {[
             {
               id: "coverage",
@@ -1056,36 +1057,21 @@ export default function TeamLeadDashboardPage() {
                 : "No performance scores",
               onClick: () => navigate("/performance"),
             },
-          ].map((kpi) => (
-            <Card
+          ].map((kpi, idx) => (
+            <StatSummaryCard
               key={kpi.id}
+              tone={TOP_STAT_TONE_SEQUENCE[idx % TOP_STAT_TONE_SEQUENCE.length]}
+              label={kpi.label}
+              value={kpi.val}
+              unit={kpi.unit}
+              summary={kpi.sub}
               onClick={kpi.onClick}
-              className="p-3 sm:p-4 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between min-h-[104px] h-auto sm:h-[144px] cursor-pointer hover:shadow-md transition-shadow"
-            >
-              <div className="space-y-1.5 sm:space-y-2">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[12px] sm:text-[14px] text-[#63716E] truncate">
-                    {kpi.label}
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-[#35BFA3] shrink-0" />
-                </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-[22px] sm:text-[26px] font-bold text-[#203430] leading-none tabular-nums">
-                    {kpi.val}
-                  </span>
-                  <span className="text-[11px] sm:text-[13px] font-normal text-[#63716E] truncate">
-                    {kpi.unit}
-                  </span>
-                </div>
-              </div>
-              <div className="bg-[#E4F2D3] px-2 py-1.5 sm:p-2 rounded-[8px] sm:rounded-[10px]">
-                <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                  {kpi.sub}
-                </p>
-              </div>
-            </Card>
+              className="border-none shadow-sm hover:shadow-md"
+              summaryClassName="bg-[#E4F2D3] border-transparent"
+              actionSlot={<ArrowUpRight className="h-4 w-4 text-[#35BFA3] shrink-0" />}
+            />
           ))}
-        </div>
+        </StatSummaryGrid>
 
         {/* Main 12-Col Bento Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

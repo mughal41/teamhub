@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { canProposeIncrement } from "../lib/rbac";
@@ -148,8 +148,9 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
           </div>
         )}
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="increments">
           <FinanceStatCard
+            tone="sage"
             label="Pending Requests"
             value={String(pending.length)}
             unit="Requests"
@@ -158,6 +159,7 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
             highlight
           />
           <FinanceStatCard
+            tone="teal"
             label={`Approved ${budgetYear}`}
             value={String(approvedThisYear.length)}
             unit="Approved"
@@ -165,19 +167,21 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
             chipNote="per month on payroll"
           />
           <FinanceStatCard
+            tone="forest"
             label={`Average Increment ${budgetYear}`}
             value={`${avgPct.toFixed(1)}%`}
             unit="Average"
             chip="Approved revisions only"
           />
           <FinanceStatCard
+            tone="slate"
             label={`${budgetYear} Budget Left`}
             value={format(Math.max(0, budgetLeft))}
             unit="Remaining"
             chip={`of ${format(ANNUAL_INCREMENT_BUDGET)}`}
             chipNote={budgetLeft < 0 ? "over budget" : "yearly increment budget"}
           />
-        </div>
+        </StatSummaryGrid>
 
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
           <div className="flex flex-col gap-3 mb-4">

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { AppLayout } from "../components/layout/AppLayout";
-import { StatSummaryCard } from "../components/ui/LayoutAddons";
+import { StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import {
   Search,
   ChevronDown,
@@ -1484,32 +1484,36 @@ export default function CalendarPage() {
         )}
 
         {/* 1. TOP SUMMARY CARDS ROW */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <StatSummaryGrid pageId="calendar">
           <StatSummaryCard
+            tone="sage"
             label="Total Schedules"
             value={totalMonthEvents.length}
             unit="Events"
             summary={`${MONTH_NAMES[calendarMonth]} ${calendarYear} overview`}
           />
           <StatSummaryCard
+            tone="teal"
             label="Talent Acquisition"
             value={talentAcqCount}
             unit="Events"
             summary="Interviews & onboarding"
           />
           <StatSummaryCard
+            tone="forest"
             label="Employee Development"
             value={empDevCount}
             unit="Events"
             summary="Workshops & reviews"
           />
           <StatSummaryCard
+            tone="slate"
             label="Workplace Engagement"
             value={workplaceCount}
             unit="Events"
             summary="Policies & team culture"
           />
-        </div>
+        </StatSummaryGrid>
 
         {/* 2. MAIN CALENDAR CONTAINER CARD */}
         <div className="bg-white rounded-[16px] border border-[#EBECEB] shadow-2xs flex flex-col lg:flex-row overflow-hidden lg:min-h-[800px]">

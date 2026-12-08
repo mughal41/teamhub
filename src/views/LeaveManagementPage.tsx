@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
-import { Card, StatSummaryCard } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import {
   ChevronLeft,
   ChevronRight,
@@ -505,15 +505,17 @@ export default function LeaveManagementPage() {
               LEFT & CENTER COLUMN (Spans 8 or 9 cols on desktop)
               ========================================== */}
           <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
-            {/* ROW 1: FOUR KPI CARDS (Uniform HR Manager Dashboard pattern) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+            {/* ROW 1: FOUR KPI CARDS */}
+            <StatSummaryGrid pageId="leaveManagement">
               <StatSummaryCard
+                tone="sage"
                 label="On Leave (Today)"
                 value={kpiStats.totalOnLeaveToday}
                 unit="Employees"
                 summary={`${kpiStats.workforcePctFormatted} of workforce`}
               />
               <StatSummaryCard
+                tone="teal"
                 label="Annual Leave"
                 value={kpiStats.annualCount}
                 unit="Employees"
@@ -525,6 +527,7 @@ export default function LeaveManagementPage() {
                 }
               />
               <StatSummaryCard
+                tone="forest"
                 label="Sick Leave"
                 value={kpiStats.sickCount}
                 unit="Employees"
@@ -536,6 +539,7 @@ export default function LeaveManagementPage() {
                 }
               />
               <StatSummaryCard
+                tone="slate"
                 label="Other Leaves"
                 value={kpiStats.otherCount}
                 unit="Employees"
@@ -546,7 +550,7 @@ export default function LeaveManagementPage() {
                   )
                 }
               />
-            </div>
+            </StatSummaryGrid>
 
             {/* ROW 2: LEAVE OVERVIEW (Chart) & CALENDAR + EMPLOYEE LEAVES (Combined Card) */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch min-w-0">

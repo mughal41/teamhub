@@ -10,7 +10,8 @@ import {
   LeaveActivityItem,
   PayrollItem,
 } from "../lib/db";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
+import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileCardon } from "../components/ui/MobileCardon";
 import {
@@ -936,8 +937,8 @@ export default function EmployeeDashboardPage() {
 
         <RoleScopeBanner module="attendance" />
 
-        {/* Top Summary Row - 4 Equal KPI Cards matching DashboardPage.tsx */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        {/* Top Summary Row - 4 Equal KPI Cards */}
+        <StatSummaryGrid pageId="employeeDashboard">
           {[
             {
               id: "todayStatus",
@@ -1050,60 +1051,40 @@ export default function EmployeeDashboardPage() {
                 },
               ],
             },
-          ].map((stat) => (
-            <Card
+          ].map((stat, idx) => (
+            <StatSummaryCard
               key={stat.id}
-              className="p-3 sm:p-4 border-none rounded-[14px] sm:rounded-[16px] bg-white shadow-sm flex flex-col justify-between gap-1.5 sm:gap-2 min-h-[104px] h-auto sm:h-[144px]"
-            >
-              <div className="space-y-1 sm:space-y-2">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11.5px] sm:text-[14px] text-[#63716E] truncate">{stat.label}</span>
-                  <CardActionMenu
-                    open={activeMenu === stat.id}
-                    onOpenChange={(next) => setActiveMenu(next ? stat.id : null)}
-                    title={stat.label}
-                    subtitle={`${stat.val} · ${stat.unit}`}
-                    ariaLabel={`${stat.label} options`}
-                    actions={stat.actions.map((a) => ({
-                      label: a.label,
-                      description: a.description,
-                      icon: a.icon,
-                      tone: a.tone,
-                      onClick: a.act,
-                    }))}
-                  />
-                </div>
-                <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="text-[19px] sm:text-[28px] font-bold text-[#203430] leading-none tabular-nums">
-                    {stat.val}
-                  </span>
-                  <span className="text-[9.5px] sm:text-[10px] text-[#63716E] truncate">
-                    {stat.unit}
-                  </span>
-                </div>
-              </div>
-              {stat.onBannerClick ? (
-                <button
-                  type="button"
-                  onClick={stat.onBannerClick}
-                  className="bg-[#F7F9F8] hover:bg-[#F2F4F3] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px] text-left w-full cursor-pointer transition-colors"
-                >
-                  <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                    <span className="sm:hidden">{stat.mobileSub}</span>
-                    <span className="hidden sm:inline">{stat.sub}</span>
-                  </p>
-                </button>
-              ) : (
-                <div className="bg-[#F7F9F8] border border-[#EBECEB] px-2 py-1.5 sm:p-2.5 rounded-[8px] sm:rounded-[10px]">
-                  <p className="text-[10px] sm:text-[11px] text-[#0E4D41] font-medium leading-tight truncate">
-                    <span className="sm:hidden">{stat.mobileSub}</span>
-                    <span className="hidden sm:inline">{stat.sub}</span>
-                  </p>
-                </div>
-              )}
-            </Card>
+              tone={TOP_STAT_TONE_SEQUENCE[idx % TOP_STAT_TONE_SEQUENCE.length]}
+              label={stat.label}
+              value={stat.val}
+              unit={stat.unit}
+              className="border-none shadow-sm"
+              onSummaryClick={stat.onBannerClick}
+              summary={
+                <>
+                  <span className="sm:hidden">{stat.mobileSub}</span>
+                  <span className="hidden sm:inline">{stat.sub}</span>
+                </>
+              }
+              actionSlot={
+                <CardActionMenu
+                  open={activeMenu === stat.id}
+                  onOpenChange={(next) => setActiveMenu(next ? stat.id : null)}
+                  title={stat.label}
+                  subtitle={`${stat.val} · ${stat.unit}`}
+                  ariaLabel={`${stat.label} options`}
+                  actions={stat.actions.map((a) => ({
+                    label: a.label,
+                    description: a.description,
+                    icon: a.icon,
+                    tone: a.tone,
+                    onClick: a.act,
+                  }))}
+                />
+              }
+            />
           ))}
-        </div>
+        </StatSummaryGrid>
 
         {/* Main 12-Column Asymmetric Bento Grid matching DashboardPage.tsx */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

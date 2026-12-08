@@ -4,6 +4,8 @@ import { AppLayout } from "../components/layout/AppLayout";
 import { TeamHubIcon } from "../components/ui/TeamHubLogo";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
+import { StatSummaryCard, TopStatScope } from "../components/ui/LayoutAddons";
+import { useTopStatVariant } from "../lib/topStatConfig";
 import {
   ChevronLeft,
   ChevronRight,
@@ -178,6 +180,7 @@ export default function RecruitmentPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const flags = useFeatureFlags();
+  const recruitmentTopVariant = useTopStatVariant("recruitment");
 
   const canManageRecruitment = Boolean(
     user && canAccessNav(user.roleId, "recruitment") && can(user.roleId, "employees", "full")
@@ -731,7 +734,56 @@ export default function RecruitmentPage() {
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,43fr)_minmax(0,31fr)] gap-4 lg:gap-5 items-stretch">
               {/* COLUMN A — Recruitment KPIs + Current Vacancies */}
               <div className="min-w-0 flex flex-col gap-4 lg:gap-5">
-                {/* KPI GROUP: Total Applicants (Sage) beside Interviewed & Hired (Stacked White) */}
+                {/* KPI GROUP: Total Applicants beside Interviewed & Hired */}
+                {recruitmentTopVariant === "header-band" ? (
+                  <TopStatScope pageId="recruitment">
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] gap-3.5 items-stretch">
+                      <StatSummaryCard
+                        tone="sage"
+                        label="Total Applicants"
+                        value={totalApplicants}
+                        unit="Candidates"
+                        badge={monthlyGrowthInfo.label}
+                        badgeTone={
+                          monthlyGrowthInfo.comparable
+                            ? monthlyGrowthInfo.isPositive
+                              ? "positive"
+                              : "neutral"
+                            : "neutral"
+                        }
+                        badgeNote={monthlyGrowthInfo.detail}
+                        summary="View all pipeline candidates"
+                        onClick={() => setActiveTab("All")}
+                        className="min-h-[184px]"
+                      />
+
+                      <div className="flex flex-col gap-3.5 h-full">
+                        <StatSummaryCard
+                          tone="teal"
+                          label="Interviewed"
+                          value={interviewedCount}
+                          unit="Candidates"
+                          badge={`${interviewedPct}%`}
+                          badgeTone="positive"
+                          badgeNote="of applicants"
+                          onClick={() => setActiveTab("Interview Scheduled")}
+                          className="flex-1 min-h-[86px] sm:min-h-0"
+                        />
+                        <StatSummaryCard
+                          tone="forest"
+                          label="Hired"
+                          value={hiredCount}
+                          unit="Candidates"
+                          badge={`${hiredPct}%`}
+                          badgeTone="positive"
+                          badgeNote="of applicants"
+                          onClick={() => setActiveTab("Hired")}
+                          className="flex-1 min-h-[86px] sm:min-h-0"
+                        />
+                      </div>
+                    </div>
+                  </TopStatScope>
+                ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] gap-3.5 items-stretch">
                   {/* 1. Total Applicants Card (Sage-Green Vertical Highlight) */}
                   <button
@@ -840,6 +892,7 @@ export default function RecruitmentPage() {
                     </button>
                   </div>
                 </div>
+                )}
 
                 {/* CURRENT VACANCIES (Directly below KPI group in Column A) */}
                 <div className="bg-white rounded-[16px] border border-[#EBECEB] p-4 sm:p-5 shadow-2xs flex-1 flex flex-col justify-between">

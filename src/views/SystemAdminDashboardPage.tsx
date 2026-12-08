@@ -2,6 +2,7 @@ import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
+import { StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { AssignTeamModal } from "../components/admin/AssignTeamModal";
 import { DeveloperWorkspaceControlsCard } from "../components/admin/DeveloperWorkspaceControlsCard";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
@@ -626,92 +627,48 @@ export default function SystemAdminDashboardPage() {
         )}
 
         {/* 4 KPI Cards */}
-        <section className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
-          <button
-            type="button"
+        <StatSummaryGrid pageId="systemAdminDashboard" className="xl:grid-cols-4 sm:gap-4">
+          <StatSummaryCard
+            tone="sage"
+            label="Active Staff"
+            value={activeUsersCount}
+            unit="Accounts"
+            summary={`Of ${employees.length} accounts`}
             onClick={() => setStatusFilter("Active")}
-            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">Active Staff</span>
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0">
-                <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </span>
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
-              {activeUsersCount}
-            </p>
-            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
-              Of {employees.length} accounts
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter("Deactivated")}
-            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
-                Deactivated
-              </span>
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-slate-100 text-[#203430] flex items-center justify-center shrink-0">
-                <Archive className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </span>
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
-              {deactivatedUsersCount}
-            </p>
-            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
-              {deactivatedUsersCount === 0
+            actionSlot={<UserCheck className="h-4 w-4 shrink-0" />}
+          />
+          <StatSummaryCard
+            tone="teal"
+            label="Deactivated"
+            value={deactivatedUsersCount}
+            unit="Accounts"
+            summary={
+              deactivatedUsersCount === 0
                 ? "All accounts active"
-                : "Restorable anytime"}
-            </p>
-          </button>
-
-          <button
-            type="button"
+                : "Restorable anytime"
+            }
+            onClick={() => setStatusFilter("Deactivated")}
+            actionSlot={<Archive className="h-4 w-4 shrink-0" />}
+          />
+          <StatSummaryCard
+            tone="forest"
+            label="Recent Changes"
+            value={auditLogs.length}
+            unit="Logs"
+            summary="Activity log →"
             onClick={() => navigate("/audit-logs")}
-            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
-                Recent Changes
-              </span>
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#28C2A9]/15 text-[#0E4D41] flex items-center justify-center shrink-0">
-                <FileClock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </span>
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
-              {auditLogs.length}
-            </p>
-            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
-              Activity log →
-            </p>
-          </button>
-
-          <button
-            type="button"
+            actionSlot={<FileClock className="h-4 w-4 shrink-0" />}
+          />
+          <StatSummaryCard
+            tone="slate"
+            label="2-Step Sign-In"
+            value={`${twoFactorPct}%`}
+            unit={twoFactorEnforced ? "Required" : "Optional"}
+            summary={`${twoFactorCount}/${employees.length} enrolled`}
             onClick={() => navigate("/settings/security")}
-            className="bg-white rounded-[16px] border border-slate-100 p-3 sm:p-4 text-left hover:border-[#35BFA3]/50 transition-all shadow-2xs cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#63716E] truncate">
-                2-Step Sign-In
-              </span>
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-[#0E4D41] text-white flex items-center justify-center shrink-0">
-                <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </span>
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-[#203430] tabular-nums">
-              {twoFactorPct}%
-            </p>
-            <p className="text-[10.5px] sm:text-[11px] text-[#63716E] mt-0.5 sm:mt-1 group-hover:text-[#0E4D41] transition-colors truncate">
-              {twoFactorCount}/{employees.length} ·{" "}
-              {twoFactorEnforced ? "Required" : "Optional"}
-            </p>
-          </button>
-        </section>
+            actionSlot={<Shield className="h-4 w-4 shrink-0" />}
+          />
+        </StatSummaryGrid>
 
         {/* Main 12-Col Bento Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

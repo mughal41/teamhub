@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { MobileCardon } from "../components/ui/MobileCardon";
+import { StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 
 const CATEGORY_OPTIONS: { id: "all" | AuditCategory; label: string }[] = [
   { id: "all", label: "All Activity" },
@@ -139,26 +140,36 @@ export default function AuditLogsPage() {
         </section>
 
         {/* Summary KPI Strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white rounded-[16px] border border-slate-100 p-4 shadow-2xs">
-            <p className="text-xs font-semibold text-[#63716E]">Total Activity</p>
-            <p className="text-2xl font-bold text-[#203430] mt-1 tabular-nums">{logs.length}</p>
-          </div>
-          <div className="bg-white rounded-[16px] border border-slate-100 p-4 shadow-2xs">
-            <p className="text-xs font-semibold text-[#63716E]">Roles & Security</p>
-            <p className="text-2xl font-bold text-[#0E4D41] mt-1 tabular-nums">
-              {roleSecurityCount}
-            </p>
-          </div>
-          <div className="bg-white rounded-[16px] border border-slate-100 p-4 shadow-2xs">
-            <p className="text-xs font-semibold text-[#63716E]">Account Status Changes</p>
-            <p className="text-2xl font-bold text-[#203430] mt-1 tabular-nums">{archiveCount}</p>
-          </div>
-          <div className="bg-white rounded-[16px] border border-slate-100 p-4 shadow-2xs">
-            <p className="text-xs font-semibold text-[#63716E]">High-Impact Changes</p>
-            <p className="text-2xl font-bold text-[#0E4D41] mt-1 tabular-nums">{criticalCount}</p>
-          </div>
-        </section>
+        <StatSummaryGrid pageId="auditLogs" className="gap-3 sm:gap-4">
+          <StatSummaryCard
+            tone="sage"
+            label="Total Activity"
+            value={logs.length}
+            unit="Events"
+            summary="Recorded system & HR actions"
+          />
+          <StatSummaryCard
+            tone="teal"
+            label="Roles & Security"
+            value={roleSecurityCount}
+            unit="Events"
+            summary="Permission & access updates"
+          />
+          <StatSummaryCard
+            tone="forest"
+            label="Account Status Changes"
+            value={archiveCount}
+            unit="Events"
+            summary="Activation & archival events"
+          />
+          <StatSummaryCard
+            tone="slate"
+            label="High-Impact Changes"
+            value={criticalCount}
+            unit="Critical"
+            summary="High-severity audit records"
+          />
+        </StatSummaryGrid>
 
         {/* Filter Bar */}
         <section className="bg-white rounded-[16px] border border-slate-100 p-4 shadow-2xs space-y-3">
