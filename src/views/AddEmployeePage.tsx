@@ -1,1425 +1,1055 @@
 import * as React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { AppLayout } from "../components/layout/AppLayout";
-import { getCollection, saveCollection } from "../lib/db";
-import { Card, Badge } from "../components/ui/LayoutAddons";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { 
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import {
   ArrowLeft,
+  ArrowRight,
+  Briefcase,
   Check,
-  Search,
-  Settings,
-  Bell,
+  FlaskConical,
+  FolderOpen,
+  Layers,
+  Loader2,
   MoreHorizontal,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Upload,
-  Calendar as CalendarIcon,
-  Facebook,
-  Twitter,
-  Instagram,
-  Youtube,
-  Linkedin
+  RotateCcw,
+  Save,
+  Send,
+  Sparkles,
+  Zap,
 } from "lucide-react";
-import { cn } from "@/src/lib/utils";
-import { motion, AnimatePresence } from "motion/react";
+import { AppLayout } from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
-import { Navigate } from "react-router-dom";
-import { logAudit } from "../lib/audit";
+import { SYNTHETIC_DATA_NOTICE, useFeatureFlags } from "../lib/featureFlags";
+import { useOnboardingForm, type FullSetupStage, type OnboardingMode } from "../hooks/useOnboardingForm";
+import { LegacyAddEmployeeWizard } from "./LegacyAddEmployeeWizard";
+import { QuickAddForm } from "../components/onboarding/QuickAddForm";
+import { FullSetupForm } from "../components/onboarding/FullSetupForm";
+import { InviteEmployeeForm } from "../components/onboarding/InviteEmployeeForm";
+import { LivePreviewPanel } from "../components/onboarding/LivePreviewPanel";
+import { OnboardingStepper } from "../components/onboarding/OnboardingStepper";
+import { DraftRecoveryBanner } from "../components/onboarding/DraftRecoveryBanner";
+import { DraftManagerDrawer } from "../components/onboarding/DraftManagerDrawer";
+import { CandidateImporterModal } from "../components/onboarding/CandidateImporterModal";
+import { ValidationSummaryBanner } from "../components/onboarding/ValidationSummaryBanner";
+import { OnboardingConfirmationView } from "../components/onboarding/OnboardingConfirmationView";
+import { ONBOARDING_TEMPLATES } from "../lib/onboardingPresets";
+import { TeamHubSelect, type TeamHubSelectOption } from "../components/ui/TeamHubSelect";
+import { cn } from "@/src/lib/utils";
 
-// List of Supported Countries for Phone Number Inputs
-const COUNTRIES = [
-  { code: "+62", name: "Indonesia", flagEmoji: "🇮🇩" },
-  { code: "+92", name: "Pakistan", flagEmoji: "🇵🇰" },
-  { code: "+91", name: "India", flagEmoji: "🇮🇳" },
-  { code: "+41", name: "Switzerland", flagEmoji: "🇨🇭" },
-  { code: "+1", name: "United States", flagEmoji: "🇺🇸" },
-  { code: "+44", name: "United Kingdom", flagEmoji: "🇬🇧" },
-  { code: "+65", name: "Singapore", flagEmoji: "🇸🇬" },
-  { code: "+61", name: "Australia", flagEmoji: "🇦🇺" },
-];
+const FULL_SETUP_STAGE_META: Record<
+  FullSetupStage,
+  { title: string; subtitle: string; stepSubtitle: string }
+> = {
+  1: {
+    title: "Profile & Placement",
+    subtitle: "Core identity, role assignment, reporting line, and planned start date.",
+    stepSubtitle: "Identity, role & start date",
+  },
+  2: {
+    title: "Compensation & Benefits",
+    subtitle: "Select a pay structure, set starting base compensation, allowances, and benefits.",
+    stepSubtitle: "Structure, pay & perks",
+  },
+  3: {
+    title: "Documents & Policies",
+    subtitle: "Work through required items in order. Eligible items can be deferred or waived by HR.",
+    stepSubtitle: "Compliance & policies",
+  },
+  4: {
+    title: "Review & Confirm",
+    subtitle: "Verify identity, compensation formula, and pre-start requirements before adding.",
+    stepSubtitle: "Verify & add employee",
+  },
+};
 
 export default function AddEmployeePage() {
   const navigate = useNavigate();
-  const { canManage } = useAuth();
-  const canCreateEmployee = canManage("employees");
   const [searchParams] = useSearchParams();
-  const draftId = searchParams.get("id");
-  const [step, setStep] = React.useState(1);
+  const { user, canManage } = useAuth();
+  const flags = useFeatureFlags();
+  const canCreateEmployee = canManage("employees");
 
-  // Toast State
-  const [alertText, setAlertText] = React.useState<string | null>(null);
-  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
-  const showToast = (msg: string) => {
-    setAlertText(msg);
-    setTimeout(() => setAlertText(null), 3000);
-  };
+  const initialLegacyMode = searchParams.get("legacy") === "true";
+  const [useLegacyForm, setUseLegacyForm] = React.useState(initialLegacyMode);
 
-  // Step 1 Form States
-  const [empName, setEmpName] = React.useState("Niko Pradana");
-  const [empBirthDate, setEmpBirthDate] = React.useState("12 August 1995");
-  const [empGender, setEmpGender] = React.useState("Male");
-  const [empEmail, setEmpEmail] = React.useState("niko.pradana@company.com");
-  const [empPhone, setEmpPhone] = React.useState("813 7788 2244");
-  const [empAddress, setEmpAddress] = React.useState("221B Baker Street, London, NW1 6XE");
-  const [empEmergencyName, setEmpEmergencyName] = React.useState("Sarah Thompson");
-  const [empEmergencyPhone, setEmpEmergencyPhone] = React.useState("813 9900 1122");
+  const [showDraftDrawer, setShowDraftDrawer] = React.useState(false);
+  const [showCandidateModal, setShowCandidateModal] = React.useState(false);
+  const [showLeaveModal, setShowLeaveModal] = React.useState(false);
+  const [showOverflowMenu, setShowOverflowMenu] = React.useState(false);
+  const [statusToast, setStatusToast] = React.useState<string | null>(null);
+  const overflowRef = React.useRef<HTMLDivElement>(null);
 
-  // Phone Country Code Pickers State
-  const [empPhoneCountry, setEmpPhoneCountry] = React.useState("+62");
-  const [empEmergencyPhoneCountry, setEmpEmergencyPhoneCountry] = React.useState("+62");
-  const [showPhoneDropdown, setShowPhoneDropdown] = React.useState(false);
-  const [showEmergencyDropdown, setShowEmergencyDropdown] = React.useState(false);
-
-  // Form Validation State
-  const [errorsZone, setErrorsZone] = React.useState<Record<string, string>>({});
-
-  // Dynamic Country Code Recognition Handler on typed/pasted numbers
-  const handlePhoneInputChange = (
-    value: string, 
-    setPhoneVal: React.Dispatch<React.SetStateAction<string>>, 
-    setCountryCode: React.Dispatch<React.SetStateAction<string>>
-  ) => {
-    let trimmed = value.trim();
-    if (trimmed.startsWith("+")) {
-      const sortedCountries = [...COUNTRIES].sort((a, b) => b.code.length - a.code.length);
-      for (const c of sortedCountries) {
-        if (trimmed.startsWith(c.code)) {
-          setCountryCode(c.code);
-          let remaining = trimmed.slice(c.code.length).trim();
-          setPhoneVal(remaining);
-          showToast(`Auto-detected country: ${c.name} (${c.code})`);
-          return;
-        }
-      }
-    }
-    setPhoneVal(value);
-  };
-
-  // Centralized Validation Checker throughout the Employee onboarding wizard
-  const validateStep = (currentStep: number): boolean => {
-    const newErrors: Record<string, string> = {};
-    
-    if (currentStep === 1) {
-      if (!empName.trim()) {
-        newErrors.empName = "Full Name is required";
-      } else if (empName.trim().length < 3) {
-        newErrors.empName = "Full Name must be at least 3 characters";
-      }
-      
-      if (!empBirthDate.trim()) {
-        newErrors.empBirthDate = "Date of Birth is required";
-      }
-      
-      if (!empEmail.trim()) {
-        newErrors.empEmail = "Email Address is required";
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(empEmail)) {
-        newErrors.empEmail = "Email format is invalid (e.g. niko.pradana@company.com)";
-      }
-      
-      if (!empPhone.trim()) {
-        newErrors.empPhone = "Phone Number is required";
-      } else if (empPhone.replace(/\D/g, "").length < 6) {
-        newErrors.empPhone = "Phone Number must contain at least 6 digits";
-      }
-      
-      if (!empAddress.trim()) {
-        newErrors.empAddress = "Mailing address is required";
-      }
-      
-      // Emergency Contact is optional. But if phone is supplied, check its length.
-      if (empEmergencyPhone.trim() && empEmergencyPhone.replace(/\D/g, "").length < 6) {
-        newErrors.empEmergencyPhone = "Emergency phone must contain at least 6 digits";
-      }
-    }
-    
-    if (currentStep === 2) {
-      if (!empJoinDate.trim()) {
-        newErrors.empJoinDate = "Join date is required";
-      }
-      
-      if (!empSalary.trim()) {
-        newErrors.empSalary = "Monthly Salary is required";
-      }
-      
-      // Bank Name is optional
-      // Bank Account Number is optional. If supplied, validate it.
-      if (empBankAccount.trim() && !/^\d+$/.test(empBankAccount.replace(/\s/g, ""))) {
-        newErrors.empBankAccount = "Bank Account number must be digits only";
-      }
-      
-      // Tax ID is optional
-    }
-    
-    if (currentStep === 3) {
-      if (!uploadedDocs['id']) {
-        newErrors.docs = "ID / Government Document is required for employment compliance before registration";
-      }
-    }
-    
-    setErrorsZone(newErrors);
-    
-    if (Object.keys(newErrors).length > 0) {
-      const firstError = Object.values(newErrors)[0];
-      showToast(firstError);
-      return false;
-    }
-    return true;
-  };
-
-  // Step 2 Form States
-  const [empJoinDate, setEmpJoinDate] = React.useState("19 June 2035");
-  const [empRole, setEmpRole] = React.useState("IT Support Specialist");
-  const [empDept, setEmpDept] = React.useState("Operations");
-  const [empType, setEmpType] = React.useState("Full-Time");
-  const [empModel, setEmpModel] = React.useState("On-Site");
-  const [empSalary, setEmpSalary] = React.useState("$2,800");
-  const [empBankName, setEmpBankName] = React.useState("Barclays UK");
-  const [empBankAccount, setEmpBankAccount] = React.useState("12345678");
-  const [empTaxId, setEmpTaxId] = React.useState("AB123456C");
-
-  // Step 3 Form States
-  const [allowanceTrans, setAllowanceTrans] = React.useState(true);
-  const [allowanceMeal, setAllowanceMeal] = React.useState(true);
-  const [allowanceInternet, setAllowanceInternet] = React.useState(false);
-
-  // Benefits
-  const [benefitHealth, setBenefitHealth] = React.useState(true);
-  const [benefitLife, setBenefitLife] = React.useState(true);
-  const [benefitDevice, setBenefitDevice] = React.useState(true);
-  const [benefitTraining, setBenefitTraining] = React.useState(true);
-  const [benefitTuition, setBenefitTuition] = React.useState(false);
-  const [benefitFitness, setBenefitFitness] = React.useState(true);
-  const [benefitMental, setBenefitMental] = React.useState(false);
-
-  // File Documents Upload State
-  const [uploadedDocs, setUploadedDocs] = React.useState<Record<string, { name: string, size: string }>>({});
-
-  // Active / Welcome Email Checks
-  const [empActive, setEmpActive] = React.useState(true);
-  const [empSendEmail, setEmpSendEmail] = React.useState(false);
+  const showToast = React.useCallback((message: string) => {
+    setStatusToast(message);
+  }, []);
 
   React.useEffect(() => {
-    if (draftId) {
-      const currentList = getCollection<any[]>("db_employees", []);
-      const draftEmp = currentList.find(e => e.id === draftId);
-      if (draftEmp) {
-        if (draftEmp.name !== undefined) setEmpName(draftEmp.name);
-        if (draftEmp.birthDate !== undefined) setEmpBirthDate(draftEmp.birthDate);
-        if (draftEmp.gender !== undefined) setEmpGender(draftEmp.gender);
-        if (draftEmp.email !== undefined) setEmpEmail(draftEmp.email);
-        if (draftEmp.phone !== undefined) setEmpPhone(draftEmp.phone);
-        if (draftEmp.address !== undefined) setEmpAddress(draftEmp.address);
-        if (draftEmp.emergencyName !== undefined) setEmpEmergencyName(draftEmp.emergencyName);
-        if (draftEmp.emergencyPhone !== undefined) setEmpEmergencyPhone(draftEmp.emergencyPhone);
-        if (draftEmp.phoneCountry !== undefined) setEmpPhoneCountry(draftEmp.phoneCountry);
-        if (draftEmp.emergencyPhoneCountry !== undefined) setEmpEmergencyPhoneCountry(draftEmp.emergencyPhoneCountry);
-        
-        if (draftEmp.joinDate !== undefined) setEmpJoinDate(draftEmp.joinDate);
-        if (draftEmp.role !== undefined) setEmpRole(draftEmp.role);
-        if (draftEmp.dept !== undefined) setEmpDept(draftEmp.dept);
-        if (draftEmp.type !== undefined) setEmpType(draftEmp.type);
-        if (draftEmp.model !== undefined) setEmpModel(draftEmp.model);
-        if (draftEmp.salary !== undefined) setEmpSalary(draftEmp.salary);
-        if (draftEmp.bankName !== undefined) setEmpBankName(draftEmp.bankName);
-        if (draftEmp.bankAccount !== undefined) setEmpBankAccount(draftEmp.bankAccount);
-        if (draftEmp.taxId !== undefined) setEmpTaxId(draftEmp.taxId);
-        
-        if (draftEmp.allowanceTrans !== undefined) setAllowanceTrans(draftEmp.allowanceTrans);
-        if (draftEmp.allowanceMeal !== undefined) setAllowanceMeal(draftEmp.allowanceMeal);
-        if (draftEmp.allowanceInternet !== undefined) setAllowanceInternet(draftEmp.allowanceInternet);
-        
-        if (draftEmp.benefitHealth !== undefined) setBenefitHealth(draftEmp.benefitHealth);
-        if (draftEmp.benefitLife !== undefined) setBenefitLife(draftEmp.benefitLife);
-        if (draftEmp.benefitDevice !== undefined) setBenefitDevice(draftEmp.benefitDevice);
-        if (draftEmp.benefitTraining !== undefined) setBenefitTraining(draftEmp.benefitTraining);
-        if (draftEmp.benefitTuition !== undefined) setBenefitTuition(draftEmp.benefitTuition);
-        if (draftEmp.benefitFitness !== undefined) setBenefitFitness(draftEmp.benefitFitness);
-        if (draftEmp.benefitMental !== undefined) setBenefitMental(draftEmp.benefitMental);
-        
-        if (draftEmp.uploadedDocs !== undefined) setUploadedDocs(draftEmp.uploadedDocs);
-        if (draftEmp.empActive !== undefined) setEmpActive(draftEmp.empActive);
-        if (draftEmp.empSendEmail !== undefined) setEmpSendEmail(draftEmp.empSendEmail);
+    if (!statusToast) return;
+    const t = window.setTimeout(() => setStatusToast(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [statusToast]);
 
-        showToast("Employee draft loaded successfully. Carry on completing the form!");
+  React.useEffect(() => {
+    if (!showLeaveModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowLeaveModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showLeaveModal]);
+
+  const workspaceContainerRef = React.useRef<HTMLDivElement>(null);
+  const stageHeadingRef = React.useRef<HTMLHeadingElement>(null);
+  const [isCompactWorkspace, setIsCompactWorkspace] = React.useState(false);
+
+  // ResizeObserver adaptive layout (wide >= 920px vs compact < 920px)
+  React.useEffect(() => {
+    const el = workspaceContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      setIsCompactWorkspace(el.getBoundingClientRect().width < 920);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  React.useEffect(() => {
+    if (!showOverflowMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
+        setShowOverflowMenu(false);
       }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowOverflowMenu(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showOverflowMenu]);
+
+  const queryMode = searchParams.get("mode");
+  const initialMode: OnboardingMode | null =
+    queryMode === "invite" || queryMode === "full_setup" || queryMode === "quick_add"
+      ? queryMode
+      : null;
+
+  const onboarding = useOnboardingForm({
+    ownerUserId: user?.roleId || "hr_manager",
+    actorName: user?.name || "Olivia Mason",
+    actorRole: user?.roleLabel || "HR Manager",
+    initialMode,
+    initialDraftId: searchParams.get("draftId"),
+    initialLegacyEmpDraftId: searchParams.get("id"),
+    initialCandidateId: searchParams.get("candidateId"),
+  });
+
+  // Fallback away from Invite mode if feature flag is disabled
+  React.useEffect(() => {
+    if (onboarding.mode === "invite" && !flags.selfServiceInvites) {
+      onboarding.setMode("quick_add");
     }
-  }, [draftId]);
+  }, [flags.selfServiceInvites, onboarding.mode, onboarding.setMode]);
 
-  const steps = [
-    { id: 1, label: "Personal & Contact Information", desc: "Personal & Contact Information" },
-    { id: 2, label: "Employment & Payroll Details", desc: "Employment & Payroll Details" },
-    { id: 3, label: "Allowances, Benefits & Documents", desc: "Allowances, Benefits & Documents" },
-  ];
+  const templateOptions = React.useMemo<TeamHubSelectOption[]>(
+    () => [
+      {
+        value: "",
+        label: "Smart Role Defaults",
+        subtitle: "Automatically matches department & role",
+      },
+      ...ONBOARDING_TEMPLATES.map((t) => ({
+        value: t.id,
+        label: t.name,
+        subtitle: `${t.employmentType} · ${t.workModel}`,
+      })),
+    ],
+    []
+  );
 
-  const handleNext = () => step < 3 && setStep(prev => prev + 1);
-  const handlePrev = () => step > 1 && setStep(prev => prev - 1);
+  const stepperStages = React.useMemo(
+    () =>
+      ([1, 2, 3, 4] as const).map((id) => ({
+        id,
+        title: FULL_SETUP_STAGE_META[id].title,
+        subtitle: FULL_SETUP_STAGE_META[id].stepSubtitle,
+        status: onboarding.stageStatus[id],
+      })),
+    [onboarding.stageStatus]
+  );
 
-  const handleFileUpload = (docId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-      setUploadedDocs(prev => ({
-        ...prev,
-        [docId]: {
-          name: file.name,
-          size: `${sizeMb} MB`
-        }
-      }));
-      showToast(`Document uploaded successfully: ${file.name}`);
+  const [returnToReview, setReturnToReview] = React.useState(false);
+
+  const navigateStage = React.useCallback(
+    (nextStage: FullSetupStage) => {
+      if (nextStage === 4) {
+        setReturnToReview(false);
+      }
+      onboarding.setFullSetupPart(nextStage);
+      window.requestAnimationFrame(() => {
+        workspaceContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        stageHeadingRef.current?.focus({ preventScroll: true });
+      });
+    },
+    [onboarding]
+  );
+
+  const editFromReview = React.useCallback(
+    (targetStage: FullSetupStage) => {
+      setReturnToReview(true);
+      onboarding.setFullSetupPart(targetStage);
+      window.requestAnimationFrame(() => {
+        workspaceContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        stageHeadingRef.current?.focus({ preventScroll: true });
+      });
+    },
+    [onboarding]
+  );
+
+  const jumpFromReviewToDocSlot = React.useCallback(
+    (slotId: string) => {
+      setReturnToReview(true);
+      onboarding.jumpToDocSlot(slotId);
+    },
+    [onboarding]
+  );
+
+  const focusElementSafely = React.useCallback((containerOrControl: HTMLElement | null) => {
+    if (!containerOrControl) return;
+    containerOrControl.scrollIntoView({ behavior: "smooth", block: "center" });
+    const focusable = containerOrControl.matches(
+      "input, select, textarea, button, [tabindex]:not([tabindex='-1'])"
+    )
+      ? containerOrControl
+      : containerOrControl.querySelector<HTMLElement>(
+          "input, select, textarea, button, [tabindex]:not([tabindex='-1'])"
+        ) || containerOrControl;
+    if (typeof focusable.focus === "function") {
+      focusable.focus({ preventScroll: true });
     }
-  };
+    focusable.classList.add("ring-2", "ring-[#35BFA3]", "ring-offset-1");
+    window.setTimeout(() => {
+      focusable.classList.remove("ring-2", "ring-[#35BFA3]", "ring-offset-1");
+    }, 1100);
+  }, []);
 
-  const handleRemoveDoc = (docId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setUploadedDocs(prev => {
-      const copy = { ...prev };
-      delete copy[docId];
-      return copy;
-    });
-    showToast("Document removed");
-  };
+  const focusField = React.useCallback(
+    (fieldKey: string) => {
+      const s3DocSlots = new Set([
+        "chk-payroll-bank",
+        "chk-ack-handbook",
+        "id",
+        "contract",
+        "offer",
+        "cv",
+      ]);
+      if (onboarding.mode === "full_setup" && s3DocSlots.has(fieldKey)) {
+        onboarding.jumpToDocSlot(fieldKey);
+        return;
+      }
 
-  const allBenefitsSelected = benefitHealth && benefitLife && benefitDevice && benefitTraining && benefitTuition && benefitFitness && benefitMental;
-  const handleSelectAllBenefits = () => {
-    const target = !allBenefitsSelected;
-    setBenefitHealth(target);
-    setBenefitLife(target);
-    setBenefitDevice(target);
-    setBenefitTraining(target);
-    setBenefitTuition(target);
-    setBenefitFitness(target);
-    setBenefitMental(target);
-    showToast(target ? "All benefits selected" : "All benefits deselected");
-  };
+      const target =
+        document.getElementById(`field-${fieldKey}`) ||
+        document.querySelector<HTMLElement>(`#field-${fieldKey} button, #field-${fieldKey} input`);
+      if (target) {
+        focusElementSafely(target);
+        return;
+      }
+      if (onboarding.mode === "full_setup") {
+        const s2Fields = new Set([
+          "salaryAmount",
+          "salaryOverrideJustification",
+          "payStructureId",
+          "bankName",
+          "bankAccount",
+          "taxId",
+        ]);
+        const targetStage: FullSetupStage = s2Fields.has(fieldKey) ? 2 : 1;
+        onboarding.setFullSetupPart(targetStage);
+        window.setTimeout(() => {
+          const delayed =
+            document.getElementById(`field-${fieldKey}`) ||
+            document.querySelector<HTMLElement>(
+              `#field-${fieldKey} button, #field-${fieldKey} input`
+            );
+          focusElementSafely(delayed);
+        }, 80);
+      }
+    },
+    [focusElementSafely, onboarding]
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateStep(step)) {
+  const handleBackNavigation = () => {
+    if (
+      !onboarding.committedResult &&
+      (onboarding.isDirty || onboarding.hasSensitiveSessionOnlyData)
+    ) {
+      setShowLeaveModal(true);
       return;
     }
-    if (step < 3) {
-      handleNext();
-    } else {
-      // Formally append newly registered personnel or update existing draft!
-      const currentList = getCollection<any[]>("db_employees", []);
-      
-      const targetId = draftId || `EMP-${Math.floor(1000 + Math.random() * 9000)}`;
-      const isUpdating = currentList.some(e => e.id === targetId);
+    navigate("/employees");
+  };
 
-      const resolvedAvatar = isUpdating 
-        ? (currentList.find(e => e.id === targetId)?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80")
-        : (Math.random() > 0.5 
-            ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80"
-            : "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80");
-
-      const newEmp = {
-        id: targetId,
-        name: empName,
-        birthDate: empBirthDate,
-        gender: empGender,
-        email: empEmail,
-        phone: empPhone,
-        address: empAddress,
-        emergencyName: empEmergencyName,
-        emergencyPhone: empEmergencyPhone,
-        phoneCountry: empPhoneCountry,
-        emergencyPhoneCountry: empEmergencyPhoneCountry,
-        
-        joinDate: empJoinDate,
-        role: empRole,
-        dept: empDept,
-        type: empType,
-        model: empModel,
-        status: empActive ? "Active" : "Suspended",
-        avatar: resolvedAvatar,
-        salary: empSalary,
-        bankName: empBankName,
-        bankAccount: empBankAccount,
-        taxId: empTaxId,
-        
-        allowanceTrans,
-        allowanceMeal,
-        allowanceInternet,
-        
-        benefitHealth,
-        benefitLife,
-        benefitDevice,
-        benefitTraining,
-        benefitTuition,
-        benefitFitness,
-        benefitMental,
-        
-        uploadedDocs,
-        empActive,
-        empSendEmail
-      };
-
-      let updatedList;
-      const index = currentList.findIndex(e => e.id === targetId);
-      if (index !== -1) {
-        updatedList = [...currentList];
-        updatedList[index] = newEmp;
-      } else {
-        updatedList = [...currentList, newEmp];
-      }
-
-      saveCollection("db_employees", updatedList);
-
-      // Store the contract salary as the employee's compensation record. No payslip is
-      // created here: the employee appears as "Not Processed" in the current open payroll
-      // period and is paid through the normal prepare → approve → pay flow. (Writing a
-      // payslip directly used to bypass processing and could land in a locked period.)
-      // Only a NEW hire's starting salary is set here. Once a salary exists it can only
-      // change through Increments (approval + effective date + audit).
-      const contractBase = parseFloat(String(empSalary).replace(/[^0-9.]/g, "")) || 0;
-      const overrides = getCollection<any[]>("db_comp_overrides", []);
-      const existing = overrides.find((o) => o.employeeId === targetId);
-      const hasSalaryOnFile = existing && (existing.baseSalaryOverride !== undefined || existing.salaryRevisions?.length);
-      if (contractBase > 0 && !hasSalaryOnFile) {
-        saveCollection("db_comp_overrides", [
-          ...overrides.filter((o) => o.employeeId !== targetId),
-          {
-            ...(existing || { structureId: "", componentOverrides: [] }),
-            employeeId: targetId,
-            baseSalaryOverride: contractBase,
-          },
-        ]);
-        logAudit({
-          module: "Compensation",
-          action: "Set starting salary (new hire)",
-          target: `${targetId} · ${empName}`,
-          amount: contractBase,
-        });
-      }
-
-      // Trigger global tab/view notifications or updates
-      window.dispatchEvent(new Event("storage"));
-      window.dispatchEvent(new Event("db_updated"));
-
-      showToast("Employee added successfully!");
-      setTimeout(() => {
-        navigate('/employees');
-      }, 1500);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await onboarding.submitOnboarding();
+    if (!res.ok && res.errors && res.errors.length > 0) {
+      focusField(res.errors[0].field);
     }
   };
 
-  // Only HR (full employee records) can create employees
   if (!canCreateEmployee) {
     return <Navigate to="/employees" replace />;
   }
 
+  const isStage4 = onboarding.mode === "full_setup" && onboarding.fullSetupPart === 4;
+
+  const stageHeaderTitle =
+    onboarding.mode === "quick_add"
+      ? "Employee essentials"
+      : onboarding.mode === "invite"
+        ? "Invite Employee"
+        : isStage4
+          ? "Add Employee"
+          : FULL_SETUP_STAGE_META[onboarding.fullSetupPart].title;
+
+  const stageHeaderSubtitle =
+    onboarding.mode === "quick_add"
+      ? `Set up your new team member with essential details · Cycle: ${onboarding.operationalDates.cycleLabel}`
+      : onboarding.mode === "invite"
+        ? `Prepare a self-service invitation preview · Cycle: ${onboarding.operationalDates.cycleLabel}`
+        : isStage4
+          ? `Final pre-submission review · Cycle: ${onboarding.operationalDates.cycleLabel}`
+          : FULL_SETUP_STAGE_META[onboarding.fullSetupPart].subtitle;
+
+  const stageSubmitBlocked =
+    onboarding.isSubmitting ||
+    (isStage4 && onboarding.validation.errors.length > 0);
+
+  const modeCards: Array<{
+    id: OnboardingMode;
+    title: string;
+    subtitle: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      id: "quick_add",
+      title: "Quick Add",
+      subtitle: "Essentials only",
+      icon: Zap,
+    },
+    {
+      id: "full_setup",
+      title: "Full Setup",
+      subtitle: "Guided 4-stage flow",
+      icon: Layers,
+    },
+    ...(flags.selfServiceInvites
+      ? [
+          {
+            id: "invite" as const,
+            title: "Invite Employee",
+            subtitle: "Self-service preview",
+            icon: Send,
+          },
+        ]
+      : []),
+  ];
+
+  const showSmartRoleDefaults =
+    onboarding.mode === "quick_add" ||
+    (onboarding.mode === "full_setup" && onboarding.fullSetupPart <= 2);
+
   return (
-    <AppLayout 
-      title="Add New Employee" 
-      breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Employees", href: "/employees" }, { label: "Add New Employee" }]}
+    <AppLayout
+      title="Add Employee"
+      breadcrumbs={[
+        { label: "Dashboard", href: "/" },
+        { label: "Employees", href: "/employees" },
+        { label: "Add Employee" },
+      ]}
     >
-      {/* Main Multi-step Form Container */}
-      <Card className="flex flex-col lg:flex-row border-none shadow-sm rounded-[16px] overflow-hidden lg:min-h-[850px] bg-white">
-        
-        {/* Left Progress Steps Sidebar */}
-        <div className="w-full lg:w-[272px] p-4 sm:p-6 lg:p-8 shrink-0 border-b lg:border-b-0 lg:border-r border-[#E5E6E6]">
-           <h2 className="text-[16px] sm:text-[18px] font-bold text-[#203430]">Register New Employee</h2>
-           <p className="text-[11px] text-[#63716E] mt-1.5 lg:mt-2 mb-4 lg:mb-10 leading-relaxed font-medium">
-             Enter all required employment details to formally add a new member to your organization.
-           </p>
-
-           {/* Compact Mobile Step Indicator */}
-           <div className="grid grid-cols-3 gap-2 lg:hidden">
-             {steps.map((s) => (
-               <div
-                 key={s.id}
-                 className={cn(
-                   "flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-colors",
-                   step === s.id
-                     ? "bg-[#F7F9F8] border-[#0E4D41] text-[#0E4D41]"
-                     : step > s.id
-                       ? "bg-[#E4F2D3]/45 border-[#0E4D41]/25 text-[#0E4D41]"
-                       : "bg-[#F7F7F7] border-[#EBECEB] text-[#63716E]"
-                 )}
-               >
-                 <span
-                   className={cn(
-                     "h-4 w-4 rounded-full flex items-center justify-center text-[9px] font-bold tabular-nums shrink-0",
-                     step >= s.id
-                       ? "bg-[#0E4D41] text-white"
-                       : "bg-[#E5E6E6] text-[#63716E]"
-                   )}
-                 >
-                   {step > s.id ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : s.id}
-                 </span>
-                 <span className="truncate">{s.label.split(" ")[0]}</span>
-               </div>
-             ))}
-           </div>
-
-           {/* Desktop Vertical Steps */}
-           <div className="hidden lg:block space-y-0">
-             {steps.map((s, idx) => (
-                <div key={s.id} className="relative flex gap-4">
-                  {/* Connector Line */}
-                  {idx < steps.length - 1 && (
-                    <div className={cn(
-                      "absolute left-[9px] top-6 w-[1px] h-[calc(100%)]",
-                      step > s.id ? "bg-[#0E4D41]" : "bg-[#E5E6E6]"
-                    )} />
-                  )}
-
-                  {/* Step Indicator */}
-                  <div className="flex flex-col items-center">
-                    <div className={cn(
-                      "flex h-[18px] w-[18px] items-center justify-center rounded-full border transition-all z-10",
-                      step === s.id ? "border-[#0E4D41] bg-white" : 
-                      step > s.id ? "border-[#0E4D41] bg-[#0E4D41]" : "border-[#E5E6E6] bg-white"
-                    )}>
-                      {step > s.id ? (
-                        <Check className="h-3 w-3 text-white" strokeWidth={3} />
-                      ) : step === s.id ? (
-                        <div className="h-2 w-2 rounded-full bg-[#0E4D41]" />
-                      ) : null}
-                    </div>
+      <div
+        ref={workspaceContainerRef}
+        className="space-y-3 sm:space-y-4 pb-2 sm:pb-14 lg:pb-8 max-w-[1440px] mx-auto scroll-mt-20"
+      >
+        {useLegacyForm && flags.legacyOnboardingFallback ? (
+          <LegacyAddEmployeeWizard onSwitchToModern={() => setUseLegacyForm(false)} />
+        ) : onboarding.committedResult ? (
+          <OnboardingConfirmationView
+            result={onboarding.committedResult}
+            onOpenProfile={(empId, focus) =>
+              navigate(
+                focus && focus !== "profile"
+                  ? `/employees/${empId}?focus=${focus}`
+                  : `/employees/${empId}`
+              )
+            }
+            onAddAnother={() => {
+              onboarding.startFresh();
+              showToast("Started a clean onboarding form.");
+            }}
+            onReuseConfig={(cfg) => {
+              onboarding.reuseConfiguration(cfg);
+              showToast("Department & pay structure reused — personal fields kept blank.");
+            }}
+            onBackToEmployees={() => navigate("/employees")}
+            onContinueSetup={(contDraftId) => {
+              const target = onboarding.drafts.find((d) => d.draftId === contDraftId);
+              if (target) {
+                onboarding.resumeDraft(target);
+              }
+            }}
+          />
+        ) : (
+          <>
+            {/* 1. Workspace Heading & Consistent Top-Right Toolbar */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleBackNavigation}
+                  aria-label="Back to employees"
+                  className="h-9 w-9 mt-0.5 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <h1
+                      ref={stageHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[19.5px] sm:text-[23px] font-bold text-[#203430] tracking-tight leading-tight outline-none"
+                    >
+                      {stageHeaderTitle}
+                    </h1>
+                    {onboarding.saveStatus === "saving" && (
+                      <span className="text-[11.5px] font-medium text-[#63716E]">
+                        Saving locally...
+                      </span>
+                    )}
+                    {onboarding.saveStatus === "saved" && onboarding.lastSavedAt && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF3E3] border border-[#D4E6C8] px-2 py-0.5 text-[11px] font-semibold text-[#0E4D41]">
+                        <Check className="h-3 w-3 text-[#0E4D41]" />
+                        Saved locally
+                      </span>
+                    )}
+                    {onboarding.saveStatus === "error" && (
+                      <span className="text-[11.5px] font-medium text-[#475569]">
+                        Save failed
+                      </span>
+                    )}
                   </div>
-
-                  {/* Step Label */}
-                  <div className="pb-10">
-                    <h4 className={cn(
-                      "text-[14px] font-semibold leading-tight",
-                      step === s.id ? "text-[#203430]" : "text-[#63716E]"
-                    )}>
-                      {s.label}
-                    </h4>
-                  </div>
+                  <p className="text-[12.5px] sm:text-[13px] text-[#63716E] mt-0.5 leading-snug">
+                    {stageHeaderSubtitle}
+                  </p>
                 </div>
-             ))}
-           </div>
-        </div>
+              </div>
 
-        {/* Right Form Area */}
-        <div className="flex-1 p-4 sm:p-8 lg:p-16">
-          <form onSubmit={handleSubmit} className="max-w-[683px]">
-            <div className="mb-5 sm:mb-8">
-              <span className="text-[11px] font-medium text-[#63716E] tabular-nums">Step {step}/3</span>
-              <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[#203430] mt-2 sm:mt-4">{steps[step-1].label}</h1>
-              <p className="text-[12px] text-[#63716E] mt-1 font-medium">Enter the employee's personal details and primary contact information to initiate their HR record</p>
+              {/* Consistent Top-Right Action Toolbar */}
+              <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowCandidateModal(true)}
+                  className="flex-1 sm:flex-initial h-10 sm:h-9 px-2.5 sm:px-3.5 rounded-[10px] border border-[#0E4D41]/45 bg-[#EFF6E9] hover:bg-[#E4F2D3] text-[#0E4D41] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Briefcase className="h-3.5 w-3.5 shrink-0" />
+                  <span>Import Hired Candidate</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDraftDrawer(true)}
+                  className="h-10 sm:h-9 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums transition-colors shrink-0"
+                >
+                  <FolderOpen className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
+                  <span>Drafts ({onboarding.drafts.length})</span>
+                </button>
+
+                {flags.legacyOnboardingFallback && (
+                  <div ref={overflowRef} className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowOverflowMenu((v) => !v)}
+                      aria-label="More onboarding options"
+                      aria-expanded={showOverflowMenu}
+                      className="h-10 w-10 sm:h-9 sm:w-9 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-[#63716E] hover:text-[#203430] flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+
+                    {showOverflowMenu && (
+                      <div className="absolute right-0 top-11 z-40 w-56 bg-white rounded-2xl border border-[#EBECEB] shadow-xl p-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowOverflowMenu(false);
+                            setUseLegacyForm(true);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] text-[#203430] font-medium cursor-pointer"
+                        >
+                          Switch to Legacy Form
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="h-[1px] bg-[#E5E6E6] w-full mb-5 sm:mb-8" />
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-8"
+            {/* 2. Prominent Icon-Led Onboarding Mode Cards Region */}
+            <div className="rounded-xl sm:rounded-2xl border border-[#EBECEB] bg-gradient-to-r from-white via-white to-[#F4F8F2] p-2 sm:p-3">
+              <div
+                role="tablist"
+                aria-label="Onboarding setup mode"
+                className={cn(
+                  "grid gap-2 sm:gap-3",
+                  modeCards.length === 3
+                    ? "grid-cols-2 md:grid-cols-3"
+                    : "grid-cols-2"
+                )}
               >
-                {step === 1 && (
-                  <>
-                    {/* Personal Info Section */}
-                    <div className="space-y-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Personal Info</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Full Name <span className="text-[#0E4D41]">*</span></label>
-                          <input 
-                            type="text" 
-                            value={empName} 
-                            onChange={e => {
-                              setEmpName(e.target.value);
-                              if (errorsZone.empName) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empName;
-                                  return copy;
-                                });
-                              }
-                            }} 
-                            placeholder="Niko Pradana" 
-                            className={cn(
-                              "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                            )} 
-                            required 
-                          />
-                          {errorsZone.empName && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empName}</p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Date of Birth <span className="text-[#0E4D41]">*</span></label>
-                          <div className="relative">
-                            <input 
-                              type="text" 
-                              value={empBirthDate} 
-                              onChange={e => {
-                                setEmpBirthDate(e.target.value);
-                                if (errorsZone.empBirthDate) {
-                                  setErrorsZone(prev => {
-                                    const copy = { ...prev };
-                                    delete copy.empBirthDate;
-                                    return copy;
-                                  });
-                                }
-                              }} 
-                              placeholder="12 August 1995" 
-                              className={cn(
-                                "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all pr-10",
-                                errorsZone.empBirthDate ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                              )} 
-                              required 
-                            />
-                            <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#63716E]" />
-                          </div>
-                          {errorsZone.empBirthDate && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBirthDate}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-[#63716E]">Gender</label>
-                        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-4">
-                          {['Male', 'Female', 'Prefer not to say'].map(g => (
-                            <label 
-                              key={g} 
-                              onClick={() => setEmpGender(g)}
-                              className={cn(
-                                "flex-1 flex items-center justify-between h-[38px] px-4 rounded-[8px] cursor-pointer transition-all border",
-                                g === empGender ? "bg-[#F8FCF3] border-brand" : "bg-[#F7F7F7] border-transparent hover:bg-slate-50"
-                              )}
-                            >
-                              <span className="text-[12px] text-[#203430]">{g}</span>
-                              <div className={cn(
-                                "h-4 w-4 rounded-full border flex items-center justify-center",
-                                g === empGender ? "border-brand" : "border-[#E5E6E6]"
-                              )}>
-                                {g === empGender && <div className="h-2 w-2 rounded-full bg-brand" />}
-                              </div>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Contact Info Section */}
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Contact Info</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Email Address <span className="text-[#0E4D41]">*</span></label>
-                          <input 
-                            type="email" 
-                            value={empEmail} 
-                            onChange={e => {
-                              setEmpEmail(e.target.value);
-                              if (errorsZone.empEmail) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empEmail;
-                                  return copy;
-                                });
-                              }
-                            }} 
-                            placeholder="niko.pradana@company.com" 
-                            className={cn(
-                              "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empEmail ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                            )} 
-                            required 
-                          />
-                          {errorsZone.empEmail && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmail}</p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Phone Number <span className="text-[#0E4D41]">*</span></label>
-                          <div className={cn(
-                            "relative flex items-center h-[38px] bg-[#F7F7F7] rounded-[8px] px-3 gap-2 border transition-all",
-                            errorsZone.empPhone ? "border-amber-500 bg-amber-50/20 focus-within:ring-1 focus-within:ring-amber-500" : "border-transparent focus-within:border-brand"
-                          )}>
-                             <div 
-                               onClick={() => setShowPhoneDropdown(!showPhoneDropdown)}
-                               className="flex items-center gap-1 border-r border-[#E5E6E6] pr-2 shrink-0 cursor-pointer select-none"
-                             >
-                               <span className="text-[16px] leading-none" role="img" aria-label="flag">
-                                 {COUNTRIES.find(c => c.code === empPhoneCountry)?.flagEmoji || "🇮🇩"}
-                               </span>
-                               <span className="text-[12px] font-bold text-[#203430]">{empPhoneCountry}</span>
-                               <ChevronDown className="h-3 w-3 text-[#203430]" />
-                             </div>
-                             <input 
-                               type="text" 
-                               value={empPhone} 
-                               onChange={e => {
-                                 handlePhoneInputChange(e.target.value, setEmpPhone, setEmpPhoneCountry);
-                                 if (errorsZone.empPhone) {
-                                   setErrorsZone(prev => {
-                                     const copy = { ...prev };
-                                     delete copy.empPhone;
-                                     return copy;
-                                   });
-                                 }
-                               }} 
-                               placeholder="813 7788 2244" 
-                               className="w-full h-full bg-transparent text-[12px] text-[#203430] outline-none" 
-                               required 
-                             />
-
-                             {/* Manual Dropdown Popover */}
-                             {showPhoneDropdown && (
-                               <>
-                                 <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowPhoneDropdown(false)} />
-                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-w-[calc(100vw-3rem)] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
-                                   {COUNTRIES.map(c => (
-                                     <button
-                                       key={c.code}
-                                       type="button"
-                                       onClick={() => {
-                                         setEmpPhoneCountry(c.code);
-                                         setShowPhoneDropdown(false);
-                                         showToast(`Selected: ${c.name} (${c.code})`);
-                                       }}
-                                       className="w-full flex items-center justify-between px-3 py-2 text-[12px] text-left hover:bg-[#F8FCF3] hover:text-brand transition-colors cursor-pointer"
-                                     >
-                                       <div className="flex items-center gap-2">
-                                         <span className="text-[16px]">{c.flagEmoji}</span>
-                                         <span className="font-semibold text-[#203430]">{c.name}</span>
-                                       </div>
-                                       <span className="text-[#63716E] font-bold">{c.code}</span>
-                                     </button>
-                                   ))}
-                                 </div>
-                               </>
-                             )}
-                          </div>
-                          {errorsZone.empPhone && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empPhone}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-[#63716E]">Address <span className="text-[#0E4D41]">*</span></label>
-                        <input 
-                          type="text" 
-                          value={empAddress} 
-                          onChange={e => {
-                            setEmpAddress(e.target.value);
-                            if (errorsZone.empAddress) {
-                              setErrorsZone(prev => {
-                                const copy = { ...prev };
-                                delete copy.empAddress;
-                                return copy;
-                              });
-                            }
-                          }}
-                          placeholder="e.g. 221B Baker Street, London, NW1 6XE" 
-                          className={cn(
-                            "w-full h-[38px] px-3 rounded-[8px] text-[12px] text-[#203430] outline-none transition-all border",
-                            errorsZone.empAddress ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand bg-[#F7F7F7]"
-                          )} 
-                          required 
-                        />
-                        {errorsZone.empAddress && (
-                          <p className="text-[11px] font-semibold text-amber-700">{errorsZone.empAddress}</p>
+                {modeCards.map((card, idx) => {
+                  const Icon = card.icon;
+                  const isSelected = onboarding.mode === card.id;
+                  const isThirdInviteMobile = modeCards.length === 3 && idx === 2;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => onboarding.setMode(card.id)}
+                      className={cn(
+                        "w-full min-h-[54px] sm:min-h-[76px] px-2.5 py-2 md:p-3 lg:p-4 rounded-xl border text-left transition-all duration-150 cursor-pointer flex items-center gap-1.5 md:gap-2.5 lg:gap-3.5",
+                        isThirdInviteMobile && "col-span-2 md:col-span-1",
+                        isSelected
+                          ? "bg-[#F3F8F1] border-[1.5px] border-[#0E4D41] shadow-2xs"
+                          : "bg-white border-[#DCE2E0] hover:border-[#B8C4C0] hover:bg-[#FAFBFB]"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-4.5 w-4.5 sm:h-5 sm:w-5 lg:h-6 lg:w-6 shrink-0 transition-colors duration-150",
+                          isSelected ? "text-[#0E4D41]" : "text-[#4B5855]"
                         )}
-                      </div>
-                    </div>
-
-                    {/* Emergency Contact Section */}
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Emergency Contact</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Name <span className="text-slate-400 font-normal">(Optional)</span></label>
-                          <input 
-                            type="text" 
-                            value={empEmergencyName} 
-                            onChange={e => {
-                              setEmpEmergencyName(e.target.value);
-                              if (errorsZone.empEmergencyName) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empEmergencyName;
-                                  return copy;
-                                });
-                              }
-                            }} 
-                            placeholder="e.g. Sarah Thompson" 
-                            className={cn(
-                              "w-full h-[38px] px-3 rounded-[8px] text-[12px] text-[#203430] outline-none transition-all border",
-                              errorsZone.empEmergencyName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand bg-[#F7F7F7]"
-                            )} 
-                          />
-                          {errorsZone.empEmergencyName && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmergencyName}</p>
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span
+                          className={cn(
+                            "text-[13px] md:text-[13.5px] lg:text-[15.5px] font-semibold block leading-tight transition-colors duration-150 truncate",
+                            isSelected ? "text-[#0E4D41]" : "text-[#203430]"
                           )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Phone Number <span className="text-slate-400 font-normal">(Optional)</span></label>
-                          <div className={cn(
-                            "relative flex items-center h-[38px] bg-[#F7F7F7] rounded-[8px] px-3 gap-2 border transition-all",
-                            errorsZone.empEmergencyPhone ? "border-amber-500 bg-amber-50/20 focus-within:ring-1 focus-within:ring-amber-500" : "border-transparent focus-within:border-brand"
-                          )}>
-                             <div 
-                               onClick={() => setShowEmergencyDropdown(!showEmergencyDropdown)}
-                               className="flex items-center gap-1 border-r border-[#E5E6E6] pr-2 shrink-0 cursor-pointer select-none"
-                             >
-                               <span className="text-[16px] leading-none" role="img" aria-label="flag">
-                                 {COUNTRIES.find(c => c.code === empEmergencyPhoneCountry)?.flagEmoji || "🇮🇩"}
-                               </span>
-                               <span className="text-[12px] font-bold text-[#203430]">{empEmergencyPhoneCountry}</span>
-                               <ChevronDown className="h-3 w-3 text-[#203430]" />
-                             </div>
-                             <input 
-                               type="text" 
-                               value={empEmergencyPhone} 
-                               onChange={e => {
-                                 handlePhoneInputChange(e.target.value, setEmpEmergencyPhone, setEmpEmergencyPhoneCountry);
-                                 if (errorsZone.empEmergencyPhone) {
-                                   setErrorsZone(prev => {
-                                     const copy = { ...prev };
-                                     delete copy.empEmergencyPhone;
-                                     return copy;
-                                   });
-                                 }
-                               }} 
-                               placeholder="XXX XXXX XXXX" 
-                               className="w-full h-full bg-transparent text-[12px] text-[#203430] outline-none" 
-                             />
-
-                             {/* Manual Dropdown Popover */}
-                             {showEmergencyDropdown && (
-                               <>
-                                 <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowEmergencyDropdown(false)} />
-                                 <div className="absolute left-0 top-[40px] z-50 w-[240px] max-w-[calc(100vw-3rem)] max-h-[200px] overflow-y-auto bg-white border border-[#E5E6E6] rounded-xl shadow-xl py-1.5">
-                                   {COUNTRIES.map(c => (
-                                     <button
-                                       key={c.code}
-                                       type="button"
-                                       onClick={() => {
-                                         setEmpEmergencyPhoneCountry(c.code);
-                                         setShowEmergencyDropdown(false);
-                                         showToast(`Selected: ${c.name} (${c.code})`);
-                                       }}
-                                       className="w-full flex items-center justify-between px-3 py-2 text-[12px] text-left hover:bg-[#F8FCF3] hover:text-brand transition-colors cursor-pointer"
-                                     >
-                                       <div className="flex items-center gap-2">
-                                         <span className="text-[16px]">{c.flagEmoji}</span>
-                                         <span className="font-semibold text-[#203430]">{c.name}</span>
-                                       </div>
-                                       <span className="text-[#63716E] font-bold">{c.code}</span>
-                                     </button>
-                                   ))}
-                                 </div>
-                               </>
-                             )}
-                          </div>
-                          {errorsZone.empEmergencyPhone && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empEmergencyPhone}</p>
+                        >
+                          {card.title}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-[10.5px] md:text-[11px] lg:text-[12.5px] block mt-0.5 leading-snug transition-colors duration-150 lg:truncate",
+                            isSelected ? "text-[#2C5950]" : "text-[#63716E]"
                           )}
-                        </div>
+                        >
+                          {card.subtitle}
+                        </span>
                       </div>
-                    </div>
-                  </>
-                )}
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="h-4.5 w-4.5 sm:h-5 sm:w-5 rounded-full bg-[#0E4D41] text-white flex items-center justify-center shrink-0"
+                        >
+                          <Check className="h-2.5 w-2.5 sm:h-3 sm:w-3 stroke-[2.75]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                {step === 2 && (
-                  <>
-                    <div className="space-y-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Employment Details</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Employee ID</label>
-                          <div className="relative">
-                            <input type="text" value="EMP-0371" disabled className="w-full h-[38px] px-3 bg-[#E5E6E6] rounded-[8px] text-[12px] font-bold text-[#203430] outline-none" />
-                            <span className="absolute -bottom-5 left-0 text-[9px] font-medium text-[#63716E]">*Auto-generated</span>
-                          </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Join Date <span className="text-[#0E4D41]">*</span></label>
-                          <div className="relative">
-                            <input 
-                              type="text" 
-                              value={empJoinDate} 
-                              onChange={e => {
-                                setEmpJoinDate(e.target.value);
-                                if (errorsZone.empJoinDate) {
-                                  setErrorsZone(prev => {
-                                    const copy = { ...prev };
-                                    delete copy.empJoinDate;
-                                    return copy;
-                                  });
-                                }
-                              }} 
-                              className={cn(
-                                "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none shadow-sm pr-10 transition-all",
-                                errorsZone.empJoinDate ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                              )} 
-                            />
-                            <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#63716E]" />
-                          </div>
-                          {errorsZone.empJoinDate && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empJoinDate}</p>
-                          )}
-                        </div>
-                      </div>
+            {/* 3. Compact Environment Notice & Right-Aligned Smart Role Defaults Toolbar */}
+            <div className="rounded-xl border border-[#EBECEB] bg-white px-3 py-2.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-start sm:items-center gap-2 sm:gap-2.5 min-w-0 text-[11.5px] sm:text-xs">
+                <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-lg bg-[#EEF5EA] text-[#0E4D41] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                  <FlaskConical className="h-3.5 w-3.5" />
+                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0">
+                  <span className="font-semibold text-[#203430] whitespace-nowrap shrink-0">
+                    Demo environment
+                  </span>
+                  <span aria-hidden="true" className="text-[#DCE2E0] hidden sm:inline shrink-0">
+                    |
+                  </span>
+                  <span className="text-[#63716E] leading-snug">{SYNTHETIC_DATA_NOTICE}</span>
+                </div>
+              </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Job Title</label>
-                          <div className="relative">
-                            <select 
-                              value={empRole}
-                              onChange={e => setEmpRole(e.target.value)} 
-                              className="appearance-none w-full h-[38px] px-3 bg-[#F7F7F7] border border-transparent focus:border-brand rounded-[8px] text-[12px] text-[#203430] outline-none pr-8"
-                            >
-                              <option>IT Support Specialist</option>
-                              <option>Software Engineer</option>
-                              <option>Marketing & Sales Manager</option>
-                              <option>Finance Specialist</option>
-                              <option>UX/UI Designer</option>
-                              <option>Human Resources Generalist</option>
-                              <option>R&D Analyst</option>
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#203430] pointer-events-none" />
-                          </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Department</label>
-                          <div className="relative">
-                            <select 
-                              value={empDept}
-                              onChange={e => setEmpDept(e.target.value)}
-                              className="appearance-none w-full h-[38px] px-3 bg-[#F7F7F7] border border-transparent focus:border-brand rounded-[8px] text-[12px] text-[#203430] outline-none pr-8"
-                            >
-                              <option>Operations</option>
-                              <option>Marketing</option>
-                              <option>Finance</option>
-                              <option>Engineering</option>
-                              <option>Design</option>
-                              <option>Human Resources</option>
-                              <option>R&D</option>
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#203430] pointer-events-none" />
-                          </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Employment Type</label>
-                          <div className="relative">
-                            <select 
-                              value={empType}
-                              onChange={e => setEmpType(e.target.value)}
-                              className="appearance-none w-full h-[38px] px-3 bg-[#F7F7F7] border border-transparent focus:border-brand rounded-[8px] text-[12px] text-[#203430] outline-none pr-8"
-                            >
-                              <option>Full-Time</option>
-                              <option>Part-Time</option>
-                              <option>Contract</option>
-                              <option>Internship</option>
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#203430] pointer-events-none" />
-                          </div>
-                        </div>
-                      </div>
+              {showSmartRoleDefaults && (
+                <div className="w-full md:w-[235px] shrink-0">
+                  <TeamHubSelect
+                    ariaLabel="Apply role template"
+                    size="sm"
+                    value={onboarding.templateId || ""}
+                    options={templateOptions}
+                    onChange={(val) => onboarding.applyTemplate(val || null)}
+                    renderTriggerValue={(selected) => (
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Sparkles className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                        <span className="truncate font-semibold text-[#203430]">
+                          {selected?.label || "Smart Role Defaults"}
+                        </span>
+                      </span>
+                    )}
+                  />
+                </div>
+              )}
+            </div>
 
-                      <div className="space-y-1.5 mt-6">
-                        <label className="text-[11px] font-bold text-[#63716E]">Work Model</label>
-                        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-4">
-                          {['On-Site', 'Hybrid', 'Remote'].map(m => (
-                            <label 
-                              key={m} 
-                              onClick={() => setEmpModel(m)}
-                              className={cn(
-                                "flex-1 flex items-center justify-between h-[38px] px-4 rounded-[8px] cursor-pointer transition-all border",
-                                m === empModel ? "bg-[#F8FCF3] border-brand" : "bg-[#F7F7F7] border-transparent hover:bg-slate-50"
-                              )}
-                            >
-                              <span className="text-[12px] text-[#203430]">{m}</span>
-                              <div className={cn(
-                                "h-4 w-4 rounded-full border flex items-center justify-center",
-                                m === empModel ? "border-brand" : "border-[#E5E6E6]"
-                              )}>
-                                {m === empModel && <div className="h-2 w-2 rounded-full bg-brand" />}
-                              </div>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+            {/* 4. Connected Four-Stage Stepper (Full Setup only, hidden in Quick Add & Invite) */}
+            {onboarding.mode === "full_setup" && (
+              <OnboardingStepper
+                stages={stepperStages}
+                currentId={onboarding.fullSetupPart}
+                onSelect={navigateStage}
+                ariaLabel="Full setup onboarding stages"
+              />
+            )}
 
-                    <div className="space-y-4 pt-8">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Payroll Info</h3>
-                      <div className="space-y-1.5">
-                         <label className="text-[11px] font-bold text-[#63716E]">Salary <span className="text-[#0E4D41]">*</span></label>
-                         <div className="relative">
-                            <input 
-                              type="text" 
-                              value={empSalary}
-                              onChange={e => {
-                                setEmpSalary(e.target.value);
-                                if (errorsZone.empSalary) {
-                                  setErrorsZone(prev => {
-                                    const copy = { ...prev };
-                                    delete copy.empSalary;
-                                    return copy;
-                                  });
-                                }
-                              }}
-                              placeholder="$2,800" 
-                              className={cn(
-                                "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none pr-16 transition-all",
-                                errorsZone.empSalary ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                              )} 
-                            />
-                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#63716E]">/month</span>
-                         </div>
-                         {errorsZone.empSalary && (
-                           <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empSalary}</p>
-                         )}
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Bank Name <span className="text-slate-400 font-normal">(Optional)</span></label>
-                          <input 
-                            type="text" 
-                            value={empBankName}
-                            onChange={e => {
-                              setEmpBankName(e.target.value);
-                              if (errorsZone.empBankName) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empBankName;
-                                  return copy;
-                                });
-                              }
-                            }}
-                            placeholder="e.g. Barclays UK" 
-                            className={cn(
-                              "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empBankName ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                            )} 
-                          />
-                          {errorsZone.empBankName && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBankName}</p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Bank Account Number <span className="text-slate-400 font-normal">(Optional)</span></label>
-                          <input 
-                            type="text" 
-                            value={empBankAccount}
-                            onChange={e => {
-                              setEmpBankAccount(e.target.value);
-                              if (errorsZone.empBankAccount) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empBankAccount;
-                                  return copy;
-                                });
-                              }
-                            }}
-                            placeholder="e.g. 12345678" 
-                            className={cn(
-                              "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empBankAccount ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                            )} 
-                          />
-                          {errorsZone.empBankAccount && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empBankAccount}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-[#63716E]">Tax Identification Number (NPWP) <span className="text-slate-400 font-normal">(Optional)</span></label>
-                          <input 
-                            type="text" 
-                            value={empTaxId}
-                            onChange={e => {
-                              setEmpTaxId(e.target.value);
-                              if (errorsZone.empTaxId) {
-                                setErrorsZone(prev => {
-                                  const copy = { ...prev };
-                                  delete copy.empTaxId;
-                                  return copy;
-                                });
-                              }
-                            }}
-                            placeholder="e.g. AB123456C" 
-                            className={cn(
-                              "w-full h-[38px] px-3 bg-[#F7F7F7] border rounded-[8px] text-[12px] text-[#203430] outline-none transition-all",
-                              errorsZone.empTaxId ? "border-amber-500 bg-amber-50/30" : "border-transparent focus:border-brand"
-                            )} 
-                          />
-                          {errorsZone.empTaxId && (
-                            <p className="text-[11px] text-amber-700 font-semibold">{errorsZone.empTaxId}</p>
-                          )}
-                      </div>
-                    </div>
-                  </>
-                )}
+            {/* Draft Recovery Banner (suppressed when activeDraftId is active) */}
+            <DraftRecoveryBanner
+              drafts={onboarding.drafts}
+              activeDraftId={onboarding.activeDraftId}
+              pendingTx={onboarding.pendingTx}
+              onResumeDraft={onboarding.resumeDraft}
+              onOpenDraftManager={() => setShowDraftDrawer(true)}
+              onStartFresh={onboarding.startFresh}
+              onRepairPendingTx={onboarding.repairPendingTx}
+            />
 
-                {step === 3 && (
-                  <>
-                    <div className="space-y-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Allowances</h3>
-                      <div className="flex flex-col gap-3">
-                        {[
-                          { l: 'Transportation', active: allowanceTrans, act: () => setAllowanceTrans(!allowanceTrans) },
-                          { l: 'Meal', active: allowanceMeal, act: () => setAllowanceMeal(!allowanceMeal) },
-                          { l: 'Internet (Remote & Hybrid only)', active: allowanceInternet, act: () => setAllowanceInternet(!allowanceInternet) },
-                        ].map(a => (
-                          <div key={a.l} onClick={a.act} className="flex items-center gap-3 cursor-pointer select-none">
-                            <div className={cn("h-4 w-4 rounded-[4px] border flex items-center justify-center transition-all", a.active ? "bg-brand border-brand" : "bg-[#F7F7F7] border-[#E5E6E6]")}>
-                              {a.active && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                            </div>
-                            <span className="text-[12px] text-[#203430] font-medium">{a.l}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-[14px] font-bold text-[#203430]">Benefits</h3>
-                      
-                      <div onClick={handleSelectAllBenefits} className="flex items-center gap-3 mb-6 cursor-pointer select-none group">
-                        <div className={cn(
-                          "h-4 w-4 rounded-[4px] border flex items-center justify-center transition-all",
-                          allBenefitsSelected ? "bg-brand border-brand" : "border-[#E5E6E6] bg-white group-hover:border-brand"
-                        )}>
-                          {allBenefitsSelected && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                        </div>
-                        <span className="text-[12px] text-[#203430] font-medium">Select All</span>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {/* Insurance Column */}
-                        <div className="space-y-4">
-                           <h4 className="text-[12px] font-bold text-[#63716E]">Insurance</h4>
-                           <div className="space-y-3">
-                              {[
-                                { l: 'Health Insurance', active: benefitHealth, act: () => setBenefitHealth(!benefitHealth) },
-                                { l: 'Life Insurance', active: benefitLife, act: () => setBenefitLife(!benefitLife) }
-                              ].map(item => (
-                                <div key={item.l} onClick={item.act} className="flex items-center gap-3 cursor-pointer select-none">
-                                  <div className={cn(
-                                    "h-4 w-4 rounded-[4px] border flex items-center justify-center transition-all",
-                                    item.active ? "bg-brand border-brand" : "bg-white border-[#E5E6E6]"
-                                  )}>
-                                    {item.active && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                                  </div>
-                                  <span className="text-[12px] text-[#203430] font-medium">{item.l}</span>
-                                </div>
-                              ))}
-                           </div>
-                        </div>
-                        {/* Work-Related Column */}
-                        <div className="space-y-4">
-                           <h4 className="text-[12px] font-bold text-[#63716E]">Work-Related Perks</h4>
-                           <div className="space-y-3">
-                              <div onClick={() => setBenefitDevice(!benefitDevice)} className="flex items-center gap-3 cursor-pointer select-none">
-                                <div className={cn(
-                                  "h-4 w-4 rounded-[4px] border flex items-center justify-center transition-all",
-                                  benefitDevice ? "bg-brand border-brand" : "bg-white border-[#E5E6E6]"
-                                )}>
-                                  {benefitDevice && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                                </div>
-                                <span className="text-[12px] text-[#203430] font-medium">Company Device</span>
-                              </div>
-                           </div>
-                        </div>
-                        {/* Development Column */}
-                        <div className="space-y-4">
-                           <h4 className="text-[12px] font-bold text-[#63716E]">Development & Wellness</h4>
-                           <div className="space-y-3">
-                              {[
-                                { l: 'Training Program', active: benefitTraining, act: () => setBenefitTraining(!benefitTraining) },
-                                { l: 'Tuition', active: benefitTuition, act: () => setBenefitTuition(!benefitTuition) },
-                                { l: 'Fitness Membership', active: benefitFitness, act: () => setBenefitFitness(!benefitFitness) },
-                                { l: 'Mental Health Support', active: benefitMental, act: () => setBenefitMental(!benefitMental) }
-                              ].map(item => (
-                                <div key={item.l} onClick={item.act} className="flex items-center gap-3 cursor-pointer select-none">
-                                  <div className={cn("h-4 w-4 rounded-[4px] border flex items-center justify-center transition-all", item.active ? "bg-brand border-brand" : "bg-white border-[#E5E6E6]")}>
-                                    {item.active && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                                  </div>
-                                  <span className="text-[12px] text-[#203430] font-medium">{item.l}</span>
-                                </div>
-                              ))}
-                           </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4 pt-8">
-                       <h3 className="text-[14px] font-bold text-[#203430]">Documents</h3>
-                       {errorsZone.docs && (
-                         <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-[12px] font-semibold text-amber-800">
-                           {errorsZone.docs}
-                         </div>
-                       )}
-                       <div className="space-y-4">
-                          {[
-                            { id: 'cv', l: 'CV & Portfolio (Optional)' },
-                            { id: 'id', l: 'ID / Government Document *' },
-                            { id: 'contract', l: 'Contract Agreement (Optional)' },
-                            { id: 'offer', l: 'Offer Letter (Optional)' }
-                          ].map(doc => {
-                            const hasFile = !!uploadedDocs[doc.id];
-                            const hasDocError = doc.id === 'id' && errorsZone.docs;
-                            return (
-                              <div key={doc.id} className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
-                                <span className="text-[12px] font-bold text-[#63716E] w-full lg:w-[150px] shrink-0">{doc.l}</span>
-                                
-                                <input 
-                                  type="file" 
-                                  id={`file-input-${doc.id}`}
-                                  className="hidden" 
-                                  onChange={e => handleFileUpload(doc.id, e)} 
-                                />
-
-                                <div 
-                                  onClick={() => {
-                                    document.getElementById(`file-input-${doc.id}`)?.click();
-                                  }}
-                                  className={cn(
-                                    "flex-1 min-h-[61px] border border-dashed rounded-[10px] flex items-center justify-between gap-2 p-3.5 sm:p-4 cursor-pointer transition-all",
-                                    hasFile 
-                                      ? "border-[#006b5f]/40 bg-[#F8FCF3]" 
-                                      : hasDocError
-                                        ? "border-amber-500 bg-amber-50/30 hover:bg-amber-50/40"
-                                        : "border-[#E5E6E6] bg-[#F7F7F7] hover:bg-[#F8FCF3] hover:border-brand"
-                                  )}
-                                >
-                                  <div className="flex items-center gap-3 min-w-0">
-                                    <div className="p-2 bg-white rounded-full text-brand shadow-sm shrink-0">
-                                      {hasFile ? (
-                                        <Check className="h-4 w-4 text-[#006b5f]" strokeWidth={3} />
-                                      ) : (
-                                        <Upload className="h-4 w-4 text-brand" />
-                                      )}
-                                    </div>
-                                    <div className="text-left min-w-0">
-                                      {hasFile ? (
-                                        <>
-                                          <p className="text-[12px] font-bold text-[#006b5f] truncate">{uploadedDocs[doc.id].name}</p>
-                                          <p className="text-[10px] text-[#63716E] font-semibold">{uploadedDocs[doc.id].size}</p>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <p className="text-[12px] font-bold text-[#203430]">
-                                            <span className="underline">Click to Upload</span> <span className="font-normal text-slate-500">or drag & drop</span>
-                                          </p>
-                                          <p className="text-[10px] text-[#63716E]">PDF, DOC, PNG, or JPG (max. 10MB)</p>
-                                        </>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  {hasFile && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleRemoveDoc(doc.id, e)}
-                                      className="text-[11px] font-bold text-[#203430] hover:text-[#0E4D41] bg-white border border-[#DCE2E0] hover:border-[#63716E] px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
-                                    >
-                                      Remove
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                       </div>
-                    </div>
-
-                    <div className="pt-10 flex flex-col gap-4">
-                        <label className="flex items-center gap-3 cursor-pointer group select-none">
-                           <div 
-                             onClick={() => setEmpActive(!empActive)} 
-                             className="relative w-[34px] h-[18px]"
-                           >
-                              <div className={cn(
-                                "absolute inset-0 rounded-full transition-colors", 
-                                empActive ? "bg-brand" : "bg-[#E5E6E6]"
-                              )} />
-                              <div className={cn(
-                                "absolute top-[2px] h-[14px] w-[14px] bg-white rounded-full shadow-sm transition-all",
-                                empActive ? "left-[18px]" : "left-[2px]"
-                              )} />
-                           </div>
-                           <span className="text-[12px] font-medium text-[#203430]">Active Employee</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer group select-none">
-                           <div 
-                             onClick={() => setEmpSendEmail(!empSendEmail)} 
-                             className="relative w-[34px] h-[18px]"
-                           >
-                              <div className={cn(
-                                "absolute inset-0 rounded-full transition-colors", 
-                                empSendEmail ? "bg-brand" : "bg-[#E5E6E6]"
-                              )} />
-                              <div className={cn(
-                                "absolute top-[2px] h-[14px] w-[14px] bg-white rounded-full shadow-sm transition-all",
-                                empSendEmail ? "left-[18px]" : "left-[2px]"
-                              )} />
-                           </div>
-                           <span className="text-[12px] font-medium text-[#203430]">Send Welcome Email</span>
-                        </label>
-                    </div>
-                  </>
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="mt-10 sm:mt-16 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-4">
-               <div className="flex items-center justify-center sm:justify-start gap-4 flex-wrap">
-                  <button 
-                    type="button" 
-                    onClick={() => {
-                      const currentList = getCollection<any[]>("db_employees", []);
-                      const targetId = draftId || `EMP-${Math.floor(1000 + Math.random() * 9000)}`;
-                      
-                      const newEmp = {
-                        id: targetId,
-                        name: empName || "Draft Employee",
-                        birthDate: empBirthDate,
-                        gender: empGender,
-                        email: empEmail,
-                        phone: empPhone,
-                        address: empAddress,
-                        emergencyName: empEmergencyName,
-                        emergencyPhone: empEmergencyPhone,
-                        phoneCountry: empPhoneCountry,
-                        emergencyPhoneCountry: empEmergencyPhoneCountry,
-                        
-                        joinDate: empJoinDate,
-                        role: empRole,
-                        dept: empDept,
-                        type: empType,
-                        model: empModel,
-                        status: "Draft",
-                        avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
-                        salary: empSalary,
-                        bankName: empBankName,
-                        bankAccount: empBankAccount,
-                        taxId: empTaxId,
-                        
-                        allowanceTrans,
-                        allowanceMeal,
-                        allowanceInternet,
-                        
-                        benefitHealth,
-                        benefitLife,
-                        benefitDevice,
-                        benefitTraining,
-                        benefitTuition,
-                        benefitFitness,
-                        benefitMental,
-                        
-                        uploadedDocs,
-                        empActive,
-                        empSendEmail
-                      };
-
-                      let updatedList;
-                      const index = currentList.findIndex(e => e.id === targetId);
-                      if (index !== -1) {
-                        updatedList = [...currentList];
-                        updatedList[index] = newEmp;
-                      } else {
-                        updatedList = [...currentList, newEmp];
-                      }
-
-                      saveCollection("db_employees", updatedList);
-                      window.dispatchEvent(new Event("storage"));
-                      window.dispatchEvent(new Event("db_updated"));
-                      showToast("Employee roster draft saved successfully!");
-                      setTimeout(() => navigate('/employees'), 1500);
-                    }}
-                    className="text-[12px] font-bold text-[#0E4D41] hover:underline cursor-pointer bg-transparent border-none"
+            {onboarding.selectedCandidate && (
+              <div className="rounded-xl border border-[#0E4D41]/25 bg-[#F8FCF3] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span className="text-[#0E4D41] font-semibold">
+                  Imported hired candidate: {onboarding.selectedCandidate.name} (
+                  {onboarding.selectedCandidate.id}) — Accepted offer locked in compensation.
+                </span>
+                {onboarding.canUndoImport && (
+                  <button
+                    type="button"
+                    onClick={onboarding.undoCandidateImport}
+                    className="h-8 px-3 rounded-lg border border-[#0E4D41] bg-white text-[#0E4D41] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                   >
-                    Save as Draft
+                    <RotateCcw className="h-3 w-3" />
+                    Undo Import
                   </button>
-                  {confirmDiscard ? (
-                    <div className="flex items-center gap-2 bg-[#F7F7F7] border border-[#DCE2E0] rounded-lg px-2.5 py-1">
-                      <span className="text-[11px] font-semibold text-[#203430]">Discard?</span>
+                )}
+              </div>
+            )}
+
+            {/* 5. Balanced Workspace (Full width on Stage 4 Review & Confirm; ~69% / ~31% on Stages 1-3, Quick Add, Invite) */}
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className={cn(
+                "grid gap-3.5 sm:gap-5 lg:gap-6 items-start",
+                isStage4 || isCompactWorkspace
+                  ? "grid-cols-1"
+                  : "grid-cols-[minmax(0,69fr)_minmax(300px,31fr)]"
+              )}
+            >
+              {!isStage4 && isCompactWorkspace && (
+                <LivePreviewPanel
+                  mode={onboarding.mode}
+                  fullSetupPart={onboarding.fullSetupPart}
+                  stageStatus={onboarding.stageStatus}
+                  fields={onboarding.fields}
+                  presets={onboarding.presets}
+                  readiness={onboarding.readiness}
+                  checklist={onboarding.effectiveChecklist}
+                  uploadedDocs={onboarding.fields.uploadedDocs}
+                  compactMode
+                  onFocusField={focusField}
+                  onJumpToDocSlot={onboarding.jumpToDocSlot}
+                  onPartChange={navigateStage}
+                />
+              )}
+
+              <div className="bg-white rounded-xl sm:rounded-[14px] border border-[#EBECEB] min-w-0">
+                <div className="space-y-5 sm:space-y-6 p-3.5 sm:p-6">
+                  {!isStage4 && (
+                    <ValidationSummaryBanner
+                      errors={onboarding.validation.errors}
+                      warnings={onboarding.validation.warnings}
+                      showErrors={onboarding.submitAttempted}
+                      formerMatches={onboarding.validation.namesakeMatches.formerMatches}
+                      linkedRehireId={onboarding.fields.rehireOfEmployeeId}
+                      linkedRehireConfirmed={onboarding.fields.linkedRehireConfirmed}
+                      onFocusField={focusField}
+                      onLinkRehire={onboarding.linkRehireEmployee}
+                      onConfirmNewHire={onboarding.confirmDistinctNewHire}
+                    />
+                  )}
+
+                  {onboarding.mode === "quick_add" && (
+                    <QuickAddForm
+                      fields={onboarding.fields}
+                      presets={onboarding.presets}
+                      provenance={onboarding.fieldProvenance}
+                      errors={onboarding.validation.errors}
+                      showErrors={onboarding.submitAttempted}
+                      hiddenRetainedGroups={onboarding.hiddenRetainedGroups}
+                      includeHiddenExtended={onboarding.includeHiddenExtended}
+                      hasCustomDefaults={onboarding.hasCustomDefaults}
+                      canUndoReset={onboarding.canUndoReset}
+                      onToggleIncludeHidden={onboarding.setIncludeHiddenExtended}
+                      onUpdateField={onboarding.updateField}
+                      onResetDefaults={onboarding.resetSuggestedDefaults}
+                      onUndoResetDefaults={onboarding.undoResetDefaults}
+                      onSwitchToFullSetup={() => onboarding.setMode("full_setup")}
+                    />
+                  )}
+
+                  {onboarding.mode === "full_setup" && (
+                    <FullSetupForm
+                      part={onboarding.fullSetupPart}
+                      stageStatus={onboarding.stageStatus}
+                      onPartChange={navigateStage}
+                      fields={onboarding.fields}
+                      templateId={onboarding.templateId}
+                      presets={onboarding.presets}
+                      provenance={onboarding.fieldProvenance}
+                      readiness={onboarding.readiness}
+                      errors={onboarding.validation.errors}
+                      warnings={onboarding.validation.warnings}
+                      showErrors={onboarding.submitAttempted}
+                      hasCustomDefaults={onboarding.hasCustomDefaults}
+                      canUndoReset={onboarding.canUndoReset}
+                      focusedDocSlotId={onboarding.focusedDocSlotId}
+                      onClearFocusedDocSlot={() => onboarding.setFocusedDocSlotId(null)}
+                      onJumpToDocSlot={onboarding.jumpToDocSlot}
+                      onEditFromReview={editFromReview}
+                      onJumpFromReviewToDocSlot={jumpFromReviewToDocSlot}
+                      onUpdateField={onboarding.updateField}
+                      onApplyTemplate={onboarding.applyTemplate}
+                      onResetDefaults={onboarding.resetSuggestedDefaults}
+                      onUndoResetDefaults={onboarding.undoResetDefaults}
+                      onToggleAllPerks={onboarding.toggleAllPerks}
+                      onSelectLocalDoc={onboarding.selectLocalDocument}
+                      onVerifyLocalDoc={onboarding.verifyLocalDocumentDemo}
+                      onDeferLocalDoc={onboarding.deferLocalDocument}
+                      onWaiveLocalDoc={onboarding.waiveLocalDocument}
+                      onRemoveLocalDoc={onboarding.removeLocalDocument}
+                      onFocusField={focusField}
+                    />
+                  )}
+
+                  {onboarding.mode === "invite" && flags.selfServiceInvites && (
+                    <InviteEmployeeForm
+                      fields={onboarding.fields}
+                      errors={onboarding.validation.errors}
+                      showErrors={onboarding.submitAttempted}
+                      onUpdateField={onboarding.updateField}
+                    />
+                  )}
+                </div>
+
+                {/* 6. Consistent Docked Sticky Desktop Navigation Footer */}
+                <div className="hidden lg:flex sticky bottom-0 z-20 items-center justify-between rounded-b-[14px] border-t border-[#EBECEB] bg-white/95 backdrop-blur-md px-5 sm:px-6 py-3.5 shadow-[0_-4px_16px_-6px_rgba(14,77,65,0.08)]">
+                  <div className="flex items-center gap-2">
+                    {onboarding.mode === "full_setup" && onboarding.fullSetupPart > 1 ? (
                       <button
                         type="button"
-                        onClick={() => navigate("/employees")}
-                        className="text-[11px] font-bold text-[#0E4D41] hover:underline cursor-pointer"
+                        onClick={() =>
+                          navigateStage((onboarding.fullSetupPart - 1) as FullSetupStage)
+                        }
+                        className="h-10 px-4 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        Yes
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>
+                          {onboarding.fullSetupPart === 2
+                            ? "Back to Profile"
+                            : onboarding.fullSetupPart === 3
+                              ? "Back to Compensation"
+                              : "Back to Documents"}
+                        </span>
                       </button>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => setConfirmDiscard(false)}
-                        className="text-[11px] font-medium text-[#63716E] hover:text-[#203430] cursor-pointer"
+                        onClick={handleBackNavigation}
+                        className="h-10 px-4 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] cursor-pointer transition-colors"
                       >
                         Cancel
                       </button>
-                    </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = onboarding.saveDraftNow();
+                        showToast(
+                          ok
+                            ? "Draft saved locally (bank & tax fields excluded for privacy)."
+                            : "Unable to save draft locally."
+                        );
+                      }}
+                      className="h-10 px-4 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Save className="h-3.5 w-3.5 text-[#63716E]" />
+                      Save Draft
+                    </button>
+
+                    {onboarding.mode === "full_setup" && onboarding.fullSetupPart < 4 && returnToReview && (
+                      <button
+                        type="button"
+                        onClick={() => navigateStage(4)}
+                        className="h-10 px-4 rounded-[10px] border border-[#0E4D41] bg-[#EFF6EA] hover:bg-[#E4F2D3] text-xs font-semibold text-[#0E4D41] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <span>Return to Review</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    {onboarding.mode === "full_setup" && onboarding.fullSetupPart < 4 ? (
+                      <button
+                        key="desktop-stage-next"
+                        type="button"
+                        onClick={() =>
+                          navigateStage((onboarding.fullSetupPart + 1) as FullSetupStage)
+                        }
+                        className="h-10 px-5 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <span>
+                          {onboarding.fullSetupPart === 1
+                            ? "Continue to Compensation"
+                            : onboarding.fullSetupPart === 2
+                              ? "Continue to Documents"
+                              : "Continue to Review"}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        key="desktop-final-submit"
+                        type="submit"
+                        disabled={stageSubmitBlocked}
+                        title={
+                          isStage4 && onboarding.validation.errors.length > 0
+                            ? "Complete remaining required fields before adding this employee"
+                            : undefined
+                        }
+                        className="h-11 min-w-[162px] px-6 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      >
+                        {onboarding.isSubmitting && (
+                          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                        )}
+                        <span>
+                          {onboarding.isSubmitting
+                            ? "Adding Employee..."
+                            : onboarding.mode === "invite"
+                              ? "Queue Invite Preview"
+                              : "Add Employee"}
+                        </span>
+                        {!onboarding.isSubmitting &&
+                          (isStage4 ? (
+                            <Check className="h-4 w-4 stroke-[2.5]" />
+                          ) : (
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          ))}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {!isStage4 && !isCompactWorkspace && (
+                <LivePreviewPanel
+                  mode={onboarding.mode}
+                  fullSetupPart={onboarding.fullSetupPart}
+                  stageStatus={onboarding.stageStatus}
+                  fields={onboarding.fields}
+                  presets={onboarding.presets}
+                  readiness={onboarding.readiness}
+                  checklist={onboarding.effectiveChecklist}
+                  uploadedDocs={onboarding.fields.uploadedDocs}
+                  compactMode={false}
+                  onFocusField={focusField}
+                  onJumpToDocSlot={onboarding.jumpToDocSlot}
+                  onPartChange={navigateStage}
+                />
+              )}
+
+              {/* Compact Mobile Sticky Action Bar (<= 15% viewport height) */}
+              <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EBECEB] px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 shadow-[0_-4px_16px_-6px_rgba(14,77,65,0.08)]">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold text-[#203430] tabular-nums truncate">
+                    {onboarding.mode === "full_setup" ? (
+                      <>
+                        <span className="sm:hidden">
+                          Step {onboarding.fullSetupPart}/4 · {onboarding.readiness.completedRequiredCount}/{onboarding.readiness.totalRequiredCount}
+                        </span>
+                        <span className="hidden sm:inline">
+                          Step {onboarding.fullSetupPart} of 4 · {onboarding.readiness.completedRequiredCount}/{onboarding.readiness.totalRequiredCount} ready
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="sm:hidden">
+                          {onboarding.readiness.completedRequiredCount}/{onboarding.readiness.totalRequiredCount} ready
+                        </span>
+                        <span className="hidden sm:inline">
+                          {onboarding.readiness.completedRequiredCount}/{onboarding.readiness.totalRequiredCount} details ready
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {onboarding.mode === "full_setup" && onboarding.fullSetupPart > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateStage((onboarding.fullSetupPart - 1) as FullSetupStage)
+                      }
+                      className="h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE2E0] bg-white text-xs font-semibold text-[#203430] cursor-pointer"
+                    >
+                      Back
+                    </button>
                   ) : (
-                    <button 
-                      type="button" 
-                      onClick={() => setConfirmDiscard(true)}
-                      className="text-[12px] font-bold text-[#63716E] hover:text-[#203430] hover:underline cursor-pointer bg-transparent border-none"
+                    <button
+                      type="button"
+                      onClick={handleBackNavigation}
+                      className="h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE2E0] bg-white text-xs font-semibold text-[#203430] cursor-pointer"
                     >
-                      Discard
+                      Cancel
                     </button>
                   )}
-               </div>
-               <div className="flex gap-3">
-                  {step > 1 && (
-                    <button 
-                      type="button" 
-                      onClick={handlePrev}
-                      className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[12px] font-semibold rounded-[8px] shadow-xs cursor-pointer"
+                  {onboarding.mode === "full_setup" && onboarding.fullSetupPart < 4 ? (
+                    <>
+                      {returnToReview && (
+                        <button
+                          type="button"
+                          onClick={() => navigateStage(4)}
+                          className="h-10 px-2.5 sm:px-3 rounded-[10px] border border-[#0E4D41] bg-[#EFF6EA] text-xs font-semibold text-[#0E4D41] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Review</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        key="mobile-stage-next"
+                        type="button"
+                        onClick={() =>
+                          navigateStage((onboarding.fullSetupPart + 1) as FullSetupStage)
+                        }
+                        className="h-10 px-3.5 sm:px-4 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Continue
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      key="mobile-final-submit"
+                      type="submit"
+                      disabled={stageSubmitBlocked}
+                      className="h-10 min-w-[112px] sm:min-w-[126px] px-4 sm:px-5 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      Previous
+                      {onboarding.isSubmitting && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                      )}
+                      <span>
+                        {onboarding.isSubmitting
+                          ? "Saving..."
+                          : onboarding.mode === "invite"
+                            ? "Queue Invite"
+                            : "Add Employee"}
+                      </span>
                     </button>
                   )}
-                  <button 
-                    type="submit"
-                    className="flex-1 sm:flex-none px-5 sm:px-6 h-[38px] sm:h-[34px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[12px] font-semibold rounded-[8px] shadow-xs cursor-pointer"
-                  >
-                    {step === 3 ? "Submit" : "Next"}
-                  </button>
-               </div>
-            </div>
-          </form>
-        </div>
-      </Card>
-
-      {/* Dynamic Toast Feedback Overlay */}
-      <AnimatePresence>
-        {alertText && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-            className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[999] bg-[#203430] text-white text-[12px] font-bold px-4 sm:px-5 py-3 rounded-xl shadow-lg flex items-center justify-center sm:justify-start gap-3 border border-[#006b5f]/40"
-          >
-            <div className="h-2 w-2 rounded-full bg-brand animate-ping shrink-0" />
-            <span>{alertText}</span>
-          </motion.div>
+                </div>
+              </div>
+            </form>
+          </>
         )}
-      </AnimatePresence>
+      </div>
 
-      <footer className="mt-12 sm:mt-20 py-6 sm:py-8 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 px-4">
-         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 lg:gap-16">
-            <p className="text-[12px] font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-               {['Privacy Policy', 'Term and conditions', 'Contact'].map(l => (
-                 <a key={l} href="#" className="text-[12px] text-[#63716E] hover:text-brand transition-colors">{l}</a>
-               ))}
+      {/* Drawers & Modals */}
+      <DraftManagerDrawer
+        isOpen={showDraftDrawer}
+        drafts={onboarding.drafts}
+        onClose={() => setShowDraftDrawer(false)}
+        onResume={onboarding.resumeDraft}
+        onDelete={onboarding.removeDraft}
+      />
+
+      <CandidateImporterModal
+        isOpen={showCandidateModal}
+        candidates={onboarding.candidates}
+        analyzeCandidate={onboarding.analyzeCandidate}
+        onClose={() => setShowCandidateModal(false)}
+        onApplyCandidate={onboarding.applyCandidateImport}
+      />
+
+      {/* Smart Leave Protection Modal */}
+      {showLeaveModal && (
+        <div className="animate-backdrop-in fixed inset-0 z-[1300] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0" onClick={() => setShowLeaveModal(false)} />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-modal-title"
+            className="animate-modal-in relative z-10 w-full max-w-md bg-white rounded-2xl border border-[#EBECEB] shadow-2xl overflow-hidden text-left"
+          >
+            <div className="px-5 py-4 border-b border-[#EBECEB] bg-[#FAFBFB]">
+              <h2 id="leave-modal-title" className="text-sm font-bold text-[#203430]">
+                Leave onboarding workspace?
+              </h2>
             </div>
-         </div>
-         <div className="flex gap-4">
-            {[Facebook, Twitter, Instagram, Youtube, Linkedin].map((Icon, i) => (
-              <Icon key={i} className="h-4 w-4 text-[#63716E] cursor-pointer hover:text-brand" />
-            ))}
-         </div>
-      </footer>
+            <div className="p-5">
+              <p className="text-xs text-[#63716E] leading-relaxed">
+                Your non-sensitive fields are automatically saved in local drafts.
+                {onboarding.hasSensitiveSessionOnlyData
+                  ? " Session-only Bank and Tax entries will be cleared for privacy when leaving this screen."
+                  : ""}
+              </p>
+            </div>
+            <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-[#FAFBFB] flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLeaveModal(false)}
+                className="h-9 px-3.5 rounded-[10px] border border-[#DCE2E0] bg-white hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] cursor-pointer"
+              >
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  navigate("/employees");
+                }}
+                className="h-9 px-4 rounded-[10px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+              >
+                Leave &amp; Keep Safe Draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {statusToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-fade-up fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 rounded-xl bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 shadow-xl flex items-center gap-2 max-w-[calc(100vw-2rem)]"
+        >
+          <Check className="h-3.5 w-3.5 text-[#35BFA3] shrink-0" />
+          <span>{statusToast}</span>
+        </div>
+      )}
     </AppLayout>
   );
 }
-

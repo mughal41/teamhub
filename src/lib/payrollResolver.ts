@@ -239,6 +239,40 @@ export function calculateEmployeePayrollBreakdown(params: {
     );
   }
 
+  // Also reflect explicitly granted onboarding cash stipends saved on onboarded Employee records
+  // (never double-counting structure earnings already covering the same category)
+  if (employee && structure !== undefined) {
+    const existingStructIds = new Set(earningsComponents.map((c) => c.id));
+    for (const spec of ONBOARDING_STIPEND_SPECS) {
+      if (!employee[spec.key]) continue;
+      if (spec.structureMatchIds.some((id) => existingStructIds.has(id))) continue;
+      totalAllowances += spec.amount;
+      earningsComponents.push({
+        id: spec.key,
+        name: spec.label,
+        category: "earnings",
+        type: "fixed",
+        amount: spec.amount,
+        description: spec.formula,
+      });
+    }
+  } else if (employee && !structure) {
+    const existingStructIds = new Set(earningsComponents.map((c) => c.id));
+    for (const spec of ONBOARDING_STIPEND_SPECS) {
+      if (!employee[spec.key]) continue;
+      if (spec.structureMatchIds.some((id) => existingStructIds.has(id))) continue;
+      totalAllowances += spec.amount;
+      earningsComponents.push({
+        id: spec.key,
+        name: spec.label,
+        category: "earnings",
+        type: "fixed",
+        amount: spec.amount,
+        description: spec.formula,
+      });
+    }
+  }
+
   // Variable earnings
   const overtimeAmount = params.overtime !== undefined ? params.overtime : 0;
   const incentiveAmount = params.incentives !== undefined ? params.incentives : 0;
@@ -389,6 +423,330 @@ export function calculateEmployeePayrollBreakdown(params: {
     totalCustomDeductions,
     totalDeductions,
     netPayable,
+  };
+}
+
+export const ONBOARDING_STIPEND_SPECS = [
+  {
+    key: "allowanceTrans" as const,
+    structureMatchId: "comp-trans",
+    structureMatchIds: ["comp-trans", "comp-site"] as readonly string[],
+    label: "Transportation Allowance",
+    shortLabel: "Transportation",
+    amount: 120,
+    eligibility: "Hybrid & On-Site",
+    formula: "Flat monthly commuter stipend applied when Pay Structure does not already grant transport.",
+  },
+  {
+    key: "allowanceMeal" as const,
+    structureMatchId: "comp-meal",
+    structureMatchIds: ["comp-meal"] as readonly string[],
+    label: "Meal Stipend",
+    shortLabel: "Meal",
+    amount: 110,
+    eligibility: "Salaried & Trainee",
+    formula: "Daily working meal allowance prorated on standard schedule when not in Pay Structure.",
+  },
+  {
+    key: "allowanceInternet" as const,
+    structureMatchId: "comp-internet",
+    structureMatchIds: ["comp-internet"] as readonly string[],
+    label: "Internet & Connectivity",
+    shortLabel: "Internet",
+    amount: 70,
+    eligibility: "Remote & Hybrid",
+    formula: "Home office broadband reimbursement eligible off-site.",
+  },
+] as const;
+
+export const ONBOARDING_BENEFIT_SPECS = [
+  { key: "benefitHealth" as const, label: "Health Insurance", badge: "Employer-funded", employerMonthlyValue: 120, coverage: "Medical, hospitalization, and outpatient employee coverage." },
+  { key: "benefitLife" as const, label: "Life Insurance", badge: "Core plan", employerMonthlyValue: 40, coverage: "Group term life and accidental coverage." },
+  { key: "benefitDevice" as const, label: "Company Device", badge: "IT-provisioned", employerMonthlyValue: 65, coverage: "Company laptop and standard work peripherals." },
+  { key: "benefitTraining" as const, label: "Training Budget", badge: "Annual stipend", employerMonthlyValue: 80, coverage: "Role-relevant courses, workshops, and certifications." },
+  { key: "benefitTuition" as const, label: "Tuition Support", badge: "Program-based", employerMonthlyValue: 90, coverage: "Approved degree or accredited continuing education support." },
+  { key: "benefitFitness" as const, label: "Fitness Membership", badge: "Wellness", employerMonthlyValue: 50, coverage: "Monthly gym or physical wellness reimbursement." },
+  { key: "benefitMental" as const, label: "Mental Health Support", badge: "EAP access", employerMonthlyValue: 45, coverage: "Confidential counseling and employee assistance sessions." },
+] as const;
+
+export interface OnboardingAllowanceLine {
+  id: string;
+  label: string;
+  source: "structure" | "stipend";
+  amount: number;
+  note?: string;
+}
+
+export interface OnboardingDeductionLine {
+  id: string;
+  label: string;
+  amount: number;
+  note?: string;
+}
+
+export interface OnboardingBenefitItem {
+  key: string;
+  label: string;
+  badge: string;
+  employerMonthlyValue: number;
+}
+
+export interface OnboardingCompensationBreakdown {
+  currency: string;
+  payFrequency: "Monthly" | "Bi-Weekly" | "Hourly";
+  enteredBaseAmount: number;
+  monthlyEquivalentBase: number;
+  conversionNote?: string;
+  structureId?: string;
+  structureName: string;
+  allowanceLines: OnboardingAllowanceLine[];
+  skippedDuplicateNotes: string[];
+  coveredStipends: Record<string, string>;
+  totalStructureAllowances: number;
+  totalCashStipends: number;
+  totalCashAllowances: number;
+  grossMonthlyCashEarnings: number;
+  hasConfiguredDeductions: boolean;
+  deductionEstimateMessage?: string;
+  deductionLines: OnboardingDeductionLine[];
+  totalDeductions: number;
+  estimatedMonthlyNetPay: number;
+  nonCashBenefits: OnboardingBenefitItem[];
+  totalNonCashBenefitsValue: number;
+}
+
+export function normalizeBaseToMonthly(
+  enteredAmount: number,
+  payFrequency: "Monthly" | "Bi-Weekly" | "Hourly"
+): { monthlyBase: number; conversionNote?: string } {
+  const safe = Math.max(0, Number.isFinite(enteredAmount) ? enteredAmount : 0);
+  if (payFrequency === "Hourly") {
+    return {
+      monthlyBase: Math.round(safe * 160),
+      conversionNote: `Converted from ${safe.toLocaleString()}/hr × 160 std hrs/mo`,
+    };
+  }
+  if (payFrequency === "Bi-Weekly") {
+    return {
+      monthlyBase: Math.round((safe * 26) / 12),
+      conversionNote: `Converted from ${safe.toLocaleString()}/bi-wk × 26 ÷ 12 mos`,
+    };
+  }
+  return { monthlyBase: Math.round(safe) };
+}
+
+/**
+ * Single authoritative compensation calculator shared by Stage 2, Stage 4, LivePreviewPanel,
+ * Batch Onboarding, and Employee Profile saving so cash pay, deductions, and non-cash
+ * employer benefits are never summed inconsistently or double-counted.
+ */
+export function calculateOnboardingCompensationBreakdown(params: {
+  employee: { id?: string; role?: string; dept?: string };
+  structure?: PayStructure;
+  currency?: string;
+  payFrequency?: "Monthly" | "Bi-Weekly" | "Hourly";
+  enteredBaseSalary?: number;
+  allowanceTrans?: boolean;
+  allowanceMeal?: boolean;
+  allowanceInternet?: boolean;
+  benefitHealth?: boolean;
+  benefitLife?: boolean;
+  benefitDevice?: boolean;
+  benefitTraining?: boolean;
+  benefitTuition?: boolean;
+  benefitFitness?: boolean;
+  benefitMental?: boolean;
+}): OnboardingCompensationBreakdown {
+  const currency = params.currency || "USD";
+  const payFrequency = params.payFrequency || "Monthly";
+  const enteredRaw = params.enteredBaseSalary !== undefined ? params.enteredBaseSalary : 0;
+
+  const baseFromStruct = params.structure?.earnings?.find((e) => e.id === "comp-base")?.defaultAmount;
+  const effectiveEntered =
+    enteredRaw > 0
+      ? enteredRaw
+      : baseFromStruct !== undefined
+        ? baseFromStruct
+        : 0;
+
+  const { monthlyBase, conversionNote } = normalizeBaseToMonthly(effectiveEntered, payFrequency);
+
+  // Resolve pay structure rules against normalized monthly base
+  const core = calculateEmployeePayrollBreakdown({
+    employee: params.employee,
+    structure: params.structure,
+    manualBaseSalary: monthlyBase,
+  });
+
+  const allowanceLines: OnboardingAllowanceLine[] = [];
+  const existingStructNames = new Map<string, string>();
+  let totalStructureAllowances = 0;
+
+  if (params.structure && Array.isArray(params.structure.earnings)) {
+    params.structure.earnings.forEach((comp) => {
+      if (comp.id === "comp-base") return;
+      const amount =
+        comp.type === "percentage"
+          ? Math.round((monthlyBase * (comp.percentage || 0)) / 100)
+          : comp.defaultAmount || 0;
+      if (amount <= 0) return;
+      existingStructNames.set(comp.id, comp.name);
+      totalStructureAllowances += amount;
+      allowanceLines.push({
+        id: comp.id,
+        label: comp.name,
+        source: "structure",
+        amount,
+        note:
+          comp.type === "percentage" && comp.percentage
+            ? `${comp.percentage}% of base`
+            : "Included by Pay Structure",
+      });
+    });
+  } else {
+    core.earningsComponents.forEach((comp) => {
+      if (comp.amount <= 0) return;
+      existingStructNames.set(comp.id, comp.name);
+      totalStructureAllowances += comp.amount;
+      allowanceLines.push({
+        id: comp.id,
+        label: comp.name,
+        source: "structure",
+        amount: comp.amount,
+        note:
+          comp.type === "percentage" && comp.percentage
+            ? `${comp.percentage}% of base`
+            : "Included by Pay Structure",
+      });
+    });
+  }
+
+  // Add selected cash stipends without double-counting matching structure components
+  const skippedDuplicateNotes: string[] = [];
+  const coveredStipends: Record<string, string> = {};
+  let totalCashStipends = 0;
+  for (const spec of ONBOARDING_STIPEND_SPECS) {
+    const matchedCompName = spec.structureMatchIds
+      .map((id) => existingStructNames.get(id))
+      .find(Boolean);
+    if (matchedCompName) {
+      coveredStipends[spec.key] = matchedCompName;
+    }
+    if (!params[spec.key]) continue;
+    if (matchedCompName) {
+      skippedDuplicateNotes.push(
+        `${spec.label} covered by ${matchedCompName} in ${params.structure?.name || "selected Pay Structure"} (not double-counted).`
+      );
+      continue;
+    }
+    totalCashStipends += spec.amount;
+    allowanceLines.push({
+      id: spec.key,
+      label: spec.label,
+      source: "stipend",
+      amount: spec.amount,
+      note: "Selected onboarding stipend",
+    });
+  }
+
+  const totalCashAllowances = totalStructureAllowances + totalCashStipends;
+  const grossMonthlyCashEarnings = monthlyBase + totalCashAllowances;
+
+  // Compute deductions dynamically over full grossMonthlyCashEarnings (taxable cash pay)
+  const deductionLines: OnboardingDeductionLine[] = [];
+  let totalDeductions = 0;
+  let hasConfiguredDeductions = false;
+  let deductionEstimateMessage: string | undefined;
+
+  if (monthlyBase <= 0 && totalCashAllowances <= 0) {
+    deductionEstimateMessage = "Estimate unavailable — enter starting compensation to calculate deductions.";
+  } else if (params.structure && Array.isArray(params.structure.deductions)) {
+    if (params.structure.deductions.length === 0) {
+      deductionEstimateMessage = "Estimate unavailable — additional payroll deduction rules required on this structure.";
+    } else {
+      hasConfiguredDeductions = true;
+      params.structure.deductions.forEach((comp) => {
+        let amount = 0;
+        let note = comp.description;
+        if (comp.id === TAX_COMPONENT_ID) {
+          amount = monthlyWithholding(grossMonthlyCashEarnings);
+          note = "Progressive withholding on gross cash earnings";
+        } else if (comp.type === "percentage") {
+          const pct = comp.percentage || 0;
+          const basisVal = comp.basis === "gross" ? grossMonthlyCashEarnings : monthlyBase;
+          amount = Math.round((basisVal * pct) / 100);
+          note = `${pct}% of ${comp.basis === "gross" ? "gross" : "base"}`;
+        } else if (comp.defaultAmount) {
+          amount = comp.defaultAmount;
+        }
+        totalDeductions += amount;
+        deductionLines.push({
+          id: comp.id,
+          label: comp.name,
+          amount,
+          note,
+        });
+      });
+    }
+  } else {
+    hasConfiguredDeductions = true;
+    const defaultTax = monthlyWithholding(grossMonthlyCashEarnings);
+    const defaultSoc = Math.round(monthlyBase * 0.04);
+    totalDeductions = defaultTax + defaultSoc;
+    deductionLines.push(
+      {
+        id: "comp-tax",
+        label: "Payroll Withholding Tax",
+        amount: defaultTax,
+        note: "Progressive withholding on gross cash earnings",
+      },
+      {
+        id: "comp-soc",
+        label: "Social Security Contribution",
+        amount: defaultSoc,
+        note: "4% of base",
+      }
+    );
+  }
+
+  const estimatedMonthlyNetPay = Math.max(0, grossMonthlyCashEarnings - totalDeductions);
+
+  const nonCashBenefits: OnboardingBenefitItem[] = [];
+  let totalNonCashBenefitsValue = 0;
+  for (const b of ONBOARDING_BENEFIT_SPECS) {
+    if (params[b.key]) {
+      nonCashBenefits.push({
+        key: b.key,
+        label: b.label,
+        badge: b.badge,
+        employerMonthlyValue: b.employerMonthlyValue,
+      });
+      totalNonCashBenefitsValue += b.employerMonthlyValue;
+    }
+  }
+
+  return {
+    currency,
+    payFrequency,
+    enteredBaseAmount: effectiveEntered,
+    monthlyEquivalentBase: monthlyBase,
+    conversionNote,
+    structureId: params.structure?.id,
+    structureName: params.structure?.name || "Default Structure",
+    allowanceLines,
+    skippedDuplicateNotes,
+    coveredStipends,
+    totalStructureAllowances,
+    totalCashStipends,
+    totalCashAllowances,
+    grossMonthlyCashEarnings,
+    hasConfiguredDeductions,
+    deductionEstimateMessage,
+    deductionLines,
+    totalDeductions,
+    estimatedMonthlyNetPay,
+    nonCashBenefits,
+    totalNonCashBenefitsValue,
   };
 }
 

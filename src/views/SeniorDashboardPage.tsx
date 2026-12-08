@@ -2,7 +2,7 @@ import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card } from "../components/ui/LayoutAddons";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import {
   getCollection,
   saveCollection,
@@ -1431,68 +1431,59 @@ export default function SeniorDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      {/* Mobile collapsed Cardons */}
-                      <div className="sm:hidden space-y-2">
-                        {juniorSubmissions.map((item) => (
-                          <MobileCardon
-                            key={`mob-sr-sub-${item.id}`}
-                            defaultExpanded={false}
-                            avatar={
-                              <img
-                                src={item.avatar}
-                                alt={item.name}
-                                className="h-8 w-8 rounded-full object-cover"
-                              />
-                            }
-                            title={item.name}
-                            subtitle={`${item.hours} · ${item.week}`}
-                            badge={
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
-                                  item.stage === "Awaiting 1st-Lvl"
-                                    ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                    : item.stage === "Forwarded to Lead"
-                                      ? "bg-[#0E4D41] text-white"
-                                      : "bg-amber-100 text-amber-800"
-                                )}
-                              >
-                                {item.stage}
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] truncate block">
-                                {item.deliverable}
-                              </span>
-                            }
-                            specs={[
-                              { label: "Role", value: item.role },
-                              { label: "Week", value: item.week },
-                              { label: "Logged Hours", value: item.hours },
-                              { label: "Deliverable", value: item.deliverable, fullWidth: true },
-                            ]}
-                            actionsSlot={
-                              item.stage === "Awaiting 1st-Lvl" ? (
-                                <div className="flex items-center gap-2 w-full">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleForwardToLead(item)}
-                                    className="flex-1 h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
-                                  >
-                                    Verify → Lead
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleFlagSubmission(item)}
-                                    className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    Flag
-                                  </button>
-                                </div>
-                              ) : undefined
-                            }
-                          />
-                        ))}
+                      {/* Mobile Structured Junior Submission Cards */}
+                      <div className="sm:hidden space-y-3">
+                        {juniorSubmissions.map((item) => {
+                          const statusTone =
+                            item.stage === "Forwarded to Lead"
+                              ? "teal"
+                              : item.stage === "Awaiting 1st-Lvl"
+                                ? "sage"
+                                : "amber";
+                          return (
+                            <MobileEmployeeCard
+                              key={`mob-sr-sub-${item.id}`}
+                              eyebrow={item.role || "Junior"}
+                              status={{ label: item.stage, tone: statusTone }}
+                              title={item.name}
+                              subtitle={`${item.week} · ${item.hours}`}
+                              metaLine={item.deliverable}
+                              chips={[
+                                { label: item.hours, tone: "sage" },
+                                { label: item.week, tone: "neutral" },
+                              ]}
+                              avatarSrc={item.avatar}
+                              avatarAlt={item.name}
+                              avatarFallback={item.name}
+                              specs={[
+                                { label: "Role", value: item.role },
+                                { label: "Week", value: item.week },
+                                { label: "Logged Hours", value: item.hours },
+                                { label: "Deliverable", value: item.deliverable, fullWidth: true },
+                              ]}
+                              actionsSlot={
+                                item.stage === "Awaiting 1st-Lvl" ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleFlagSubmission(item)}
+                                      className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-xs font-semibold cursor-pointer"
+                                    >
+                                      Flag
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleForwardToLead(item)}
+                                      className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
+                                    >
+                                      Verify → Lead
+                                    </button>
+                                  </>
+                                ) : undefined
+                              }
+                            />
+                          );
+                        })}
                       </div>
 
                       {/* Desktop rows */}
@@ -1575,44 +1566,35 @@ export default function SeniorDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      {/* Mobile collapsed Cardons */}
-                      <div className="sm:hidden space-y-2">
+                      {/* Mobile Structured Junior Roster Cards */}
+                      <div className="sm:hidden space-y-3">
                         {rankedJuniorsOnly.map((m) => {
                           const juniorLeave = juniorLeavesViewOnly.find(
                             (l) => l.name.toLowerCase() === m.name.toLowerCase() && l.status === "Pending"
                           );
+                          const statusTone =
+                            m.todayStatus === "On-Time"
+                              ? "teal"
+                              : m.todayStatus === "Late"
+                                ? "amber"
+                                : "muted";
                           return (
-                            <MobileCardon
+                            <MobileEmployeeCard
                               key={`mob-sr-jr-${m.id}`}
-                              defaultExpanded={false}
-                              avatar={
-                                <img
-                                  src={m.avatar}
-                                  alt={m.name}
-                                  className="h-8 w-8 rounded-full object-cover"
-                                />
-                              }
+                              eyebrow={m.role}
+                              status={{ label: m.todayStatus, tone: statusTone }}
                               title={m.name}
-                              subtitle={m.role}
-                              badge={
-                                <span
-                                  className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
-                                    m.todayStatus === "On-Time"
-                                      ? "bg-[#35BFA3] text-white"
-                                      : m.todayStatus === "Late"
-                                        ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                        : "bg-[#0E4D41] text-white"
-                                  )}
-                                >
-                                  {m.todayStatus}
-                                </span>
-                              }
-                              summarySlot={
-                                <span className="text-[11px] text-[#63716E] tabular-nums">
-                                  {m.model} · In {m.checkIn} – {m.checkOut}
-                                </span>
-                              }
+                              subtitle={[m.dept, m.model].filter(Boolean).join(" · ") || m.model}
+                              metaLine={`In ${m.checkIn} – ${m.checkOut}`}
+                              chips={[
+                                { label: m.id, tone: "neutral" },
+                                { label: m.model, tone: "sage" },
+                                ...(juniorLeave ? [{ label: "Pending Leave", tone: "amber" as const }] : []),
+                              ]}
+                              avatarSrc={m.avatar}
+                              avatarAlt={m.name}
+                              avatarFallback={m.name}
+                              onCardClick={() => navigate(`/employees/${m.id}`)}
                               specs={[
                                 { label: "Work Model", value: m.model },
                                 { label: "Check In / Out", value: `${m.checkIn} – ${m.checkOut}` },
@@ -1624,7 +1606,7 @@ export default function SeniorDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/employees/${m.id}`)}
-                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
                                 >
                                   View Profile
                                 </button>

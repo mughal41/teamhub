@@ -18,6 +18,9 @@ import {
   Info,
   Loader2
 } from "lucide-react"
+import { useAuth } from "../context/AuthContext"
+import { DeveloperWorkspaceControlsCard } from "../components/admin/DeveloperWorkspaceControlsCard"
+import { TeamHubSelect } from "../components/ui/TeamHubSelect"
 
 /*
 Organization Profile JSON Data Format Requirement:
@@ -49,6 +52,8 @@ You can read/write this model through localStorage under "db_organization_profil
 */
 
 export default function OrganizationProfilePage() {
+  const { user } = useAuth()
+  const isSystemAdmin = user?.roleId === "system_admin"
   // Read saved data or fall back to completely empty placeholders and states
   const [profileData, setProfileData] = useState(() => {
     const saved = localStorage.getItem("db_organization_profile")
@@ -342,29 +347,31 @@ export default function OrganizationProfilePage() {
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-bold text-[#63716E]">Industry Sector</label>
-                    <select 
-                      value={industry}
-                      onChange={(e) => setIndustry(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-brand class-select rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition-all"
-                    >
-                      <option value="Technology & Softwares">Technology & Softwares</option>
-                      <option value="Finance & Venture Capital">Finance & Venture Capital</option>
-                      <option value="Healthcare & BioTech">Healthcare & BioTech</option>
-                      <option value="E-Commerce & Retail">E-Commerce & Retail</option>
-                    </select>
+                    <TeamHubSelect
+                      value={industry || "Technology & Softwares"}
+                      onChange={setIndustry}
+                      ariaLabel="Industry Sector"
+                      options={[
+                        { value: "Technology & Softwares", label: "Technology & Softwares" },
+                        { value: "Finance & Venture Capital", label: "Finance & Venture Capital" },
+                        { value: "Healthcare & BioTech", label: "Healthcare & BioTech" },
+                        { value: "E-Commerce & Retail", label: "E-Commerce & Retail" },
+                      ]}
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-bold text-slate-500">Currency Preference</label>
-                    <select 
+                    <TeamHubSelect
                       value={currencyPref}
-                      onChange={(e) => setCurrencyPref(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-brand class-select rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 outline-none transition-all"
-                    >
-                      <option value="USD">US Dollar ($)</option>
-                      <option value="EUR">Euro (€)</option>
-                      <option value="PKR">Pakistani Rupee (PKR / Rs.)</option>
-                    </select>
+                      onChange={setCurrencyPref}
+                      ariaLabel="Currency Preference"
+                      options={[
+                        { value: "USD", label: "US Dollar ($)" },
+                        { value: "EUR", label: "Euro (€)" },
+                        { value: "PKR", label: "Pakistani Rupee (PKR / Rs.)" },
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -630,6 +637,16 @@ export default function OrganizationProfilePage() {
                 </div>
               </div>
             </div>
+
+            {/* Section 4: Authorized Developer & Prototype Controls */}
+            {isSystemAdmin && (
+              <DeveloperWorkspaceControlsCard
+                onChanged={() => {
+                  setSuccessToast(true)
+                  setTimeout(() => setSuccessToast(false), 3000)
+                }}
+              />
+            )}
 
           </div>
 

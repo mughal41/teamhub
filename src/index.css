@@ -107,9 +107,147 @@
   animation: field-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+@keyframes th-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
+@keyframes th-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
-/* Payslip printing: only the payslip document is printed, colours kept, full height */
+@keyframes th-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes th-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes th-success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes th-check-draw {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes th-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-popover-in {
+  animation: th-popover-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: th-modal-in 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-in {
+  animation: th-drawer-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: th-backdrop-in 150ms ease-out both;
+}
+
+.animate-success-pop {
+  animation: th-success-pop 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: th-check-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 130ms forwards;
+}
+
+.animate-fade-up {
+  animation: th-fade-up 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-up-d1 {
+  animation: th-fade-up 400ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.animate-fade-up-d2 {
+  animation: th-fade-up 400ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+
+.animate-fade-up-d3 {
+  animation: th-fade-up 400ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-field-shake,
+  .animate-popover-in,
+  .animate-modal-in,
+  .animate-drawer-in,
+  .animate-backdrop-in,
+  .animate-success-pop,
+  .animate-fade-up,
+  .animate-fade-up-d1,
+  .animate-fade-up-d2,
+  .animate-fade-up-d3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .animate-check-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+/* Payslip & Onboarding Summary printing */
 @media print {
   @page {
     size: A4;
@@ -119,12 +257,15 @@
     visibility: hidden !important;
   }
   .payslip-print,
-  .payslip-print * {
+  .payslip-print *,
+  .onboarding-summary-print,
+  .onboarding-summary-print * {
     visibility: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .payslip-print {
+  .payslip-print,
+  .onboarding-summary-print {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;

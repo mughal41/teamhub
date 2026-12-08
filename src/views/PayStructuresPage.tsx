@@ -26,7 +26,7 @@ import {
   X,
   Check,
 } from "lucide-react";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard } from "../components/ui/LayoutAddons";
 import { cn } from "../lib/utils";
 import { AssignStructureModal } from "../components/payroll/AssignStructureModal";
 import { EmployeeOverrideModal } from "../components/payroll/EmployeeOverrideModal";
@@ -35,6 +35,7 @@ import { useAuth } from "../context/AuthContext";
 import { getOwnEmployeeId } from "../lib/finance";
 import { logAudit } from "../lib/audit";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 
 export default function PayStructuresPage({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
@@ -263,6 +264,46 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
             </button>
           </div>
         </div>
+
+        {/* Top Summary Cards Row — consistent across Compensation tabs */}
+        {(() => {
+          const activeCount = structures.filter((s) => s.status === "Active").length;
+          const uniqueAssignedIds = new Set(
+            structures.flatMap((s) => (Array.isArray(s.assignedEmployeeIds) ? s.assignedEmployeeIds : []))
+          );
+          const ruleCount =
+            (selectedStructure?.earnings?.length || 0) +
+            (selectedStructure?.deductions?.length || 0);
+          return (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+              <StatSummaryCard
+                label="Pay Structures"
+                value={structures.length}
+                unit="Templates"
+                summary={`${activeCount} active salary structure(s)`}
+                highlight
+              />
+              <StatSummaryCard
+                label="Assigned Staff"
+                value={uniqueAssignedIds.size}
+                unit="Employees"
+                summary={`Across ${employees.length} roster staff`}
+              />
+              <StatSummaryCard
+                label="Selected Rules"
+                value={ruleCount}
+                unit="Components"
+                summary={selectedStructure?.name || "Select a structure"}
+              />
+              <StatSummaryCard
+                label="Allowance Overrides"
+                value={overrides.length}
+                unit="Staff"
+                summary="Individual allowance adjustments"
+              />
+            </div>
+          );
+        })()}
 
         {/* =========================================================================
             TWO-AREA WORKBENCH LAYOUT: LEFT DIRECTORY & RIGHT SELECTED DETAILS / EDITOR
@@ -585,52 +626,102 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                       No employees currently assigned to this structure. Click <strong>Assign Structure</strong> to enroll staff.
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {assignedEmployees.map((emp) => {
-                        const hasOverride = overrides.some(
-                          (o) => o.employeeId === emp.id && o.structureId === selectedStructure.id
-                        );
-
-                        return (
-                          <div
-                            key={emp.id}
-                            className="p-2.5 bg-[#F7F7F7] rounded-xl border border-[#EBECEB] flex items-center justify-between gap-2 text-xs"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <img
-                                src={emp.avatar}
-                                alt={emp.name}
-                                className="h-7 w-7 rounded-full object-cover shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-[#203430] truncate">{emp.name}</span>
-                                  {hasOverride && (
-                                    <span className="text-[9px] bg-[#E4F2D3] text-[#0E4D41] font-bold px-1.5 py-0.2 rounded">
-                                      Customized
-                                    </span>
-                                  )}
-                                </div>
-                                <span className="text-[10px] text-[#63716E] truncate block">
-                                  {emp.id} · {emp.dept}
-                                </span>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => {
+                    <>
+                      <div className="sm:hidden space-y-3">
+                        {assignedEmployees.map((emp) => {
+                          const hasOverride = overrides.some(
+                            (o) => o.employeeId === emp.id && o.structureId === selectedStructure.id
+                          );
+                          return (
+                            <MobileEmployeeCard
+                              key={`mob-${emp.id}`}
+                              eyebrow={emp.role || "Staff"}
+                              status={{
+                                label: hasOverride ? "Customized" : emp.status || "Active",
+                                tone: hasOverride ? "sage" : "teal",
+                              }}
+                              title={emp.name}
+                              subtitle={[emp.dept, emp.model].filter(Boolean).join(" · ")}
+                              metaLine={emp.joinDate ? `Joined ${emp.joinDate}` : selectedStructure.name}
+                              chips={[
+                                { label: emp.id, tone: "neutral" },
+                                ...(emp.type ? [{ label: emp.type, tone: "sage" as const }] : []),
+                                ...(hasOverride ? [{ label: "Custom Override", tone: "teal" as const }] : []),
+                              ]}
+                              avatarSrc={emp.avatar}
+                              avatarAlt={emp.name}
+                              avatarFallback={emp.name}
+                              onCardClick={() => {
                                 setSelectedEmployeeForOverride(emp);
                                 setIsOverrideModalOpen(true);
                               }}
-                              className="text-[11px] font-bold text-[#0E4D41] hover:text-[#35BFA3] bg-white border border-[#EBECEB] px-2 py-1 rounded-md shrink-0 cursor-pointer shadow-2xs"
+                              specs={[
+                                { label: "Department", value: emp.dept || "—" },
+                                { label: "Work Model", value: emp.model || "—" },
+                              ]}
+                              actionsSlot={
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedEmployeeForOverride(emp);
+                                    setIsOverrideModalOpen(true);
+                                  }}
+                                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  Customize
+                                </button>
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+                      <div className="hidden sm:grid grid-cols-2 gap-2">
+                        {assignedEmployees.map((emp) => {
+                          const hasOverride = overrides.some(
+                            (o) => o.employeeId === emp.id && o.structureId === selectedStructure.id
+                          );
+
+                          return (
+                            <div
+                              key={emp.id}
+                              className="p-2.5 bg-[#F7F7F7] rounded-xl border border-[#EBECEB] flex items-center justify-between gap-2 text-xs"
                             >
-                              Customize
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={emp.avatar}
+                                  alt={emp.name}
+                                  className="h-7 w-7 rounded-full object-cover shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-[#203430] truncate">{emp.name}</span>
+                                    {hasOverride && (
+                                      <span className="text-[9px] bg-[#E4F2D3] text-[#0E4D41] font-bold px-1.5 py-0.2 rounded">
+                                        Customized
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] text-[#63716E] truncate block">
+                                    {emp.id} · {emp.dept}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedEmployeeForOverride(emp);
+                                  setIsOverrideModalOpen(true);
+                                }}
+                                className="text-[11px] font-bold text-[#0E4D41] hover:text-[#35BFA3] bg-white border border-[#EBECEB] px-2 py-1 rounded-md shrink-0 cursor-pointer shadow-2xs"
+                              >
+                                Customize
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
                   )}
                 </div>
               </Card>

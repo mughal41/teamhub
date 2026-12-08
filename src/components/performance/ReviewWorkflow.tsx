@@ -700,7 +700,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
                       type="checkbox" 
                       checked={skillTrackVerified} 
                       onChange={(e) => setSkillTrackVerified(e.target.checked)}
-                      className="w-5 h-5 rounded text-[#0E4D41] border-slate-300 focus:ring-[#0E4D41]" 
+                      className="w-5 h-5 rounded border-[#CBD5E1] accent-[#0E4D41] focus:ring-[#0E4D41]/25 cursor-pointer" 
                     />
                     Upskilling Path Verified
                   </label>
@@ -710,7 +710,7 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
                       type="checkbox" 
                       checked={certApproved} 
                       onChange={(e) => setCertApproved(e.target.checked)}
-                      className="w-5 h-5 rounded text-[#0E4D41] border-slate-300 focus:ring-[#0E4D41]" 
+                      className="w-5 h-5 rounded border-[#CBD5E1] accent-[#0E4D41] focus:ring-[#0E4D41]/25 cursor-pointer" 
                     />
                     Compliance Certification Approved
                   </label>

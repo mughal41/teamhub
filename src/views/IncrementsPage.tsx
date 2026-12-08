@@ -2,9 +2,6 @@ import * as React from "react";
 import { formatISODate } from "../lib/dates";
 import {
   TrendingUp,
-  Hourglass,
-  Wallet,
-  Percent,
   Plus,
   Search,
   Eye,
@@ -15,7 +12,7 @@ import {
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { canProposeIncrement } from "../lib/rbac";
 import { getVisibleNames } from "../lib/roleScope";
@@ -155,30 +152,30 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
           <FinanceStatCard
             label="Pending Requests"
             value={String(pending.length)}
+            unit="Requests"
             chip={`+${format(pendingImpact)}`}
             chipNote="monthly if approved"
-            icon={Hourglass}
             highlight
           />
           <FinanceStatCard
             label={`Approved ${budgetYear}`}
             value={String(approvedThisYear.length)}
+            unit="Approved"
             chip={`+${format(approvedMonthly)}`}
             chipNote="per month on payroll"
-            icon={TrendingUp}
           />
           <FinanceStatCard
             label={`Average Increment ${budgetYear}`}
             value={`${avgPct.toFixed(1)}%`}
-            chip="Approved only"
-            icon={Percent}
+            unit="Average"
+            chip="Approved revisions only"
           />
           <FinanceStatCard
             label={`${budgetYear} Budget Left`}
             value={format(Math.max(0, budgetLeft))}
+            unit="Remaining"
             chip={`of ${format(ANNUAL_INCREMENT_BUDGET)}`}
             chipNote={budgetLeft < 0 ? "over budget" : "yearly increment budget"}
-            icon={Wallet}
           />
         </div>
 
@@ -241,31 +238,29 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                 const emp = empById.get(r.employeeId);
                 const pct = incrementPercent(r);
                 const canReviewRow = r.status === "Pending" && decide(r.employeeId);
+                const statusTone =
+                  r.status === "Approved"
+                    ? "teal"
+                    : r.status === "Pending"
+                      ? "amber"
+                      : "slate";
                 return (
-                  <MobileCardon
+                  <MobileEmployeeCard
                     key={`mob-${r.id}`}
-                    avatar={
-                      emp?.avatar ? (
-                        <img
-                          src={emp.avatar}
-                          alt={emp.name}
-                          className="h-9 w-9 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
-                      )
-                    }
+                    eyebrow={emp?.role || r.type}
+                    status={{ label: r.status, tone: statusTone }}
                     title={emp?.name || r.employeeId}
-                    subtitle={`${r.type} · ${r.id}`}
-                    badge={<StatusPill status={r.status} />}
-                    summarySlot={
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9F8] px-2.5 py-2 text-[11px]">
-                        <span className="text-[#63716E] truncate">
-                          {format(r.currentSalary)} → <strong className="text-[#203430]">{format(r.proposedSalary)}</strong>
-                        </span>
-                        <span className="font-bold text-[#0E4D41] shrink-0">+{pct.toFixed(1)}%</span>
-                      </div>
-                    }
+                    subtitle={[emp?.dept, r.type].filter(Boolean).join(" · ")}
+                    metaLine={`${format(r.currentSalary)} → ${format(r.proposedSalary)} · Effective ${r.effectiveDate}`}
+                    chips={[
+                      { label: r.id, tone: "neutral" },
+                      { label: `+${pct.toFixed(1)}%`, tone: "sage" },
+                      { label: r.type, tone: "neutral" },
+                    ]}
+                    avatarSrc={emp?.avatar}
+                    avatarAlt={emp?.name || r.employeeId}
+                    avatarFallback={emp?.name || r.employeeId}
+                    onCardClick={() => setReviewing(r)}
                     specs={[
                       { label: "Current Base", value: format(r.currentSalary) },
                       { label: "Proposed Base", value: format(r.proposedSalary) },
@@ -275,27 +270,25 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                     ]}
                     note={r.reason}
                     actionsSlot={
-                      <div className="w-full flex items-center justify-between gap-2">
-                        <span className="text-[10.5px] text-[#63716E] truncate">
-                          {isScheduled(r)
-                            ? "Scheduled change"
-                            : r.status === "Pending" && r.employeeId === ownId
-                            ? "Awaiting HR sign-off"
-                            : `Submitted ${r.submittedOn}`}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setReviewing(r)}
-                          className={cn(
-                            "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0 bg-white border hover:bg-[#F7F9F8]",
-                            canReviewRow
-                              ? "border-[#35BFA3]/30 text-[#0E4D41]"
-                              : "border-[#DCE2E0] text-[#203430]"
-                          )}
-                        >
-                          {canReviewRow ? "Review Request" : <><Eye className="h-3 w-3" /> View Details</>}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReviewing(r)}
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
+                          canReviewRow
+                            ? "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
+                            : "bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430]"
+                        )}
+                      >
+                        {canReviewRow ? (
+                          "Review Request"
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View Details</span>
+                          </>
+                        )}
+                      </button>
                     }
                   />
                 );

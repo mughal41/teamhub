@@ -367,30 +367,35 @@ export function AttendanceOverviewChart({
   }, [timeframe, appliedCustomLabel]);
 
   return (
-    <div className="col-span-2 sm:col-span-2 lg:col-span-4 xl:col-span-5 bg-white rounded-[16px] h-auto sm:h-[195px] p-3.5 sm:p-4 shadow-2xs border border-[#EBECEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 relative">
-      {/* Left / Top Column: Title, Picker, Legend */}
+    <div className="w-full h-full bg-white rounded-[16px] p-3.5 xl:p-4 shadow-2xs border border-[#EBECEB] flex flex-col md:flex-row md:items-stretch justify-between gap-3.5 md:gap-5 relative">
+      {/* Left Area: Title + Sage Timeframe Picker at Top, Vertical Legend at Bottom */}
       <div
-        className="flex flex-col justify-between sm:h-full py-0.5 w-full sm:w-auto sm:min-w-[140px] shrink-0 gap-2 sm:gap-0"
+        className="flex flex-col justify-between gap-2.5 md:w-[154px] xl:w-[164px] shrink-0"
         data-chart-timeframe-dropdown
       >
-        <div className="flex sm:block items-center justify-between gap-2">
-          <h3 className="font-display text-[14px] sm:text-[16px] font-semibold text-[#203430] leading-tight sm:mb-2">
+        <div className="flex flex-row md:flex-col items-center md:items-start justify-between md:justify-start gap-2 md:gap-2.5">
+          <h3 className="font-display text-[14.5px] xl:text-[15.5px] font-semibold text-[#203430] leading-tight whitespace-nowrap">
             Attendance Overview
           </h3>
 
-          {/* Timeframe Dropdown Picker Button */}
-          <div className="relative">
+          {/* Timeframe Dropdown Picker Button (Sage-Green Highlight matching Figma) */}
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="h-7 px-2.5 rounded-[8px] bg-[#F7F7F7] text-[#203430] text-[11px] sm:text-[12px] font-medium flex items-center gap-1.5 hover:bg-[#EFEFEF] transition-colors cursor-pointer"
+              className="h-8 px-2.5 rounded-[8px] bg-[#E4F2D3] hover:bg-[#d8e8c5] border border-[#D4E6BE] text-[#0E4D41] text-[11.5px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span className="truncate max-w-[110px]">{displayTimeframeLabel}</span>
-              <ChevronDown className="h-3 w-3 text-[#203430] shrink-0" />
+              <span className="truncate max-w-[116px]">{displayTimeframeLabel}</span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 text-[#0E4D41] shrink-0 transition-transform",
+                  isDropdownOpen && "rotate-180"
+                )}
+              />
             </button>
 
             {isDropdownOpen && (
-              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-1 w-36 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in max-h-56 overflow-y-auto">
+              <div className="absolute right-0 md:right-auto md:left-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-slate-100 p-1 z-50 animate-in fade-in max-h-56 overflow-y-auto">
                 {PRESET_TIMEFRAMES.map((opt) => (
                   <button
                     key={opt}
@@ -407,7 +412,7 @@ export function AttendanceOverviewChart({
                     className={cn(
                       "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors",
                       timeframe === opt
-                        ? "bg-[#F2F6F4] text-[#0E4D41] font-bold"
+                        ? "bg-[#EFF6EA] text-[#0E4D41] font-bold"
                         : "text-[#203430] hover:bg-slate-50"
                     )}
                   >
@@ -419,85 +424,60 @@ export function AttendanceOverviewChart({
           </div>
         </div>
 
-        {/* Legend with Interactive Category Highlighting */}
-        <div className="flex sm:block items-center gap-3 sm:space-y-1.5 flex-wrap">
-          {/* Present Legend */}
-          <div
-            role="button"
-            tabIndex={0}
+        {/* Interactive Legend (Vertical at bottom-left on md+, single compact row on mobile) */}
+        <div className="flex flex-row flex-wrap md:flex-col items-center md:items-start gap-x-4 gap-y-1.5 md:gap-2">
+          <button
+            type="button"
             onClick={() =>
               setHighlightCategory((prev) => (prev === "Present" ? null : "Present"))
             }
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setHighlightCategory((prev) => (prev === "Present" ? null : "Present"));
-              }
-            }}
             title="Click to highlight Present attendance across chart"
             className={cn(
-              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
-              highlightCategory === "Present" && "bg-[#E4F2D3]/60 ring-1 ring-[#0E4D41]/20 font-bold"
+              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1.5 py-0.5 -mx-1.5 select-none border-none bg-transparent",
+              highlightCategory === "Present" && "bg-[#E4F2D3]/70 ring-1 ring-[#0E4D41]/20 font-bold"
             )}
           >
-            <div className="h-2.5 w-2.5 rounded-full bg-[#E4F2D3] shrink-0 border border-slate-300" />
-            <span className="text-[11px] sm:text-[12px] text-[#63716E]">Present</span>
-          </div>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E4F2D3] shrink-0 border border-[#C6D9B2]" />
+            <span className="text-[11.5px] font-medium text-[#4B5855] whitespace-nowrap">Present</span>
+          </button>
 
-          {/* On Leave Legend */}
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             onClick={() =>
               setHighlightCategory((prev) => (prev === "On Leave" ? null : "On Leave"))
             }
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setHighlightCategory((prev) => (prev === "On Leave" ? null : "On Leave"));
-              }
-            }}
             title="Click to highlight On Leave attendance across chart"
             className={cn(
-              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
+              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1.5 py-0.5 -mx-1.5 select-none border-none bg-transparent",
               highlightCategory === "On Leave" && "bg-[#35BFA3]/20 ring-1 ring-[#35BFA3] font-bold"
             )}
           >
-            <div className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] shrink-0" />
-            <span className="text-[11px] sm:text-[12px] text-[#63716E]">On Leave</span>
-          </div>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] shrink-0" />
+            <span className="text-[11.5px] font-medium text-[#4B5855] whitespace-nowrap">On Leave</span>
+          </button>
 
-          {/* Absent Legend */}
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             onClick={() =>
               setHighlightCategory((prev) => (prev === "Absent" ? null : "Absent"))
             }
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setHighlightCategory((prev) => (prev === "Absent" ? null : "Absent"));
-              }
-            }}
             title="Click to highlight Absent attendance across chart"
             className={cn(
-              "flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all rounded-md px-1 py-0.5 -mx-1 select-none",
+              "flex items-center gap-2 cursor-pointer transition-all rounded-md px-1.5 py-0.5 -mx-1.5 select-none border-none bg-transparent",
               highlightCategory === "Absent" && "bg-[#0E4D41]/15 ring-1 ring-[#0E4D41] font-bold"
             )}
           >
-            <div className="h-2.5 w-2.5 rounded-full bg-[#0E4D41] shrink-0" />
-            <span className="text-[11px] sm:text-[12px] text-[#63716E]">Absent</span>
-          </div>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0E4D41] shrink-0" />
+            <span className="text-[11.5px] font-medium text-[#4B5855] whitespace-nowrap">Absent</span>
+          </button>
         </div>
       </div>
 
-      {/* Right / Bottom Column: 100% Stacked Bar Chart */}
-      <div className="flex-1 w-full h-[146px] sm:h-full flex items-end justify-end gap-1.5 sm:gap-2.5 pr-1 relative min-w-0">
-        {/* Empty State when no attendance records exist in the entire active view */}
+      {/* Right Area: Y-Axis + Separated Rounded Stacked Bars + X-Axis Labels */}
+      <div className="flex-1 min-w-0 flex items-stretch gap-2.5 relative">
         {totalRecordsInView === 0 ? (
-          <div className="flex-1 h-[126px] mb-4 flex flex-col items-center justify-center text-center p-2 rounded-xl bg-[#F7F7F7]/60 border border-dashed border-slate-200">
-            <p className="text-[11px] font-medium text-[#63716E]">
+          <div className="flex-1 min-h-[168px] flex flex-col items-center justify-center text-center p-3 rounded-xl bg-[#F7F9F8] border border-dashed border-[#DCE2E0]">
+            <p className="text-[11.5px] font-medium text-[#63716E]">
               No attendance data for this period.
             </p>
             <button
@@ -506,15 +486,15 @@ export function AttendanceOverviewChart({
                 setTimeframe("Last 6 Months");
                 setAppliedCustomLabel(null);
               }}
-              className="mt-1.5 px-3 py-1 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer transition-colors"
+              className="mt-2 px-3 py-1 rounded-lg bg-[#E4F2D3] border border-[#D4E6BE] hover:bg-[#d8e8c5] text-[#0E4D41] text-[11px] font-semibold cursor-pointer transition-colors"
             >
               Switch to Last 6 Months
             </button>
           </div>
         ) : (
           <>
-            {/* Y-Axis Labels */}
-            <div className="flex flex-col justify-between h-[126px] mb-5 text-[10px] text-[#63716E] pr-1 select-none shrink-0">
+            {/* Y-Axis Labels aligned to the 148px plot height */}
+            <div className="flex flex-col justify-between h-[148px] text-[10.5px] font-medium text-[#63716E] tabular-nums leading-none select-none shrink-0 text-right">
               <span>100%</span>
               <span>75%</span>
               <span>50%</span>
@@ -522,111 +502,141 @@ export function AttendanceOverviewChart({
               <span>0%</span>
             </div>
 
-            {/* Stacked Bars */}
-            <div className="flex-1 h-full flex items-end justify-around sm:justify-end gap-1.5 sm:gap-2.5 overflow-x-auto min-w-0 pb-0.5">
-              {buckets.map((col, idx) => {
-                const isSelected = activeFilter && activeFilter.periodLabel === col.label;
-                const hasData = col.total > 0;
+            {/* Plot Area with Subtle Horizontal Gridlines + Segmented Bars + Month Labels */}
+            <div className="flex-1 min-w-0 flex flex-col justify-between">
+              <div className="relative h-[148px] w-full">
+                {/* Subtle horizontal percentage gridlines */}
+                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                  <div className="w-full border-t border-dashed border-[#EEF1EF]" />
+                  <div className="w-full border-t border-dashed border-[#EEF1EF]" />
+                  <div className="w-full border-t border-dashed border-[#EEF1EF]" />
+                  <div className="w-full border-t border-dashed border-[#EEF1EF]" />
+                  <div className="w-full border-t border-[#E2E7E5]" />
+                </div>
 
-                return (
-                  <div
-                    key={col.key || idx}
-                    className="flex flex-col items-center gap-1.5 h-full justify-end group relative"
-                    onMouseEnter={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setHoveredBucket(col);
-                      setHoveredCoords({ x: rect.left + rect.width / 2, y: rect.top });
-                    }}
-                    onMouseLeave={() => {
-                      setHoveredBucket(null);
-                      setHoveredCoords(null);
-                    }}
-                  >
-                    {/* The 126px Stacked Column Bar */}
-                    <div
-                      className={cn(
-                        "w-[26px] sm:w-[30.5px] h-[126px] rounded-t-[8px] overflow-hidden flex flex-col justify-end bg-[#F7F7F7] relative cursor-pointer transition-all",
-                        isSelected && "ring-2 ring-[#35BFA3] shadow-md",
-                        !hasData && "opacity-35"
-                      )}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`${col.label} attendance stats`}
-                      onClick={() => handleBarClick(col)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleBarClick(col);
-                        }
-                      }}
-                    >
-                      {hasData ? (
-                        <>
-                          {/* Top Segment: Absent (Dark Green #0E4D41) */}
-                          <div
-                            style={{ height: `${col.absentPct}%` }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleBarClick(col, "Absent");
-                            }}
-                            className={cn(
-                              "w-full bg-[#0E4D41] transition-all rounded-t-[8px] hover:brightness-110",
-                              highlightCategory && highlightCategory !== "Absent" && "opacity-25"
-                            )}
-                            title={`${col.label}: Absent ${col.absentCount} (${col.absentPct}%)`}
-                          />
+                {/* Evenly spaced bar columns */}
+                <div className="relative z-10 h-full w-full flex items-end justify-around gap-1 sm:gap-1.5 px-0.5">
+                  {buckets.map((col, idx) => {
+                    const isSelected = activeFilter && activeFilter.periodLabel === col.label;
+                    const hasData = col.total > 0;
 
-                          {/* Middle Segment: On Leave (Teal #35BFA3) */}
-                          <div
-                            style={{ height: `${col.leavePct}%` }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleBarClick(col, "On Leave");
-                            }}
-                            className={cn(
-                              "w-full bg-[#35BFA3] transition-all hover:brightness-110",
-                              highlightCategory && highlightCategory !== "On Leave" && "opacity-25"
-                            )}
-                            title={`${col.label}: On Leave ${col.leaveCount} (${col.leavePct}%)`}
-                          />
+                    return (
+                      <div
+                        key={col.key || idx}
+                        className="flex-1 min-w-[14px] max-w-[36px] h-full flex items-end justify-center group relative"
+                        onMouseEnter={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setHoveredBucket(col);
+                          setHoveredCoords({ x: rect.left + rect.width / 2, y: rect.top });
+                        }}
+                        onMouseLeave={() => {
+                          setHoveredBucket(null);
+                          setHoveredCoords(null);
+                        }}
+                      >
+                        <div
+                          className={cn(
+                            "w-full h-full flex flex-col justify-end gap-[3px] relative cursor-pointer transition-all rounded-[6px]",
+                            isSelected && "ring-2 ring-[#35BFA3] ring-offset-2"
+                          )}
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`${col.label} attendance stats`}
+                          onClick={() => handleBarClick(col)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleBarClick(col);
+                            }
+                          }}
+                        >
+                          {hasData ? (
+                            <>
+                              {/* Top Segment: Absent (Dark Green #0E4D41) */}
+                              {col.absentCount > 0 && (
+                                <div
+                                  style={{ flexGrow: Math.max(col.absentPct, 1), flexBasis: 0 }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleBarClick(col, "Absent");
+                                  }}
+                                  className={cn(
+                                    "w-full min-h-[7px] rounded-[5px] bg-[#0E4D41] transition-all hover:brightness-110",
+                                    highlightCategory && highlightCategory !== "Absent" && "opacity-25"
+                                  )}
+                                  title={`${col.label}: Absent ${col.absentCount} (${col.absentPct}%) — click to filter`}
+                                />
+                              )}
 
-                          {/* Bottom Segment: Present (Light Green #E4F2D3) */}
-                          <div
-                            style={{ height: `${col.presentPct}%` }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleBarClick(col, "Present");
-                            }}
-                            className={cn(
-                              "w-full bg-[#E4F2D3] transition-all hover:brightness-95",
-                              highlightCategory && highlightCategory !== "Present" && "opacity-25"
-                            )}
-                            title={`${col.label}: Present ${col.presentCount} (${col.presentPct}%)`}
-                          />
-                        </>
-                      ) : (
-                        <div className="w-full h-1.5 bg-slate-300 rounded-t-sm" title={`${col.label}: No records logged`} />
-                      )}
-                    </div>
+                              {/* Middle Segment: On Leave (Teal #35BFA3) */}
+                              {col.leaveCount > 0 && (
+                                <div
+                                  style={{ flexGrow: Math.max(col.leavePct, 1), flexBasis: 0 }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleBarClick(col, "On Leave");
+                                  }}
+                                  className={cn(
+                                    "w-full min-h-[7px] rounded-[5px] bg-[#35BFA3] transition-all hover:brightness-110",
+                                    highlightCategory && highlightCategory !== "On Leave" && "opacity-25"
+                                  )}
+                                  title={`${col.label}: On Leave ${col.leaveCount} (${col.leavePct}%) — click to filter`}
+                                />
+                              )}
 
-                    {/* Bucket Label */}
+                              {/* Bottom Segment: Present (Light Green #E4F2D3) */}
+                              {col.presentCount > 0 && (
+                                <div
+                                  style={{ flexGrow: Math.max(col.presentPct, 1), flexBasis: 0 }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleBarClick(col, "Present");
+                                  }}
+                                  className={cn(
+                                    "w-full min-h-[7px] rounded-[5px] bg-[#E4F2D3] border border-[#D4E6BE]/70 transition-all hover:brightness-95",
+                                    highlightCategory && highlightCategory !== "Present" && "opacity-25"
+                                  )}
+                                  title={`${col.label}: Present ${col.presentCount} (${col.presentPct}%) — click to filter`}
+                                />
+                              )}
+                            </>
+                          ) : (
+                            <div
+                              className="w-full h-1.5 rounded-[4px] bg-[#E8ECEA] group-hover:bg-[#D5DCD9] transition-colors"
+                              title={`${col.label}: No records logged`}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* X-Axis Bucket Labels aligned under each bar */}
+              <div className="w-full flex items-center justify-around gap-1 sm:gap-1.5 px-0.5 pt-2">
+                {buckets.map((col, idx) => {
+                  const isSelected = activeFilter && activeFilter.periodLabel === col.label;
+                  return (
                     <span
+                      key={col.key || idx}
                       className={cn(
-                        "text-[10px] text-[#63716E] font-normal leading-none truncate max-w-[36px] text-center",
-                        isSelected && "font-bold text-[#203430]"
+                        "flex-1 min-w-[14px] max-w-[36px] text-[10px] xl:text-[10.5px] text-[#63716E] font-medium leading-none whitespace-nowrap flex justify-center",
+                        isSelected && "font-bold text-[#0E4D41]"
                       )}
                     >
                       {col.label}
                     </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </>
         )}
+      </div>
 
-        {/* Hover Tooltip (Safe Viewport Collision Containment) */}
-        {hoveredBucket && hoveredCoords && (
+      {/* Hover Tooltip (Safe Viewport Collision Containment) */}
+      {hoveredBucket && hoveredCoords && (
           <div
             style={{
               position: "fixed",
@@ -678,7 +688,6 @@ export function AttendanceOverviewChart({
             </div>
           </div>
         )}
-      </div>
 
       {/* =========================================================================
           CUSTOM DATE RANGE POPOVER (MATCHING TEAMHUB DESIGN & NEVER CLIPPING)

@@ -1770,7 +1770,7 @@ export default function BillingPage() {
                   type="checkbox" 
                   checked={isDefaultCheckbox}
                   onChange={(e) => setIsDefaultCheckbox(e.target.checked)}
-                  className="rounded text-[#0E4D41] focus:ring-[#35BFA3] h-4 w-4 cursor-pointer"
+                  className="rounded border-[#CBD5E1] accent-[#0E4D41] focus:ring-[#0E4D41]/25 h-4 w-4 cursor-pointer"
                 />
                 <span className="text-xs font-bold text-slate-600">Set as primary default payment credential</span>
               </label>

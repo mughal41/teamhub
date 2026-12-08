@@ -398,7 +398,7 @@ export default function NotificationsPage() {
                   id="selectAll"
                   onChange={handleSelectAll}
                   checked={filteredNotifications.length > 0 && selectedIds.length === filteredNotifications.length}
-                  className="w-4 h-4 rounded border-slate-300 text-[#006b5f] focus:ring-[#006b5f]" 
+                  className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0E4D41] focus:ring-[#0E4D41]/25 cursor-pointer" 
                 />
                 <label htmlFor="selectAll" className="text-slate-500 uppercase tracking-wide text-[10px] cursor-pointer">
                   Select All

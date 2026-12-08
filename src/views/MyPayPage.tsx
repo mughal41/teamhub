@@ -2,12 +2,10 @@ import * as React from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   FileText,
-  Wallet,
   TrendingUp,
   HandCoins,
   Receipt,
   ChevronRight,
-  CalendarDays,
   Lock,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -73,27 +71,27 @@ export default function MyPayPage() {
           <FinanceStatCard
             label={latestView ? `Last Net Pay (${latestView.periodLabel})` : "Last Net Pay"}
             value={latestView ? format(latestView.net) : "—"}
-            chip={latestView ? `paid ${latestView.payDate}` : "no payslip yet"}
-            icon={Wallet}
+            unit="Net Pay"
+            chip={latestView ? `Paid ${latestView.payDate}` : "No payslip yet"}
             highlight
           />
           <FinanceStatCard
             label={`Net Earned ${year || ""}`.trim()}
             value={format(netYtd)}
-            chip={`${thisYear.length} payslip(s)`}
-            icon={CalendarDays}
+            unit="YTD"
+            chip={`${thisYear.length} payslip(s) issued`}
           />
           <FinanceStatCard
             label="Current Base Salary"
             value={format(getCurrentBaseSalary(me))}
+            unit="Monthly"
             chip={pendingMine ? `${pendingMine} increment pending` : me.type}
-            icon={TrendingUp}
           />
           <FinanceStatCard
             label="Loan Balance"
             value={format(myLoans.reduce((s, l) => s + outstanding(l), 0))}
-            chip={myLoans.some(isActive) ? "recovered via payroll" : "no active loan"}
-            icon={HandCoins}
+            unit="Remaining"
+            chip={myLoans.some(isActive) ? "Recovered via payroll" : "No active loan"}
           />
         </div>
 

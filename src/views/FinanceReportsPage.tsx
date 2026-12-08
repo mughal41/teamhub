@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CircleDollarSign, Receipt, Landmark, Users, Download, ChevronDown } from "lucide-react";
+import { Download, ChevronDown } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
@@ -160,10 +160,31 @@ export default function FinanceReportsPage() {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          <FinanceStatCard label="Payslips" value={String(lines.length)} chip={`${lines.filter((l) => l.status === "Paid").length} paid`} icon={Users} highlight />
-          <FinanceStatCard label="Gross Pay" value={format(totals.gross)} chip="before deductions" icon={CircleDollarSign} />
-          <FinanceStatCard label="Tax Withheld" value={format(totals.tax)} chip={totals.gross ? `${((totals.tax / totals.gross) * 100).toFixed(1)}% of gross` : "—"} icon={Receipt} />
-          <FinanceStatCard label="Net Pay" value={format(totals.net)} chip={`${format(totals.ded)} deducted`} icon={Landmark} />
+          <FinanceStatCard
+            label="Payslips"
+            value={String(lines.length)}
+            unit="Payslips"
+            chip={`${lines.filter((l) => l.status === "Paid").length} paid this period`}
+            highlight
+          />
+          <FinanceStatCard
+            label="Gross Pay"
+            value={format(totals.gross)}
+            unit="Gross"
+            chip="Before payroll deductions"
+          />
+          <FinanceStatCard
+            label="Tax Withheld"
+            value={format(totals.tax)}
+            unit="Withheld"
+            chip={totals.gross ? `${((totals.tax / totals.gross) * 100).toFixed(1)}% of gross` : "No tax entries"}
+          />
+          <FinanceStatCard
+            label="Net Pay"
+            value={format(totals.net)}
+            unit="Disbursed"
+            chip={`${format(totals.ded)} deducted`}
+          />
         </div>
 
         <div className="grid grid-cols-1 2xl:grid-cols-2 gap-5">

@@ -75,26 +75,36 @@ export function MobileCardon({
     >
       {/* Zone 1: Identity + Status + Expand Toggle */}
       <div className="flex items-start justify-between gap-2">
-        <button
-          type="button"
-          onClick={hasExpandableBody ? toggle : undefined}
-          className={cn(
-            "flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-none p-0",
-            hasExpandableBody ? "cursor-pointer" : "cursor-default"
-          )}
-        >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {avatar && <div className="shrink-0">{avatar}</div>}
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-bold text-[#203430] leading-snug truncate">
-              {title}
-            </div>
-            {subtitle && (
-              <div className="text-[11px] text-[#63716E] leading-snug truncate mt-0.5">
-                {subtitle}
+          {hasExpandableBody ? (
+            <button
+              type="button"
+              onClick={toggle}
+              className="min-w-0 flex-1 text-left bg-transparent border-none p-0 cursor-pointer"
+            >
+              <div className="text-[13px] font-bold text-[#203430] leading-snug truncate">
+                {title}
               </div>
-            )}
-          </div>
-        </button>
+              {subtitle && (
+                <div className="text-[11px] text-[#63716E] leading-snug truncate mt-0.5">
+                  {subtitle}
+                </div>
+              )}
+            </button>
+          ) : (
+            <div className="min-w-0 flex-1 text-left">
+              <div className="text-[13px] font-bold text-[#203430] leading-snug truncate">
+                {title}
+              </div>
+              {subtitle && (
+                <div className="text-[11px] text-[#63716E] leading-snug truncate mt-0.5">
+                  {subtitle}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {badge}

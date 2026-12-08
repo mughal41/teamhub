@@ -5,6 +5,7 @@ import { AssignTeamModal } from "../components/admin/AssignTeamModal";
 import { SubRoleModal } from "../components/admin/SubRoleModal";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import {
   ReportsToSelectDropdown,
   StyledSelectDropdown,
@@ -528,96 +529,73 @@ export default function RolesPermissionsPage() {
                   const isSelf = emp.id === selfId;
 
                   return (
-                    <MobileCardon
+                    <MobileEmployeeCard
                       key={`mob-rp-${emp.id}`}
-                      defaultExpanded={false}
-                      avatar={
-                        <img
-                          src={emp.avatar}
-                          alt={emp.name}
-                          className="h-9 w-9 rounded-full object-cover shrink-0"
+                      eyebrow={emp.role || roleObj.label}
+                      status={{
+                        label: isDeactivated ? "Deactivated" : emp.status,
+                        tone: isDeactivated ? "slate" : "teal",
+                      }}
+                      menuSlot={
+                        <CardActionMenu
+                          open={openStaffMenuId === emp.id}
+                          onOpenChange={(next) =>
+                            setOpenStaffMenuId(next ? emp.id : null)
+                          }
+                          title={emp.name}
+                          subtitle={`${roleObj.label} · ${emp.dept}`}
+                          actions={[
+                            {
+                              label: isDeactivated ? "Restore Account" : "Deactivate Account",
+                              description: isSelf
+                                ? "You cannot deactivate your own active session"
+                                : isDeactivated
+                                ? "Restore sign-in access for this employee"
+                                : "Pause account access without deleting history",
+                              icon: isDeactivated ? (
+                                <RotateCcw className="h-4 w-4" />
+                              ) : (
+                                <Archive className="h-4 w-4" />
+                              ),
+                              tone: isDeactivated ? "primary" : "danger",
+                              disabled: isSelf,
+                              onClick: () => handleArchiveToggle(emp),
+                            },
+                          ]}
                         />
                       }
                       title={emp.name}
-                      subtitle={`${emp.id} · ${emp.dept}`}
-                      badge={
-                        <div className="flex items-center gap-1">
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                              isDeactivated
-                                ? "bg-slate-200 text-slate-700"
-                                : "bg-[#E4F2D3] text-[#0E4D41]"
-                            )}
-                          >
-                            {isDeactivated ? "Deactivated" : emp.status}
-                          </span>
-                          <CardActionMenu
-                            open={openStaffMenuId === emp.id}
-                            onOpenChange={(next) =>
-                              setOpenStaffMenuId(next ? emp.id : null)
-                            }
-                            title={emp.name}
-                            subtitle={`${roleObj.label} · ${emp.dept}`}
-                            actions={[
-                              {
-                                label: isDeactivated ? "Restore Account" : "Deactivate Account",
-                                description: isSelf
-                                  ? "You cannot deactivate your own active session"
-                                  : isDeactivated
-                                  ? "Restore sign-in access for this employee"
-                                  : "Pause account access without deleting history",
-                                icon: isDeactivated ? (
-                                  <RotateCcw className="h-4 w-4" />
-                                ) : (
-                                  <Archive className="h-4 w-4" />
-                                ),
-                                tone: isDeactivated ? "primary" : "danger",
-                                disabled: isSelf,
-                                onClick: () => handleArchiveToggle(emp),
-                              },
-                            ]}
-                          />
-                        </div>
+                      subtitle={`${emp.dept} · ${roleObj.label}`}
+                      metaLine={
+                        managerEmp
+                          ? `Reports to ${managerEmp.name}`
+                          : eligibleHeads.length === 0
+                            ? "Top level"
+                            : "No manager assigned"
                       }
-                      summarySlot={
-                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F7F9F8] p-2 text-[11px]">
-                          <div className="min-w-0">
-                            <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#63716E]">
-                              Access Role
-                            </p>
-                            <p className="font-bold text-[#0E4D41] truncate mt-0.5">
-                              {roleObj.label}
-                            </p>
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#63716E]">
-                              Reports To
-                            </p>
-                            <p className="font-semibold text-[#203430] truncate mt-0.5">
-                              {managerEmp
-                                ? managerEmp.name
-                                : eligibleHeads.length === 0
-                                ? "Top level"
-                                : "No manager"}
-                            </p>
-                          </div>
-                        </div>
-                      }
-                      expandLabel="Edit Role"
-                      collapseLabel="Done"
+                      chips={[
+                        { label: emp.id, tone: "neutral" },
+                        { label: roleObj.label, tone: "sage" },
+                        ...(roleObj.canManageTeam
+                          ? [{ label: `Team (${directReports.length})`, tone: "teal" as const }]
+                          : []),
+                      ]}
+                      avatarSrc={emp.avatar}
+                      avatarAlt={emp.name}
+                      avatarFallback={emp.name}
+                      expandAriaLabel={`Edit role for ${emp.name}`}
                       actionsSlot={
                         roleObj.canManageTeam ? (
                           <button
                             type="button"
                             onClick={() => setAssignTeamLeader(emp)}
-                            className="h-8 px-2.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
-                            <Users className="h-3.5 w-3.5 text-[#63716E]" />
-                            <span>Team ({directReports.length})</span>
+                            <Users className="h-3.5 w-3.5 text-[#0E4D41]" />
+                            <span>Manage Team ({directReports.length})</span>
                           </button>
                         ) : (
-                          <span className="text-[10.5px] text-[#63716E] truncate">
+                          <span className="text-[11px] text-[#63716E] truncate">
                             {roleObj.parentRoleId
                               ? `Under ${getOrgRole(roleObj.parentRoleId).label}`
                               : roleObj.scope}
@@ -672,7 +650,7 @@ export default function RolesPermissionsPage() {
                           />
                         </div>
                       </div>
-                    </MobileCardon>
+                    </MobileEmployeeCard>
                   );
                 })
               )}

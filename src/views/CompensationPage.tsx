@@ -50,7 +50,6 @@ export default function CompensationPage() {
   }
 
   const Panel = TAB_PANELS[active.id];
-  const ActiveIcon = active.icon;
 
   return (
     <AppLayout
@@ -62,22 +61,17 @@ export default function CompensationPage() {
       ]}
     >
       <div className="space-y-5 pb-16 sm:pb-0">
-        {/* Same card language as Payroll / Leave / Attendance */}
+        {/* Clean header + filter-pill tab strip */}
         <div className="bg-white rounded-[16px] p-4 border border-[#EBECEB] shadow-2xs space-y-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
-              <ActiveIcon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 pt-0.5">
-              <h2 className="text-[16px] font-bold text-[#203430] leading-tight truncate">
-                {active.label}
-              </h2>
-              <p className="text-[12px] text-[#63716E] mt-0.5 leading-snug">
-                {active.id === "payroll"
-                  ? "Follow the steps on this page — prepare payslips, send to HR, then pay & finish."
-                  : active.description}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-bold text-[#203430] leading-tight truncate">
+              {active.label}
+            </h2>
+            <p className="text-[12px] text-[#63716E] mt-0.5 leading-snug">
+              {active.id === "payroll"
+                ? "Follow the steps on this page — prepare payslips, send to HR, then pay & finish."
+                : active.description}
+            </p>
           </div>
 
           {/* Tab buttons — bordered so they read as clickable from a distance */}

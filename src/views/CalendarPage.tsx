@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { AppLayout } from "../components/layout/AppLayout";
+import { StatSummaryCard } from "../components/ui/LayoutAddons";
 import {
   Search,
   ChevronDown,
@@ -1484,69 +1485,30 @@ export default function CalendarPage() {
 
         {/* 1. TOP SUMMARY CARDS ROW */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
-                <CalendarIcon className="h-5 w-5" />
-              </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
-                Total
-                <br />
-                Schedules
-              </span>
-            </div>
-            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums shrink-0">
-              {totalMonthEvents.length}
-            </span>
-          </div>
-
-          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center shrink-0">
-                <Handshake className="h-5 w-5" />
-              </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
-                Talent
-                <br />
-                Acquisition
-              </span>
-            </div>
-            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums shrink-0">
-              {talentAcqCount}
-            </span>
-          </div>
-
-          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#FFF8E7] text-[#203430] flex items-center justify-center shrink-0">
-                <UserCog className="h-5 w-5" />
-              </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
-                Employee
-                <br />
-                Development
-              </span>
-            </div>
-            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums shrink-0">
-              {empDevCount}
-            </span>
-          </div>
-
-          <div className="bg-white border border-[#EBECEB] rounded-[16px] p-3 sm:p-4 flex items-center justify-between min-h-[72px] sm:min-h-[84px] shadow-2xs">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#D4E7D8] text-[#006B5F] flex items-center justify-center shrink-0">
-                <Users className="h-5 w-5" />
-              </div>
-              <span className="text-[11px] sm:text-[12px] text-[#63716E] leading-[125%] font-medium truncate">
-                Workplace
-                <br />
-                Engagement
-              </span>
-            </div>
-            <span className="text-[22px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] tabular-nums shrink-0">
-              {workplaceCount}
-            </span>
-          </div>
+          <StatSummaryCard
+            label="Total Schedules"
+            value={totalMonthEvents.length}
+            unit="Events"
+            summary={`${MONTH_NAMES[calendarMonth]} ${calendarYear} overview`}
+          />
+          <StatSummaryCard
+            label="Talent Acquisition"
+            value={talentAcqCount}
+            unit="Events"
+            summary="Interviews & onboarding"
+          />
+          <StatSummaryCard
+            label="Employee Development"
+            value={empDevCount}
+            unit="Events"
+            summary="Workshops & reviews"
+          />
+          <StatSummaryCard
+            label="Workplace Engagement"
+            value={workplaceCount}
+            unit="Events"
+            summary="Policies & team culture"
+          />
         </div>
 
         {/* 2. MAIN CALENDAR CONTAINER CARD */}

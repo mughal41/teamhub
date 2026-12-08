@@ -16,6 +16,7 @@ import PerformancePage from "./views/PerformancePage";
 import InboxPage from "./views/InboxPage";
 import CalendarPage from "./views/CalendarPage";
 import AddEmployeePage from "./views/AddEmployeePage";
+import BatchOnboardingPage from "./views/BatchOnboardingPage";
 import LoginPage from "./views/LoginPage";
 import SignupPage from "./views/SignupPage";
 import PersonalInformationPage from "./views/PersonalInformationPage";
@@ -169,6 +170,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <AddEmployeePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/employees/batch"
+            element={
+              <ProtectedRoute>
+                <BatchOnboardingPage />
               </ProtectedRoute>
             }
           />

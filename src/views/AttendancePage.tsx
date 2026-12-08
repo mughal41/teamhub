@@ -10,13 +10,15 @@ import {
   Check,
   X,
   Clock,
-  ChevronsUpDown,
+  ArrowUpDown,
   Plus,
   MessageSquare,
   CornerUpRight,
   ShieldCheck,
+  AlertCircle,
   Instagram,
   Linkedin,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import {
@@ -28,7 +30,6 @@ import {
   LeaveActivityItem,
 } from "../lib/db";
 import { AttendanceCorrectionModal } from "../components/attendance/AttendanceCorrectionModal";
-import { MarkAttendanceModal } from "../components/attendance/MarkAttendanceModal";
 import {
   AttendanceOverviewChart,
   ChartFilterSelection,
@@ -38,7 +39,25 @@ import { useGlobalModals } from "../context/GlobalModalsContext";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import {
+  MobileEmployeeCard,
+  MobileCardStatusTone,
+  MobileCardHighlightTone,
+  MobileEmployeeCardChip,
+} from "../components/ui/MobileEmployeeCard";
+
+function isBlankPunch(val?: string) {
+  const v = (val || "").trim().toLowerCase();
+  return (
+    !v ||
+    v === "–" ||
+    v === "-" ||
+    v === "—" ||
+    v === "---" ||
+    v === "– – –" ||
+    v === "not recorded"
+  );
+}
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -165,9 +184,6 @@ export default function AttendancePage() {
   const [forwardTo, setForwardTo] = React.useState("");
   const [editIn, setEditIn] = React.useState("");
   const [editOut, setEditOut] = React.useState("");
-
-  // Apply Attendance / Mark Attendance Modal
-  const [isApplyModalOpen, setIsApplyModalOpen] = React.useState(false);
 
   // Active daily date scope for KPI cards (defaults to canonical operational date June 19, 2035)
   const activeDailyDate = React.useMemo(() => {
@@ -366,7 +382,15 @@ export default function AttendancePage() {
         String(rec.dept || "").toLowerCase().includes(q);
 
       const matchesStatus =
-        filterStatus === "All" || rec.status?.toLowerCase() === filterStatus.toLowerCase();
+        filterStatus === "All"
+          ? true
+          : filterStatus === "Pending Review"
+            ? rec.forwardedStatus === "Pending" ||
+              (rec.forwardedStatus === "Approved" && rec.hrApprovalStatus === "Pending")
+            : filterStatus === "Missing Punch"
+              ? rec.status !== "On Leave" &&
+                (isBlankPunch(rec.in) || isBlankPunch(rec.out) || rec.status === "Absent")
+              : rec.status?.toLowerCase() === filterStatus.toLowerCase();
 
       const matchesModel =
         filterModel === "All" || rec.model?.toLowerCase() === filterModel.toLowerCase();
@@ -426,6 +450,26 @@ export default function AttendancePage() {
       return sortOrder === "asc" ? result : -result;
     });
   }, [filteredRecords, sortBy, sortOrder]);
+
+  const pendingReviewCount = React.useMemo(
+    () =>
+      records.filter(
+        (r) =>
+          r.forwardedStatus === "Pending" ||
+          (r.forwardedStatus === "Approved" && r.hrApprovalStatus === "Pending")
+      ).length,
+    [records]
+  );
+
+  const missingPunchCount = React.useMemo(
+    () =>
+      records.filter(
+        (r) =>
+          r.status !== "On Leave" &&
+          (isBlankPunch(r.in) || isBlankPunch(r.out) || r.status === "Absent")
+      ).length,
+    [records]
+  );
 
   // Paginated records
   const totalPages = Math.max(1, Math.ceil(sortedRecords.length / pageSize));
@@ -538,8 +582,8 @@ export default function AttendancePage() {
       title="Attendance"
       breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Attendance" }]}
     >
-      <div className="space-y-5">
-        <RoleScopeBanner module="attendance" />
+      <div className="space-y-3.5">
+        <RoleScopeBanner module="attendance" className="py-1.5" />
         {/* Toast Notification */}
         {toastState && (
           <div className="fixed bottom-16 sm:bottom-6 right-4 sm:right-6 left-4 sm:left-auto z-50 bg-[#0E4D41] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2">
@@ -564,194 +608,258 @@ export default function AttendancePage() {
         )}
 
         {/* =========================================================================
-            TOP SECTION: SUMMARY & CHARTS (Height: 195px matching Figma Specs)
+            TOP SECTION: SINGLE-ROW FIGMA COMPOSITION (PRESENT | ON LEAVE | ABSENT | OVERVIEW)
             ========================================================================= */}
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-5 items-stretch">
-          {/* Card 1: Present */}
-          <div className="lg:col-span-3 xl:col-span-2 bg-white rounded-[16px] min-h-[132px] sm:min-h-[175px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            <div className="bg-[#E4F2D3] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
-              <h3 className="text-[13px] sm:text-[16px] font-semibold text-[#203430] leading-none">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(140px,1.55fr)_minmax(225px,2.45fr)_minmax(118px,1.2fr)] lg:grid-cols-[minmax(142px,1.5fr)_minmax(238px,2.5fr)_minmax(122px,1.25fr)_minmax(340px,4.4fr)] gap-3 xl:gap-4 items-stretch">
+          {/* 1. PRESENT KPI CARD */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-pressed={filterStatus === "On-Time"}
+            onClick={() => {
+              setFilterStatus(filterStatus === "On-Time" ? "All" : "On-Time");
+              setCurrentPage(1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFilterStatus(filterStatus === "On-Time" ? "All" : "On-Time");
+                setCurrentPage(1);
+              }
+            }}
+            className={cn(
+              "bg-white rounded-[16px] border overflow-hidden shadow-2xs flex flex-col justify-between transition-all cursor-pointer select-none",
+              filterStatus === "On-Time"
+                ? "border-[#0E4D41] ring-2 ring-[#0E4D41]/20"
+                : "border-[#EBECEB] hover:border-[#C6D9B2]"
+            )}
+            title="Click to filter On-Time employees"
+          >
+            <div className="bg-[#E4F2D3] px-3.5 xl:px-4 py-2.5 sm:py-3 flex items-center justify-between">
+              <span className="font-display text-[13.5px] font-bold text-[#203430] leading-tight">
                 Present
-              </h3>
+              </span>
             </div>
 
-            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
-              <div className="flex items-end justify-between">
+            <div className="p-3 xl:p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                  <div className="font-display text-[32px] xl:text-[36px] font-bold text-[#0E4D41] leading-none tabular-nums tracking-tight">
                     {presentMetrics.presentCount}
-                  </p>
-                  <p className="text-[10px] text-[#63716E] mt-1 font-normal">
+                  </div>
+                  <div className="text-[11px] font-medium text-[#63716E] mt-1.5 leading-none">
                     Employees
-                  </p>
+                  </div>
                 </div>
 
                 {presentMetrics.vsYesterday && (
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
-                      <span
-                        className={cn(
-                          "text-[14px] sm:text-[16px] font-semibold leading-none",
-                          presentMetrics.vsYesterday.isPositive
-                            ? "text-[#35BFA3]"
-                            : presentMetrics.vsYesterday.isNeutral
-                            ? "text-[#63716E]"
-                            : "text-[#475569]"
-                        )}
-                      >
-                        {presentMetrics.vsYesterday.label}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-[#63716E] leading-none">
+                  <div className="flex flex-col items-end">
+                    <span
+                      className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums",
+                        presentMetrics.vsYesterday.isPositive
+                          ? "bg-[#E4F2D3] text-[#0E4D41]"
+                          : presentMetrics.vsYesterday.isNeutral
+                            ? "bg-[#F4F6F5] text-[#63716E]"
+                            : "bg-[#FEE4E2] text-[#B42318]"
+                      )}
+                    >
+                      {presentMetrics.vsYesterday.label}
+                    </span>
+                    <span className="text-[10.5px] font-medium text-[#63716E] mt-1 whitespace-nowrap">
                       vs yesterday
-                    </p>
+                    </span>
                   </div>
                 )}
               </div>
 
-              <div className="bg-[#F7F7F7] rounded-[8px] px-2.5 py-1 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1">
-                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
+              <div className="bg-[#F4F6F5] rounded-[10px] px-2.5 py-2 flex items-center justify-between gap-2 text-[10px] xl:text-[11px]">
+                <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                  <strong className="font-bold text-[#0E4D41] tabular-nums">
                     {presentMetrics.onTimeCount}
-                  </span>
-                  <span className="text-[10px] text-[#63716E]">On-Time</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
+                  </strong>
+                  <span className="text-[#63716E] font-medium">On-Time</span>
+                </span>
+                <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                  <strong className="font-bold text-[#0E4D41] tabular-nums">
                     {presentMetrics.lateCount}
-                  </span>
-                  <span className="text-[10px] text-[#63716E]">Late</span>
-                </div>
+                  </strong>
+                  <span className="text-[#63716E] font-medium">Late</span>
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Card 2: On Leave */}
-          <div className="lg:col-span-3 xl:col-span-3 bg-white rounded-[16px] min-h-[132px] sm:min-h-[175px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            <div className="bg-[#35BFA3] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
-              <h3 className="text-[13px] sm:text-[16px] font-semibold text-white leading-none">
+          {/* 2. ON LEAVE KPI CARD (WIDEST KPI CARD) */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-pressed={filterStatus === "On Leave"}
+            onClick={() => {
+              setFilterStatus(filterStatus === "On Leave" ? "All" : "On Leave");
+              setCurrentPage(1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFilterStatus(filterStatus === "On Leave" ? "All" : "On Leave");
+                setCurrentPage(1);
+              }
+            }}
+            className={cn(
+              "bg-white rounded-[16px] border overflow-hidden shadow-2xs flex flex-col justify-between transition-all cursor-pointer select-none",
+              filterStatus === "On Leave"
+                ? "border-[#30B99E] ring-2 ring-[#30B99E]/25"
+                : "border-[#EBECEB] hover:border-[#30B99E]/60"
+            )}
+            title="Click to filter employees On Leave"
+          >
+            <div className="bg-[#30B99E] px-3.5 xl:px-4 py-2.5 sm:py-3 flex items-center justify-between">
+              <span className="font-display text-[13.5px] font-bold text-white leading-tight">
                 On Leave
-              </h3>
+              </span>
             </div>
 
-            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
-              <div className="flex items-end justify-between">
+            <div className="p-3 xl:p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                  <div className="font-display text-[32px] xl:text-[36px] font-bold text-[#0E4D41] leading-none tabular-nums tracking-tight">
                     {onLeaveMetrics.onLeaveCount}
-                  </p>
-                  <p className="text-[10px] text-[#63716E] mt-1 font-normal">
+                  </div>
+                  <div className="text-[11px] font-medium text-[#63716E] mt-1.5 leading-none">
                     Employees
-                  </p>
+                  </div>
                 </div>
 
                 {onLeaveMetrics.vsYesterday && (
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
-                      <span
-                        className={cn(
-                          "text-[14px] sm:text-[16px] font-semibold leading-none",
-                          onLeaveMetrics.vsYesterday.isPositive
-                            ? "text-[#35BFA3]"
-                            : onLeaveMetrics.vsYesterday.isNeutral
-                            ? "text-[#63716E]"
-                            : "text-[#475569]"
-                        )}
-                      >
-                        {onLeaveMetrics.vsYesterday.label}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-[#63716E] leading-none">
+                  <div className="flex flex-col items-end">
+                    <span
+                      className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums",
+                        onLeaveMetrics.vsYesterday.isNeutral
+                          ? "bg-[#F4F6F5] text-[#63716E]"
+                          : "bg-[#E4F2D3] text-[#0E4D41]"
+                      )}
+                    >
+                      {onLeaveMetrics.vsYesterday.label}
+                    </span>
+                    <span className="text-[10.5px] font-medium text-[#63716E] mt-1 whitespace-nowrap">
                       vs yesterday
-                    </p>
+                    </span>
                   </div>
                 )}
               </div>
 
-              <div className="bg-[#F7F7F7] rounded-[8px] px-2.5 py-1 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1">
-                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
+              <div className="bg-[#F4F6F5] rounded-[10px] px-2 xl:px-2.5 py-2 flex items-center justify-between gap-1 xl:gap-2 text-[9.5px] xl:text-[10.5px]">
+                <span className="inline-flex items-baseline gap-0.5 xl:gap-1 whitespace-nowrap">
+                  <strong className="font-bold text-[#0E4D41] tabular-nums shrink-0">
                     {onLeaveMetrics.annualCount}
-                  </span>
-                  <span className="text-[10px] text-[#63716E]">Annual</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
+                  </strong>
+                  <span className="text-[#63716E] font-medium">Annual Leave</span>
+                </span>
+                <span className="inline-flex items-baseline gap-0.5 xl:gap-1 whitespace-nowrap">
+                  <strong className="font-bold text-[#0E4D41] tabular-nums shrink-0">
                     {onLeaveMetrics.sickCount}
-                  </span>
-                  <span className="text-[10px] text-[#63716E]">Sick</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-[14px] sm:text-[16px] font-semibold text-[#0E4D41]">
+                  </strong>
+                  <span className="text-[#63716E] font-medium">Sick Leave</span>
+                </span>
+                <span className="inline-flex items-baseline gap-0.5 xl:gap-1 whitespace-nowrap">
+                  <strong className="font-bold text-[#0E4D41] tabular-nums shrink-0">
                     {onLeaveMetrics.othersCount}
-                  </span>
-                  <span className="text-[10px] text-[#63716E]">Others</span>
-                </div>
+                  </strong>
+                  <span className="text-[#63716E] font-medium">Others</span>
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Card 3: Absent */}
-          <div className="col-span-2 sm:col-span-2 lg:col-span-2 xl:col-span-2 bg-white rounded-[16px] min-h-[110px] sm:min-h-[165px] h-auto lg:h-[195px] overflow-hidden shadow-2xs flex flex-col justify-between border border-[#EBECEB]">
-            <div className="bg-[#0E4D41] px-3 sm:px-4 py-2 sm:py-3.5 h-[38px] sm:h-[51px] flex items-center shrink-0">
-              <h3 className="text-[13px] sm:text-[16px] font-semibold text-white leading-none">
+          {/* 3. ABSENT KPI CARD (NARROWEST KPI CARD) */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-pressed={filterStatus === "Absent"}
+            onClick={() => {
+              setFilterStatus(filterStatus === "Absent" ? "All" : "Absent");
+              setCurrentPage(1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFilterStatus(filterStatus === "Absent" ? "All" : "Absent");
+                setCurrentPage(1);
+              }
+            }}
+            className={cn(
+              "bg-white rounded-[16px] border overflow-hidden shadow-2xs flex flex-col justify-between transition-all cursor-pointer select-none",
+              filterStatus === "Absent"
+                ? "border-[#0E4D41] ring-2 ring-[#0E4D41]/25"
+                : "border-[#EBECEB] hover:border-[#0E4D41]/50"
+            )}
+            title="Click to filter Absent employees"
+          >
+            <div className="bg-[#0E4D41] px-3.5 xl:px-4 py-2.5 sm:py-3 flex items-center justify-between">
+              <span className="font-display text-[13.5px] font-bold text-white leading-tight">
                 Absent
-              </h3>
+              </span>
             </div>
 
-            <div className="p-3 sm:p-4 flex flex-col justify-between flex-1 gap-2">
+            <div className="p-3 xl:p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
-                <p className="text-[28px] sm:text-[40px] font-bold text-[#0E4D41] leading-none tracking-tight">
+                <div className="font-display text-[32px] xl:text-[36px] font-bold text-[#0E4D41] leading-none tabular-nums tracking-tight">
                   {absentMetrics.absentCount}
-                </p>
-                <p className="text-[10px] text-[#63716E] mt-1 font-normal">
+                </div>
+                <div className="text-[11px] font-medium text-[#63716E] mt-1.5 leading-none">
                   Employees
-                </p>
+                </div>
               </div>
 
-              {absentMetrics.vsYesterday && (
-                <div className="flex items-center gap-1.5">
-                  <div className="bg-[#F7F7F7] px-1.5 py-0.5 rounded-[6px] flex items-center justify-center">
-                    <span
-                      className={cn(
-                        "text-[14px] sm:text-[16px] font-semibold leading-none",
-                        absentMetrics.vsYesterday.isPositive
-                          ? "text-[#35BFA3]"
-                          : absentMetrics.vsYesterday.isNeutral
-                          ? "text-[#63716E]"
-                          : "text-[#475569]"
-                      )}
-                    >
-                      {absentMetrics.vsYesterday.label}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-[#63716E] leading-tight">
+              {absentMetrics.vsYesterday ? (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    className={cn(
+                      "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums",
+                      absentMetrics.vsYesterday.diff > 0
+                        ? "bg-[#FEE4E2] text-[#B42318]"
+                        : absentMetrics.vsYesterday.isPositive
+                          ? "bg-[#E4F2D3] text-[#0E4D41]"
+                          : "bg-[#F4F6F5] text-[#63716E]"
+                    )}
+                  >
+                    {absentMetrics.vsYesterday.label}
+                  </span>
+                  <span className="text-[10.5px] font-medium text-[#63716E] leading-tight">
                     vs yesterday
-                  </p>
+                  </span>
+                </div>
+              ) : (
+                <div className="bg-[#F4F6F5] rounded-[10px] px-2 xl:px-2.5 py-2 text-[10px] xl:text-[10.5px] font-medium text-[#63716E] whitespace-nowrap text-center sm:text-left">
+                  Unscheduled
                 </div>
               )}
             </div>
           </div>
 
-          {/* Card 4: Fully Interactive Data-Driven Attendance Overview Chart */}
-          <AttendanceOverviewChart
-            records={records}
-            activeFilter={chartFilter}
-            onSelectFilter={(f) => {
-              setChartFilter(f);
-              setCurrentPage(1);
-            }}
-          />
+          {/* 4. ATTENDANCE OVERVIEW CHART */}
+          <div className="md:col-span-3 lg:col-span-1 flex">
+            <AttendanceOverviewChart
+              records={records}
+              activeFilter={chartFilter}
+              onSelectFilter={(f) => {
+                setChartFilter(f);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
         </div>
 
         {/* =========================================================================
             EMPLOYEE ATTENDANCE TABLE SECTION
             ========================================================================= */}
-        <div className="bg-white rounded-[16px] p-4 shadow-2xs border border-[#EBECEB]">
+        <div className="bg-white rounded-[16px] shadow-2xs border border-[#EBECEB] overflow-hidden p-0 flex flex-col sm:min-h-[580px]">
           {/* Table Header Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4" data-dropdown-container>
+          <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-[#EBECEB]" data-dropdown-container>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-[16px] font-semibold text-[#203430]">
+              <h2 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
                 Employee Attendance
               </h2>
 
@@ -779,7 +887,7 @@ export default function AttendancePage() {
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               {/* Search input */}
               <div className="relative w-full sm:w-auto">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#203430]" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#63716E]" />
                 <input
                   type="text"
                   placeholder="Search employee"
@@ -788,87 +896,158 @@ export default function AttendancePage() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="pl-8 pr-3 h-[34px] w-full sm:w-[223px] bg-[#F7F7F7] text-[#203430] placeholder:text-[#63716E] rounded-[8px] text-[12px] outline-none border border-transparent focus:border-[#35BFA3]"
+                  className="pl-9 pr-3 h-[34px] w-full sm:w-60 bg-[#F7F7F7] text-[#203430] placeholder:text-[#63716E] rounded-[8px] text-[12px] outline-none border border-transparent focus:border-[#35BFA3]"
                 />
               </div>
 
               {/* Filter Button (Crisp Neutral Secondary) */}
               <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className={cn(
-                    "h-[34px] px-3 rounded-[8px] border text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
-                    isFilterOpen || filterStatus !== "All" || filterModel !== "All"
-                      ? "bg-[#F4F6F5] border-[#0E4D41] text-[#0E4D41]"
-                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
-                  )}
-                >
-                  <Filter className="h-3.5 w-3.5 text-[#63716E]" />
-                  <span>Filter</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
-                </button>
+                {(() => {
+                  const activeFilterCount =
+                    (filterStatus !== "All" ? 1 : 0) +
+                    (filterModel !== "All" ? 1 : 0);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setIsFilterOpen(!isFilterOpen)}
+                      className={cn(
+                        "h-[34px] px-3 rounded-[8px] border text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
+                        isFilterOpen || activeFilterCount > 0
+                          ? "bg-[#d8e8c5] border-[#0E4D41]/40 text-[#0E4D41]"
+                          : "bg-[#E4F2D3] border-[#D4E6BE] text-[#0E4D41] hover:bg-[#d8e8c5]"
+                      )}
+                    >
+                      <Filter className="h-3.5 w-3.5 text-[#0E4D41]" />
+                      <span>Filter</span>
+                      {activeFilterCount > 0 && (
+                        <span className="h-4 min-w-[16px] px-1 rounded-full bg-[#0E4D41] text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 text-[#0E4D41] transition-transform",
+                          isFilterOpen && "rotate-180"
+                        )}
+                      />
+                    </button>
+                  );
+                })()}
 
                 {isFilterOpen && (
-                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-32px)] bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in space-y-3">
-                    <div>
-                      <label className="text-[11px] font-semibold text-[#63716E] block mb-1">
-                        Filter by Status
-                      </label>
-                      <select
-                        value={filterStatus}
-                        onChange={(e) => {
-                          setFilterStatus(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border border-[#EBECEB] cursor-pointer"
-                      >
-                        <option value="All">All Statuses</option>
-                        <option value="On-Time">On-Time</option>
-                        <option value="Late">Late</option>
-                        <option value="On Leave">On Leave</option>
-                        <option value="Absent">Absent</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-[#63716E] block mb-1">
-                        Filter by Work Model
-                      </label>
-                      <select
-                        value={filterModel}
-                        onChange={(e) => {
-                          setFilterModel(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                        className="w-full h-8 px-2 rounded-lg bg-[#F7F7F7] text-xs text-[#203430] outline-none border border-[#EBECEB] cursor-pointer"
-                      >
-                        <option value="All">All Models</option>
-                        <option value="Hybrid">Hybrid</option>
-                        <option value="Remote">Remote</option>
-                        <option value="On-Site">On-Site</option>
-                      </select>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 flex justify-between">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-[288px] sm:w-[308px] max-w-[calc(100vw-32px)] bg-white rounded-2xl shadow-xl shadow-[#203430]/12 border border-[#DCE2E0] p-4 z-50 text-left space-y-3.5 animate-in fade-in zoom-in-95 duration-150">
+                    {/* Popover Header */}
+                    <div className="flex items-center justify-between pb-2.5 border-b border-[#F0F2F1]">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-[#F7F9F8] border border-[#DCE2E0] flex items-center justify-center text-[#0E4D41]">
+                          <SlidersHorizontal className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-[12.5px] font-bold text-[#203430]">
+                          Filter Attendance
+                        </span>
+                      </div>
                       <button
                         type="button"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="h-6 w-6 rounded-md flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F9F8] cursor-pointer"
+                        aria-label="Close filter menu"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Attendance Status Chip Group */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10.5px] font-bold text-[#5E706C] uppercase tracking-wider block">
+                        Status
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { value: "All", label: "All Statuses" },
+                          { value: "Pending Review", label: "Pending Review" },
+                          { value: "Missing Punch", label: "Missing Punch" },
+                          { value: "On-Time", label: "On-Time", dot: "bg-[#35BFA3]" },
+                          { value: "Late", label: "Late", dot: "bg-[#A8D878]" },
+                          { value: "On Leave", label: "On Leave", dot: "bg-[#94A3B8]" },
+                          { value: "Absent", label: "Absent", dot: "bg-[#0E4D41]" },
+                        ].map((opt) => {
+                          const isSelected = filterStatus === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setFilterStatus(opt.value);
+                                setCurrentPage(1);
+                              }}
+                              className={cn(
+                                "h-8 px-2.5 text-[11.5px] rounded-lg border transition-all cursor-pointer inline-flex items-center gap-1.5",
+                                isSelected
+                                  ? "bg-[#EFF6EA] border-[#0E4D41] text-[#0E4D41] font-semibold"
+                                  : "bg-white border-[#DCE2E0] text-[#4B5855] hover:bg-[#F7F9F8] hover:text-[#203430]"
+                              )}
+                            >
+                              {opt.dot && (
+                                <span className={cn("h-2 w-2 rounded-full shrink-0", opt.dot)} />
+                              )}
+                              <span>{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Work Model Segmented Control */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10.5px] font-bold text-[#5E706C] uppercase tracking-wider block">
+                        Work Model
+                      </label>
+                      <div className="bg-[#F4F6F5] p-1 rounded-xl grid grid-cols-4 gap-1">
+                        {["All", "Hybrid", "Remote", "On-Site"].map((m) => {
+                          const isSelected = filterModel === m;
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => {
+                                setFilterModel(m);
+                                setCurrentPage(1);
+                              }}
+                              className={cn(
+                                "py-1.5 px-1.5 text-[11px] rounded-lg transition-all cursor-pointer text-center truncate",
+                                isSelected
+                                  ? "bg-white text-[#0E4D41] font-bold shadow-2xs"
+                                  : "text-[#5E706C] font-medium hover:text-[#203430]"
+                              )}
+                            >
+                              {m}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="pt-3 border-t border-[#F0F2F1] flex justify-between items-center">
+                      <button
+                        type="button"
+                        disabled={filterStatus === "All" && filterModel === "All"}
                         onClick={() => {
                           setFilterStatus("All");
                           setFilterModel("All");
-                          setIsFilterOpen(false);
+                          setCurrentPage(1);
                           setToastMessage("Filters cleared.");
                         }}
-                        className="text-[11px] font-medium text-[#63716E] hover:text-[#203430] hover:underline cursor-pointer"
+                        className="text-[11.5px] font-semibold text-[#5E706C] hover:text-[#203430] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                       >
                         Reset All
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsFilterOpen(false)}
-                        className="text-[11px] font-bold text-[#0E4D41] hover:underline cursor-pointer"
+                        className="h-8 px-3.5 text-[11.5px] font-semibold bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-lg cursor-pointer transition-colors"
                       >
-                        Done
+                        Apply
                       </button>
                     </div>
                   </div>
@@ -881,10 +1060,20 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => setIsSortOpen(!isSortOpen)}
-                  className="h-[34px] px-3 rounded-[8px] bg-white border border-[#DCE2E0] text-[#203430] text-[12px] font-semibold flex items-center gap-1 hover:bg-[#F7F9F8] transition-colors cursor-pointer"
+                  className={cn(
+                    "h-[34px] px-3 rounded-[8px] border text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer",
+                    isSortOpen
+                      ? "bg-[#d8e8c5] border-[#0E4D41]/40 text-[#0E4D41]"
+                      : "bg-[#E4F2D3] border-[#D4E6BE] text-[#0E4D41] hover:bg-[#d8e8c5]"
+                  )}
                 >
                   <span>{sortBy}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#63716E]" />
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 text-[#0E4D41] transition-transform",
+                      isSortOpen && "rotate-180"
+                    )}
+                  />
                 </button>
 
                 {isSortOpen && (
@@ -920,30 +1109,13 @@ export default function AttendancePage() {
                 )}
               </div>
 
-              {/* Self-Service Punch Fix & HR Mark Attendance (hidden on mobile; handled cleanly by MobileQuickActionBar) */}
+              {/* Mark Attendance CTA opening Fix My Punch modal (hidden on mobile; handled cleanly by MobileQuickActionBar) */}
               {canRequestOwnFix && (
                 <button
                   type="button"
                   onClick={handleOpenOwnCorrection}
-                  className={cn(
-                    "hidden sm:inline-flex h-[34px] px-3.5 rounded-[8px] text-[12px] font-semibold items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
-                    canManageAttendance
-                      ? "bg-white border border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
-                      : "bg-[#0E4D41] text-white hover:bg-[#0B3C32] shadow-xs"
-                  )}
-                  title="Request an attendance correction or apply for a missing date"
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{attendanceOwnOnly ? "Request Correction" : "Fix My Punch"}</span>
-                </button>
-              )}
-
-              {canManageAttendance && (
-                <button
-                  type="button"
-                  onClick={() => setIsApplyModalOpen(true)}
                   className="hidden sm:inline-flex h-[34px] px-3.5 rounded-[8px] bg-[#0E4D41] text-white text-[12px] font-semibold hover:bg-[#0B3C32] items-center gap-1.5 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-                  title="Directly mark employee attendance punches"
+                  title="Open attendance request and punch correction modal"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Mark Attendance</span>
@@ -952,8 +1124,74 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* Mobile Attendance Cardons (< sm) */}
-          <div className="sm:hidden space-y-2.5" id="attendance-list-section">
+          {/* Mobile Structured Attendance Cards (< sm) */}
+          <div className="sm:hidden p-3 space-y-3 bg-[#F8FAF9]" id="attendance-list-section">
+            {!attendanceOwnOnly && (pendingReviewCount > 0 || missingPunchCount > 0) && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterStatus("All");
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "h-8 px-2.5 rounded-xl border text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                    filterStatus === "All"
+                      ? "bg-[#0E4D41] border-[#0E4D41] text-white"
+                      : "bg-[#F7F9F8] border-[#DCE2E0] text-[#203430]"
+                  )}
+                >
+                  All ({records.length})
+                </button>
+                {pendingReviewCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterStatus(filterStatus === "Pending Review" ? "All" : "Pending Review");
+                      setCurrentPage(1);
+                    }}
+                    className={cn(
+                      "h-8 px-2.5 rounded-xl border text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                      filterStatus === "Pending Review"
+                        ? "bg-[#0E4D41] border-[#0E4D41] text-white"
+                        : "bg-[#EFF6EA] border-[#CFE5C6] text-[#0E4D41]"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full shrink-0",
+                        filterStatus === "Pending Review" ? "bg-white" : "bg-[#0E4D41]"
+                      )}
+                    />
+                    <span>Pending Review ({pendingReviewCount})</span>
+                  </button>
+                )}
+                {missingPunchCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterStatus(filterStatus === "Missing Punch" ? "All" : "Missing Punch");
+                      setCurrentPage(1);
+                    }}
+                    className={cn(
+                      "h-8 px-2.5 rounded-xl border text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                      filterStatus === "Missing Punch"
+                        ? "bg-[#203430] border-[#203430] text-white"
+                        : "bg-[#F4F6F5] border-[#DCE2E0] text-[#203430]"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full shrink-0",
+                        filterStatus === "Missing Punch" ? "bg-white" : "bg-[#203430]"
+                      )}
+                    />
+                    <span>Missing / Absent ({missingPunchCount})</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {paginatedRecords.length === 0 ? (
               <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-[#DCE2E0] bg-[#F7F9F8] space-y-2.5">
                 <div className="h-10 w-10 rounded-full bg-white border border-[#EBECEB] flex items-center justify-center text-[#63716E] mx-auto">
@@ -989,8 +1227,8 @@ export default function AttendancePage() {
                       onClick={handleOpenOwnCorrection}
                       className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0E4D41] text-white text-[11px] font-semibold border-none cursor-pointer"
                     >
-                      <Clock className="h-3.5 w-3.5" />
-                      Request Correction
+                      <Plus className="h-3.5 w-3.5" />
+                      Mark Attendance
                     </button>
                   )}
                 </div>
@@ -998,93 +1236,428 @@ export default function AttendancePage() {
             ) : (
               paginatedRecords.map((r, i) => {
                 const ownRec = isOwnRecord(r);
-                const isPendingFix = r.forwardedStatus === "Pending";
+                const missingIn = r.status !== "On Leave" && isBlankPunch(r.in);
+                const missingOut = r.status !== "On Leave" && isBlankPunch(r.out);
+                const isAbsentRecord = r.status === "Absent";
+                const hasPartialMissingPunch =
+                  r.status !== "On Leave" && !isAbsentRecord && (missingIn || missingOut);
+                const isAwaitingSupervisor = r.forwardedStatus === "Pending";
+                const isAwaitingHrFinal =
+                  r.forwardedStatus === "Approved" && r.hrApprovalStatus === "Pending";
+                const isPendingReview = isAwaitingSupervisor || isAwaitingHrFinal;
+                const isUnexcusedAbsent = isAbsentRecord && !isPendingReview;
+                const isRejectedFix =
+                  r.forwardedStatus === "Rejected" || r.hrApprovalStatus === "Rejected";
+
+                let statusLabel: string = r.status;
+                let statusTone: MobileCardStatusTone =
+                  r.status === "On-Time"
+                    ? "teal"
+                    : r.status === "Late"
+                      ? "sage"
+                      : r.status === "On Leave"
+                        ? "muted"
+                        : "slate";
+                let highlightTone: MobileCardHighlightTone = "none";
+
+                if (isAwaitingHrFinal) {
+                  statusLabel = ownRec ? `${r.status} · HR Review` : "HR Review Needed";
+                  statusTone = "teal";
+                  highlightTone = "teal";
+                } else if (isAwaitingSupervisor) {
+                  statusLabel = ownRec ? `${r.status} · Pending` : "Review Pending";
+                  statusTone = "forest";
+                  highlightTone = "sage";
+                } else if (hasPartialMissingPunch) {
+                  statusLabel =
+                    missingOut && !missingIn
+                      ? "Missing Out"
+                      : missingIn && !missingOut
+                        ? "Missing In"
+                        : "Missing Punch";
+                  statusTone = "slate";
+                  highlightTone = "slate";
+                } else if (isUnexcusedAbsent) {
+                  statusLabel = "Absent · No Punch";
+                  statusTone = "slate";
+                  highlightTone = "slate";
+                }
+
+                const requestedInVal =
+                  r.requestedIn || (r.status === "Late" ? "09:00 AM" : r.in);
+                const requestedOutVal = r.requestedOut || r.out;
+                const requestedWindow =
+                  requestedInVal || requestedOutVal
+                    ? `${requestedInVal || "—"} – ${requestedOutVal || "—"}`
+                    : null;
+                const leadName = r.supervisorName || r.forwardedTo;
+
+                const cardChips: MobileEmployeeCardChip[] = [
+                  ...(!attendanceOwnOnly ? [{ label: r.id, tone: "neutral" as const }] : []),
+                  ...(hasPartialMissingPunch
+                    ? [
+                        {
+                          label:
+                            missingOut && !missingIn
+                              ? "Missing Check-Out"
+                              : missingIn && !missingOut
+                                ? "Missing Check-In"
+                                : "Missing Punches",
+                          tone: "neutral" as const,
+                        },
+                      ]
+                    : []),
+                  ...(isAwaitingHrFinal
+                    ? [{ label: "Supervisor Approved", tone: "sage" as const }]
+                    : []),
+                  ...(r.duration && r.duration !== "–" && r.duration !== "—"
+                    ? [{ label: r.duration, tone: "sage" as const }]
+                    : []),
+                  ...(r.overtime &&
+                  r.overtime !== "—" &&
+                  r.overtime !== "–" &&
+                  r.overtime !== "0h" &&
+                  r.overtime !== "0m" &&
+                  r.overtime !== "0h 00m"
+                    ? [{ label: `OT ${r.overtime}`, tone: "teal" as const }]
+                    : []),
+                ];
+
+                const metaLineNode = (
+                  <div className="space-y-0.5">
+                    {!attendanceOwnOnly && (
+                      <div className="text-[11px] font-medium text-[#5E706C]">{r.date}</div>
+                    )}
+                    {r.status === "On Leave" ? (
+                      <div className="text-[11.5px] font-medium text-[#4B5855]">
+                        Approved Leave · No punch required
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]">
+                        <span>
+                          <span className="text-[#5E706C]">In: </span>
+                          {missingIn ? (
+                            <span className="font-bold text-[#203430]">Not logged</span>
+                          ) : (
+                            <span className="font-semibold text-[#1F312E]">{r.in}</span>
+                          )}
+                        </span>
+                        <span className="text-[#B8C2BF]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span>
+                          <span className="text-[#5E706C]">Out: </span>
+                          {missingOut ? (
+                            <span className="font-bold text-[#203430]">Not logged</span>
+                          ) : (
+                            <span className="font-semibold text-[#1F312E]">{r.out}</span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+
+                const calloutSlot = isAwaitingHrFinal ? (
+                  <div className="rounded-xl border border-[#CBE7DE] bg-[#F2FBF8] p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                      <div className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#0E4D41]">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                        <span>
+                          {ownRec ? "Approved by Lead · Awaiting HR" : "Action: HR Final Approval"}
+                        </span>
+                      </div>
+                      {leadName && (
+                        <span className="text-[10.5px] font-medium text-[#5E706C]">
+                          Lead: {leadName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#203430] leading-snug space-y-1">
+                      {requestedWindow && (
+                        <p className="font-medium tabular-nums">
+                          Requested: <span className="font-bold text-[#0E4D41]">{requestedWindow}</span>
+                          {r.reasonCategory ? ` · ${r.reasonCategory}` : ""}
+                        </p>
+                      )}
+                      {r.supervisorRemark && (
+                        <p className="text-[#4B5855] line-clamp-2">
+                          Lead note: &ldquo;{r.supervisorRemark}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                    {!ownRec && (canManageAttendance || canApproveAttendance) && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenDetails(r);
+                          }}
+                          className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          Review &amp; Approve
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : isAwaitingSupervisor ? (
+                  <div className="rounded-xl border border-[#D4E6D8] bg-[#F6FAF5] p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                      <div className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#0E4D41]">
+                        <Clock className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                        <span>
+                          {ownRec
+                            ? "Your Fix Request Pending"
+                            : canManageAttendance
+                              ? "Pending Attendance Review"
+                              : "Awaiting Your Review"}
+                        </span>
+                      </div>
+                      {leadName && (
+                        <span className="text-[10.5px] font-medium text-[#5E706C]">
+                          Lead: {leadName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#203430] leading-snug space-y-1">
+                      {requestedWindow && (
+                        <p className="font-medium tabular-nums">
+                          Requested: <span className="font-bold text-[#0E4D41]">{requestedWindow}</span>
+                          {r.reasonCategory ? ` · ${r.reasonCategory}` : ""}
+                        </p>
+                      )}
+                      {r.comment && (
+                        <p className="text-[#4B5855] line-clamp-2">
+                          &ldquo;{r.comment}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {ownRec ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleWithdrawOwnFix(r);
+                            }}
+                            className="h-8 px-2.5 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#4B5855] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Withdraw
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenDetails(r);
+                            }}
+                            className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Update Fix
+                          </button>
+                        </>
+                      ) : (
+                        (canApproveAttendance || canManageAttendance) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenDetails(r);
+                            }}
+                            className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Review Fix
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                ) : hasPartialMissingPunch ? (
+                  <div className="rounded-xl border border-[#DCE2E0] bg-[#F7F9F8] p-3 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#203430]">
+                      <AlertCircle className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                      <span>
+                        {missingOut && !missingIn
+                          ? "Missing Check-Out Punch"
+                          : missingIn && !missingOut
+                            ? "Missing Check-In Punch"
+                            : "Missing Shift Punches"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#5E706C] leading-snug">
+                      {ownRec
+                        ? "Incomplete punch detected. Submit a punch fix so hours stay accurate."
+                        : "Incomplete shift log. Verify punch timing or request correction."}
+                    </p>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenDetails(r);
+                        }}
+                        className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        {ownRec
+                          ? "Fix Punch"
+                          : canManageAttendance || canApproveAttendance
+                            ? "Verify / Fix Punch"
+                            : "Inspect"}
+                      </button>
+                    </div>
+                  </div>
+                ) : isUnexcusedAbsent ? (
+                  <div className="rounded-xl border border-[#DCE2E0] bg-[#F7F9F8] p-3 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#203430]">
+                      <AlertCircle className="h-3.5 w-3.5 text-[#203430] shrink-0" />
+                      <span>Unexcused Absence · No Punches Logged</span>
+                    </div>
+                    <p className="text-[11px] text-[#5E706C] leading-snug">
+                      {r.comment ||
+                        "No check-in/out or approved leave on file. Needs HR follow-up."}
+                    </p>
+                    {!ownRec && (canManageAttendance || canApproveAttendance) && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenDetails(r);
+                          }}
+                          className="h-8 px-3.5 rounded-lg bg-white hover:bg-[#EFF6EA] text-[#0E4D41] border border-[#0E4D41]/30 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          Review Absence
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : isRejectedFix ? (
+                  <div className="rounded-xl border border-[#DCE2E0] bg-[#F7F9F8] px-2.5 py-2 text-[11px] text-[#4B5855] leading-snug">
+                    <span className="font-semibold text-[#203430]">
+                      Correction Rejected
+                    </span>
+                    {r.adminRemark || r.supervisorRemark
+                      ? ` · "${r.adminRemark || r.supervisorRemark}"`
+                      : "."}
+                  </div>
+                ) : undefined;
+
                 return (
-                  <MobileCardon
+                  <MobileEmployeeCard
                     key={`mob-att-${r.id}-${r.date}-${i}`}
-                    avatar={
-                      <img
-                        src={r.avatar}
-                        alt={r.name}
-                        className="h-8.5 w-8.5 rounded-full object-cover border border-[#EBECEB]"
-                        referrerPolicy="no-referrer"
-                      />
-                    }
+                    eyebrow={attendanceOwnOnly ? r.model || "Workday" : r.role || r.subRole || "Staff"}
+                    status={{
+                      label: statusLabel,
+                      tone: statusTone,
+                    }}
+                    highlightTone={highlightTone}
                     title={attendanceOwnOnly ? r.date : r.name}
                     subtitle={
                       attendanceOwnOnly
-                        ? `${r.model} · ${r.duration || "8h 00m"}`
-                        : `${r.date} · ${r.model}`
+                        ? [r.role, r.dept].filter(Boolean).join(" · ")
+                        : [r.dept, r.model].filter(Boolean).join(" · ")
                     }
-                    badge={
-                      <span
-                        className={cn(
-                          "inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap shrink-0",
-                          r.status === "On-Time" && "bg-[#35BFA3] text-white",
-                          r.status === "Late" && "bg-[#F4F6F5] text-[#203430] border border-[#DCE2E0]",
-                          r.status === "On Leave" && "bg-[#E5E6E6] text-[#203430]",
-                          r.status === "Absent" && "bg-[#0E4D41] text-white"
-                        )}
-                      >
-                        {isPendingFix ? `${r.status} · Pending` : r.status}
-                      </span>
-                    }
-                    summarySlot={
-                      <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
-                        <span className="text-[#63716E]">
-                          In: <strong className="text-[#203430] font-semibold">{r.in || "—"}</strong>
-                        </span>
-                        <span className="text-[#63716E]">
-                          Out: <strong className="text-[#203430] font-semibold">{r.out || "—"}</strong>
-                        </span>
-                      </div>
-                    }
+                    metaLine={metaLineNode}
+                    chips={cardChips}
+                    calloutSlot={calloutSlot}
+                    avatarSrc={r.avatar}
+                    avatarAlt={r.name}
+                    avatarFallback={r.name}
+                    onCardClick={() => handleOpenDetails(r)}
+                    expandAriaLabel={`Show details for ${r.name}`}
                     specs={[
-                      { label: "Check In", value: r.in || "—" },
-                      { label: "Check Out", value: r.out || "—" },
+                      {
+                        label: "Check In",
+                        value: missingIn ? (
+                          <span className="text-[#203430]">Not logged</span>
+                        ) : (
+                          r.in || "—"
+                        ),
+                      },
+                      {
+                        label: "Check Out",
+                        value: missingOut ? (
+                          <span className="text-[#203430]">Not logged</span>
+                        ) : (
+                          r.out || "—"
+                        ),
+                      },
                       { label: "Duration", value: r.duration || "—" },
+                      { label: "Overtime", value: r.overtime || "—" },
+                      ...(requestedWindow && isPendingReview
+                        ? [{ label: "Requested Shift", value: requestedWindow, fullWidth: true }]
+                        : []),
+                      ...(r.reasonCategory
+                        ? [{ label: "Reason Category", value: r.reasonCategory }]
+                        : []),
+                      ...(isPendingReview || r.forwardedStatus !== "None"
+                        ? [
+                            {
+                              label: "Supervisor Stage",
+                              value: leadName
+                                ? `${r.forwardedStatus} (${leadName})`
+                                : r.forwardedStatus,
+                            },
+                            {
+                              label: "HR Approval",
+                              value: r.hrApprovalStatus || "None",
+                            },
+                          ]
+                        : []),
                       { label: "Work Model", value: r.model || "—" },
-                      ...(!attendanceOwnOnly ? [{ label: "Role", value: `${r.role} (${r.dept})`, fullWidth: true }] : []),
+                      ...(!attendanceOwnOnly
+                        ? [{ label: "Role & Dept", value: `${r.role} (${r.dept})` }]
+                        : [{ label: "Date", value: r.date }]),
                     ]}
                     note={
-                      isPendingFix
-                        ? "Correction request submitted and awaiting supervisor review."
-                        : r.comment || undefined
+                      !calloutSlot && r.comment ? r.comment : undefined
                     }
                     actionsSlot={
-                      ownRec || (!ownRec && canApproveAttendance && isPendingFix) ? (
-                        <div className="flex items-center justify-end gap-2 w-full">
-                          {ownRec && (
-                            <>
+                      <>
+                        {ownRec && (
+                          <>
+                            {isPendingReview && (
                               <button
                                 type="button"
-                                onClick={() => handleOpenDetails(r)}
-                                className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                onClick={() => handleWithdrawOwnFix(r)}
+                                className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#63716E] hover:text-[#203430] border border-[#DCE2E0] text-xs font-semibold cursor-pointer whitespace-nowrap"
                               >
-                                {isPendingFix ? "Update Fix" : "Fix Punch"}
+                                Withdraw
                               </button>
-                              {isPendingFix && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleWithdrawOwnFix(r)}
-                                  className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#63716E] hover:text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                                >
-                                  Withdraw
-                                </button>
-                              )}
-                            </>
-                          )}
-                          {!ownRec && canApproveAttendance && isPendingFix && (
+                            )}
                             <button
                               type="button"
                               onClick={() => handleOpenDetails(r)}
-                              className="h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer border-none whitespace-nowrap"
+                              className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                             >
-                              Review
+                              {isPendingReview ? "Update Fix" : "Fix Punch"}
                             </button>
-                          )}
-                        </div>
-                      ) : undefined
+                          </>
+                        )}
+                        {!ownRec && (canApproveAttendance || canManageAttendance) && isPendingReview && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetails(r)}
+                            className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            {isAwaitingHrFinal ? "Review & Approve" : "Review Fix"}
+                          </button>
+                        )}
+                        {!ownRec && !isPendingReview && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetails(r)}
+                            className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            {hasPartialMissingPunch
+                              ? "Verify Punch"
+                              : isUnexcusedAbsent
+                                ? "Review Absence"
+                                : "Inspect Shift"}
+                          </button>
+                        )}
+                      </>
                     }
                   />
                 );
@@ -1093,117 +1666,111 @@ export default function AttendancePage() {
           </div>
 
           {/* Desktop Table Container with Bounded Horizontal Scrolling */}
-          <div className="hidden sm:block overflow-x-auto w-full">
-            <table className="w-full text-left border-collapse min-w-[900px]">
-              {/* Header row: height 42px, bg-[#F7F7F7], rounded 8px */}
+          <div className="hidden sm:block flex-1 overflow-x-auto min-h-0">
+            <table className="w-full border-collapse text-left min-w-[950px]">
               <thead>
-                <tr className="bg-[#F7F7F7] h-[42px] rounded-[8px] text-[10px] text-[#63716E] font-normal">
+                <tr className="bg-[#F7F7F7] border-b border-[#EBECEB] text-[10px] font-medium text-[#63716E]">
                   <th
                     onClick={() => handleSortClick("Name")}
-                    className="px-3.5 py-2.5 font-normal cursor-pointer select-none rounded-l-[8px]"
+                    className="py-3 px-4 sm:px-5 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Name</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Job Title")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Job Title</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Date")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Date</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Work Model")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Work Model</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Check In - Out")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Check In - Out</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Duration")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Duration</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Overtime")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none"
+                    className="py-3 px-3 cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Overtime</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
                     onClick={() => handleSortClick("Status")}
-                    className="px-3 py-2.5 font-normal cursor-pointer select-none rounded-r-[8px]"
+                    className="py-3 px-4 sm:px-5 text-left cursor-pointer select-none hover:text-[#203430]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Status</span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#63716E]" />
+                      <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                 </tr>
               </thead>
 
-              {/* Table Body: 54px rows matching Screenshot 1 */}
-              <tbody className="divide-y divide-[#E5E6E6]">
+              <tbody className="divide-y divide-[#EBECEB] text-[11px] text-[#203430]">
                 {paginatedRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-14 text-center">
-                      <div className="flex flex-col items-center justify-center space-y-2.5 max-w-sm mx-auto">
-                        <div className="h-10 w-10 rounded-full bg-[#F7F9F8] border border-[#EBECEB] flex items-center justify-center text-[#63716E]">
-                          <Clock className="h-5 w-5" />
-                        </div>
-                        <p className="text-[13px] font-bold text-[#203430]">
-                          No attendance records found
-                        </p>
-                        <p className="text-[11px] text-[#63716E]">
-                          No logs match your current search or filter settings.
-                        </p>
-                        {(searchQuery || filterStatus !== "All" || filterModel !== "All" || chartFilter) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearchQuery("");
-                              setFilterStatus("All");
-                              setFilterModel("All");
-                              setChartFilter(null);
-                              setCurrentPage(1);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer"
-                          >
-                            Reset Filters
-                          </button>
-                        )}
-                      </div>
+                    <td colSpan={8} className="py-12 text-center text-[#63716E]">
+                      <Clock className="h-8 w-8 mx-auto text-[#A4ACAB] mb-2" />
+                      <p className="text-[13px] font-bold text-[#203430]">
+                        No attendance records found
+                      </p>
+                      <p className="text-[11px] mt-0.5">
+                        No logs match your current search or filter settings.
+                      </p>
+                      {(searchQuery || filterStatus !== "All" || filterModel !== "All" || chartFilter) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setFilterStatus("All");
+                            setFilterModel("All");
+                            setChartFilter(null);
+                            setCurrentPage(1);
+                          }}
+                          className="mt-3 h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -1211,23 +1778,23 @@ export default function AttendancePage() {
                     <tr
                       key={`${r.id}-${r.date}-${i}`}
                       onClick={() => handleOpenDetails(r)}
-                      className="h-[54px] hover:bg-[#F7F7F7]/70 cursor-pointer transition-colors group"
+                      className="hover:bg-[#F8FCF3]/70 transition-colors cursor-pointer"
                       title="Click to view and edit attendance record"
                     >
                       {/* Name & ID */}
-                      <td className="px-3.5 py-2.5">
+                      <td className="py-3 px-4 sm:px-5">
                         <div className="flex items-center gap-2.5">
                           <img
                             src={r.avatar}
                             alt={r.name}
-                            className="h-7 w-7 rounded-full object-cover shrink-0"
+                            className="h-7 w-7 rounded-full object-cover shrink-0 border border-[#35BFA3]/20"
                             referrerPolicy="no-referrer"
                           />
                           <div className="min-w-0">
-                            <p className="text-[11px] font-bold text-[#203430] group-hover:text-[#35BFA3] transition-colors leading-tight">
+                            <p className="font-bold text-[#203430] leading-[130%]">
                               {r.name}
                             </p>
-                            <p className="text-[10px] text-[#63716E] leading-tight">
+                            <p className="text-[10px] text-[#63716E]">
                               {r.id}
                             </p>
                           </div>
@@ -1235,24 +1802,24 @@ export default function AttendancePage() {
                       </td>
 
                       {/* Job Title & Dept */}
-                      <td className="px-3 py-2.5">
+                      <td className="py-3 px-3">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-[#203430] leading-tight">
+                          <p className="font-medium text-[#203430]">
                             {r.role}
                           </p>
-                          <p className="text-[10px] text-[#63716E] leading-tight">
+                          <p className="text-[10px] text-[#63716E]">
                             {r.subRole || r.dept}
                           </p>
                         </div>
                       </td>
 
                       {/* Date */}
-                      <td className="px-3 py-2.5 text-[11px] text-[#203430]">
+                      <td className="py-3 px-3 text-[#63716E]">
                         {r.date}
                       </td>
 
                       {/* Work Model with colored dot */}
-                      <td className="px-3 py-2.5">
+                      <td className="py-3 px-3 font-medium">
                         <div className="flex items-center gap-1.5">
                           <div
                             className={cn(
@@ -1264,35 +1831,35 @@ export default function AttendancePage() {
                                 : "bg-[#35BFA3]"
                             )}
                           />
-                          <span className="text-[11px] text-[#203430]">
+                          <span>
                             {r.model}
                           </span>
                         </div>
                       </td>
 
                       {/* Check In - Out */}
-                      <td className="px-3 py-2.5 text-[11px] text-[#203430]">
-                        {r.in && r.out ? `${r.in} – ${r.out}` : r.in || "– – –"}
+                      <td className="py-3 px-3 font-medium">
+                        {r.in && r.out ? `${r.in} – ${r.out}` : r.in || "—"}
                       </td>
 
                       {/* Duration */}
-                      <td className="px-3 py-2.5 text-[11px] text-[#203430]">
-                        {r.duration || "–"}
+                      <td className="py-3 px-3 font-bold text-[#0E4D41]">
+                        {r.duration && r.duration !== "–" ? r.duration : "—"}
                       </td>
 
                       {/* Overtime */}
-                      <td className="px-3 py-2.5 text-[11px] text-[#203430]">
-                        {r.overtime || "–"}
+                      <td className="py-3 px-3 font-medium text-[#203430]">
+                        {r.overtime && r.overtime !== "–" ? r.overtime : "—"}
                       </td>
 
-                      {/* Status Badges strictly matching Screenshot 1 */}
-                      <td className="px-3 py-2.5">
+                      {/* Normalized Status Badges matching Leave Activity table */}
+                      <td className="py-3 px-4 sm:px-5 text-left">
                         <span
                           className={cn(
-                            "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-none whitespace-nowrap",
+                            "h-[22px] px-2.5 rounded-full text-[10.5px] font-semibold leading-none inline-flex items-center justify-center whitespace-nowrap",
                             r.status === "On-Time" && "bg-[#35BFA3] text-white",
-                            r.status === "Late" && "bg-[#E4F2D3] text-[#203430]",
-                            r.status === "On Leave" && "bg-[#E5E6E6] text-[#203430]",
+                            r.status === "Late" && "bg-[#E4F2D3] text-[#0E4D41]",
+                            r.status === "On Leave" && "bg-[#F1F5F9] text-[#475569] border border-[#DCE2E0]",
                             r.status === "Absent" && "bg-[#0E4D41] text-white"
                           )}
                         >
@@ -1309,15 +1876,15 @@ export default function AttendancePage() {
           </div>
 
           {/* Table Footer: Show Results & Pagination */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-3.5 sm:pt-4 mt-2 border-t border-[#E5E6E6] text-xs">
-            {/* Left: Show 10 of results */}
-            <div className="flex items-center gap-2 text-[#757575] text-[12px] sm:text-[14px]" data-dropdown-container>
+          <div className="p-4 border-t border-[#EBECEB] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#757575] bg-white">
+            {/* Left: Show results */}
+            <div className="flex items-center gap-2" data-dropdown-container>
               <span>Show</span>
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setIsPageSizeOpen(!isPageSizeOpen)}
-                  className="h-7 px-2.5 bg-[#F7F7F7] text-[#203430] font-medium text-[12px] rounded-[8px] flex items-center gap-1.5 hover:bg-[#EFEFEF] transition-colors cursor-pointer"
+                  className="h-7 px-2.5 bg-[#F7F7F7] border border-[#EBECEB] text-[#203430] font-medium text-xs rounded-[8px] flex items-center gap-1.5 hover:bg-[#EFEFEF] transition-colors cursor-pointer"
                 >
                   <span>{pageSize}</span>
                   <ChevronDown className="h-3 w-3 text-[#203430]" />
@@ -1350,13 +1917,13 @@ export default function AttendancePage() {
               <span>of {sortedRecords.length} results</span>
             </div>
 
-            {/* Right: Pagination buttons matching Figma CSS */}
-            <div className="flex items-center gap-2">
+            {/* Right: Pagination buttons */}
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="h-7 w-7 rounded-[8px] bg-[#F5F5F5] hover:bg-[#EAEAEA] text-[#203430] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-[8px] bg-[#F5F5F5] hover:bg-[#E5E6E6] text-[#203430] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="Previous page"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -1369,10 +1936,10 @@ export default function AttendancePage() {
                   type="button"
                   onClick={() => setCurrentPage(pg)}
                   className={cn(
-                    "h-7 w-7 rounded-[8px] text-[12px] font-medium flex items-center justify-center transition-colors cursor-pointer",
+                    "h-7 w-7 rounded-[8px] text-xs font-medium flex items-center justify-center transition-colors cursor-pointer",
                     currentPage === pg
-                      ? "bg-[#35BFA3] text-white font-bold shadow-2xs"
-                      : "bg-[#F7F7F7] text-[#203430] hover:bg-[#EAEAEA]"
+                      ? "bg-[#0E4D41] text-white font-bold"
+                      : "bg-[#F7F7F7] text-[#203430] hover:bg-[#E5E6E6]"
                   )}
                 >
                   {pg}
@@ -1383,7 +1950,7 @@ export default function AttendancePage() {
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages}
-                className="h-7 w-7 rounded-[8px] bg-[#F7F7F7] hover:bg-[#EAEAEA] text-[#203430] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-[8px] bg-[#F7F7F7] hover:bg-[#E5E6E6] text-[#203430] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="Next page"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -1616,19 +2183,6 @@ export default function AttendancePage() {
             setToastMessage("Attendance verification state updated.");
           }}
         />
-
-        {/* =========================================================================
-            MARK ATTENDANCE MODAL (ADMIN DIRECT PUNCH ENTRY)
-            ========================================================================= */}
-        <MarkAttendanceModal
-          isOpen={isApplyModalOpen}
-          onClose={() => setIsApplyModalOpen(false)}
-          onMarkAttendance={(newRecord) => {
-            // Prepend new attendance record to full collection
-            setRecords([newRecord, ...recordsRaw]);
-            setToastMessage(`Attendance marked for ${newRecord.name}!`);
-          }}
-        />
       </div>
 
       {/* Slim Anchored Mobile Quick Action Bar */}
@@ -1639,17 +2193,20 @@ export default function AttendancePage() {
               const hrActions: MobileQuickAction[] = [
                 {
                   id: "mark-att",
-                  label: "Mark Entry",
+                  label: "Mark Attendance",
                   icon: <Plus className="h-3.5 w-3.5" />,
-                  onClick: () => setIsApplyModalOpen(true),
-                  variant: "mint",
+                  onClick: handleOpenOwnCorrection,
+                  variant: "forest",
                 },
                 {
-                  id: "fix-own",
-                  label: "Fix My Punch",
-                  icon: <Clock className="h-3.5 w-3.5" />,
-                  onClick: handleOpenOwnCorrection,
-                  variant: "sage",
+                  id: "late-filter",
+                  label: filterStatus === "Late" ? "All Logs" : "Late Only",
+                  icon: <Filter className="h-3.5 w-3.5" />,
+                  onClick: () => {
+                    setFilterStatus((prev) => (prev === "Late" ? "All" : "Late"));
+                    setCurrentPage(1);
+                  },
+                  variant: "neutral",
                 },
               ];
               return hrActions;
@@ -1660,9 +2217,9 @@ export default function AttendancePage() {
               );
               const leadActions: MobileQuickAction[] = [
                 {
-                  id: "fix-own",
-                  label: "Fix My Punch",
-                  icon: <Clock className="h-3.5 w-3.5" />,
+                  id: "mark-att",
+                  label: "Mark Attendance",
+                  icon: <Plus className="h-3.5 w-3.5" />,
                   onClick: handleOpenOwnCorrection,
                   variant: "mint",
                 },
@@ -1687,9 +2244,9 @@ export default function AttendancePage() {
             }
             const selfActions: MobileQuickAction[] = [
               {
-                id: "fix-own",
-                label: "Fix My Punch",
-                icon: <Clock className="h-3.5 w-3.5" />,
+                id: "mark-att",
+                label: "Mark Attendance",
+                icon: <Plus className="h-3.5 w-3.5" />,
                 onClick: handleOpenOwnCorrection,
                 variant: "forest",
               },

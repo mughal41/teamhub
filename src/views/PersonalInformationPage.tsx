@@ -6,18 +6,15 @@ import {
   Mail, 
   Phone, 
   MapPin, 
-  Camera, 
   Shield, 
   ExternalLink, 
   CheckCircle2, 
-  Calendar, 
-  Sparkles,
   Loader2,
-  Check,
-  X,
-  UploadCloud,
-  Info
+  Check
 } from "lucide-react"
+import { EmployeePhotoUploader } from "../components/onboarding/EmployeePhotoUploader"
+import { TeamHubSelect } from "../components/ui/TeamHubSelect"
+import { getCollection, initialEmployees, saveCollection, type Employee } from "../lib/db"
 
 /*
 Personal Information JSON Data Format Requirement:
@@ -96,18 +93,41 @@ export default function PersonalInformationPage() {
   const [alternatePhone, setAlternatePhone] = useState(personalInfo.alternatePhone)
   const [residentialAddress, setResidentialAddress] = useState(personalInfo.residentialAddress)
 
-  // Photo uploading states
-  const [showPhotoModal, setShowPhotoModal] = useState(false)
-  const [dragActive, setDragActive] = useState(false)
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null)
-  const [modalPreviewUrl, setModalPreviewUrl] = useState<string | null>(null)
-  const [isUploading, setIsUploading] = useState(false)
+  // Photo toast & Info feedback states
   const [showPhotoToast, setShowPhotoToast] = useState(false)
 
   // Toast and Saving feedback
   const [isSaving, setIsSaving] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [infoToast, setInfoToast] = useState<string | null>(null)
+
+  const handlePhotoChange = (nextDataUrl: string) => {
+    const updatedData: PersonalInfoData = {
+      ...personalInfo,
+      profileImage: nextDataUrl,
+    }
+    localStorage.setItem("db_personal_info", JSON.stringify(updatedData))
+    setPersonalInfo(updatedData)
+
+    // Sync avatar cleanly into matching Employee directory record
+    const allEmps = getCollection<Employee[]>("db_employees", initialEmployees)
+    const empIdx = allEmps.findIndex(
+      (e) =>
+        (personalInfo.employeeId && e.id === personalInfo.employeeId) ||
+        (personalInfo.emailAddress &&
+          e.email?.toLowerCase() === personalInfo.emailAddress.toLowerCase())
+    )
+    if (empIdx >= 0) {
+      const nextList = [...allEmps]
+      nextList[empIdx] = { ...nextList[empIdx], avatar: nextDataUrl }
+      saveCollection("db_employees", nextList)
+    }
+
+    window.dispatchEvent(new Event("storage"))
+    window.dispatchEvent(new Event("db_updated"))
+    setShowPhotoToast(true)
+    setTimeout(() => setShowPhotoToast(false), 3000)
+  }
 
   // Reset form inputs back to the saved state values (or empty if none saved)
   const handleCancel = () => {
@@ -175,61 +195,55 @@ export default function PersonalInformationPage() {
           <div className="col-span-12 lg:col-span-8 flex flex-col gap-5 sm:gap-6 lg:gap-8">
             
             {/* Profile Header Card */}
-            <section className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 shadow-sm">
-              <div id="avatar-container" className="relative group shrink-0">
-                {personalInfo.profileImage ? (
-                  <img 
-                    src={personalInfo.profileImage} 
-                    alt="Profile Avatar" 
-                    className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-slate-50 shadow-md transition-all duration-300 group-hover:scale-[1.02]"
-                  />
-                ) : (
-                  <div className="w-24 h-24 sm:w-32 sm:h-32 bg-slate-50 border border-slate-100 rounded-2xl shadow-inner flex flex-col items-center justify-center text-slate-400 group-hover:bg-slate-100 transition-colors">
-                    <User className="h-12 w-12 stroke-[1.5]" />
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">No Avatar</span>
-                  </div>
-                )}
-                <button 
-                  type="button"
-                  id="change-photo-btn-p"
-                  onClick={() => { setShowPhotoModal(true); setUploadedFile(null); setModalPreviewUrl(null); }}
-                  className="absolute bottom-[-6px] right-[-6px] bg-[#0E4D41] hover:bg-[#0B3C32] text-white p-2 rounded-xl shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                  title="Upload profile picture"
-                >
-                  <Camera className="h-4 w-4" />
-                </button>
-              </div>
-              
-              <div className="flex flex-col gap-1.5 text-center sm:text-left grow">
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#203430]">
-                  {personalInfo.firstName || personalInfo.lastName 
-                    ? `${personalInfo.firstName} ${personalInfo.lastName}`.trim() 
-                    : "No Profile Details Set"}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#63716E] font-semibold uppercase tracking-wider tabular-nums">
-                  {personalInfo.role ? personalInfo.role : "Enter profile settings below"} 
-                  {personalInfo.employeeId && ` — Employee ID: ${personalInfo.employeeId}`}
-                </p>
+            <section className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 flex flex-col gap-4 shadow-sm">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+                <div id="avatar-container" className="relative shrink-0">
+                  {personalInfo.profileImage ? (
+                    <img 
+                      src={personalInfo.profileImage} 
+                      alt="Profile Avatar" 
+                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-[#DCE2E0] shadow-xs"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 sm:w-28 sm:h-28 bg-[#E4F2D3] border border-[#DCE2E0] rounded-2xl flex flex-col items-center justify-center text-[#0E4D41]">
+                      <span className="font-display text-2xl font-bold">
+                        {`${personalInfo.firstName?.[0] || ""}${personalInfo.lastName?.[0] || ""}`.toUpperCase() || "ME"}
+                      </span>
+                    </div>
+                  )}
+                </div>
                 
-                <div className="flex flex-wrap gap-2 mt-1 justify-center sm:justify-start">
-                  <span className="bg-[#E4F2D3] text-[#0E4D41] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E4D41]"></span> 
-                    {personalInfo.status ? personalInfo.status : "Pending Setup"}
-                  </span>
-                  <span className="bg-[#F7F9F8] text-[#63716E] px-3 py-1 rounded-full text-xs font-semibold border border-[#EBECEB] tabular-nums">
-                    {personalInfo.joinDate ? personalInfo.joinDate : "Setup Not Finalized"}
-                  </span>
+                <div className="flex flex-col gap-1.5 text-center sm:text-left grow">
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#203430]">
+                    {personalInfo.firstName || personalInfo.lastName 
+                      ? `${personalInfo.firstName} ${personalInfo.lastName}`.trim() 
+                      : "No Profile Details Set"}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#63716E] font-semibold uppercase tracking-wider tabular-nums">
+                    {personalInfo.role ? personalInfo.role : "Enter profile settings below"} 
+                    {personalInfo.employeeId && ` — Employee ID: ${personalInfo.employeeId}`}
+                  </p>
+                  
+                  <div className="flex flex-wrap gap-2 mt-1 justify-center sm:justify-start">
+                    <span className="bg-[#E4F2D3] text-[#0E4D41] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0E4D41]"></span> 
+                      {personalInfo.status ? personalInfo.status : "Pending Setup"}
+                    </span>
+                    <span className="bg-[#F7F9F8] text-[#63716E] px-3 py-1 rounded-full text-xs font-semibold border border-[#EBECEB] tabular-nums">
+                      {personalInfo.joinDate ? personalInfo.joinDate : "Setup Not Finalized"}
+                    </span>
+                  </div>
                 </div>
               </div>
-              
-              <button 
-                type="button" 
-                id="edit-photo-trigger"
-                onClick={() => { setShowPhotoModal(true); setUploadedFile(null); setModalPreviewUrl(null); }}
-                className="shrink-0 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors active:scale-95 cursor-pointer"
-              >
-                Change Photo
-              </button>
+
+              <EmployeePhotoUploader
+                variant="compact"
+                shape="rounded"
+                value={personalInfo.profileImage}
+                employeeName={`${personalInfo.firstName} ${personalInfo.lastName}`.trim() || "Profile Photo"}
+                label="Profile Picture"
+                onChange={handlePhotoChange}
+              />
             </section>
 
             {/* Form Section */}
@@ -283,19 +297,19 @@ export default function PersonalInformationPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gender</label>
-                    <select 
+                    <TeamHubSelect
                       id="select-gender"
                       value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                      className="bg-slate-50 border border-slate-200/80 hover:border-brand-dark focus:border-brand rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition-all focus:ring-2 focus:ring-brand/10 cursor-pointer"
-                      required
-                    >
-                      <option value="" disabled>Select Gender</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="other">Other</option>
-                      <option value="prefer_not_to_say">Prefer not to say</option>
-                    </select>
+                      onChange={setGender}
+                      placeholder="Select Gender"
+                      ariaLabel="Gender"
+                      options={[
+                        { value: "male", label: "Male" },
+                        { value: "female", label: "Female" },
+                        { value: "other", label: "Other" },
+                        { value: "prefer_not_to_say", label: "Prefer not to say" },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>
@@ -481,162 +495,8 @@ export default function PersonalInformationPage() {
             <Check className="h-3.5 w-3.5" />
           </div>
           <p className="text-xs sm:text-sm font-bold tracking-wide">
-            {infoToast || "Avatar placeholder successfully applied!"}
+            {infoToast || "Profile photo updated and synced locally!"}
           </p>
-        </div>
-      )}
-
-      {/* Change Photo Modal Overlay */}
-      {showPhotoModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div 
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
-            onClick={() => { if (!isUploading) setShowPhotoModal(false); }}
-          />
-
-          <div className="relative bg-white w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col font-sans z-10">
-            <div className="sm:hidden flex justify-center pt-2 pb-1 bg-white shrink-0">
-              <div className="w-9 h-1 rounded-full bg-slate-300" />
-            </div>
-            {/* Modal Header */}
-            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 border-b border-[#EBECEB] flex justify-between items-center bg-[#F8FAF9] shrink-0">
-              <h3 className="font-display text-[15px] sm:text-lg font-bold text-[#203430]">Update Avatar</h3>
-              <button 
-                type="button"
-                id="close-avatar-modal"
-                disabled={isUploading}
-                onClick={() => setShowPhotoModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-white text-[#63716E] hover:text-[#203430] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
-              <div className="flex flex-col items-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 sm:mb-3 self-start">
-                  Current Layout Avatar
-                </p>
-                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-slate-200 shadow-md mb-1.5 sm:mb-2 flex items-center justify-center bg-slate-50 text-slate-400">
-                  {modalPreviewUrl || personalInfo.profileImage ? (
-                    <img 
-                      src={modalPreviewUrl || personalInfo.profileImage} 
-                      alt="Avatar Preview" 
-                      className="w-full h-full object-cover" 
-                    />
-                  ) : (
-                    <User className="w-8 h-8 sm:w-10 sm:h-10 stroke-[1.5]" />
-                  )}
-                </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 font-semibold font-sans">JPG, PNG or GIF. Max size 2MB.</p>
-              </div>
-
-              {/* Drag & Drop Area */}
-              <div 
-                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setDragActive(false)
-                  if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                    const file = e.dataTransfer.files[0]
-                    setUploadedFile(file)
-                    setModalPreviewUrl(URL.createObjectURL(file))
-                  }
-                }}
-                onClick={() => {
-                  document.getElementById("photo-upload-input-p")?.click()
-                }}
-                className={`border-2 border-dashed rounded-2xl p-4 sm:p-8 flex flex-col items-center justify-center transition-all cursor-pointer group text-center ${
-                  dragActive 
-                    ? "border-brand bg-teal-50/25" 
-                    : "border-slate-200 bg-slate-50/50 hover:bg-teal-50/10 hover:border-brand-dark"
-                }`}
-              >
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-teal-50 text-brand-dark flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition-transform">
-                  <UploadCloud className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <div>
-                  <p className="font-bold text-xs sm:text-sm text-slate-800">
-                    {uploadedFile ? uploadedFile.name : "Drag and drop your photo here"}
-                  </p>
-                  <p className="text-xs text-slate-500 font-medium mt-1">
-                    {uploadedFile ? `${(uploadedFile.size / 1024).toFixed(1)} KB` : <>or <span className="text-brand-dark font-bold">browse files</span></>}
-                  </p>
-                </div>
-                <input 
-                  type="file" 
-                  id="photo-upload-input-p" 
-                  accept="image/*"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      const file = e.target.files[0]
-                      setUploadedFile(file)
-                      setModalPreviewUrl(URL.createObjectURL(file))
-                    }
-                  }}
-                  className="hidden" 
-                />
-              </div>
-
-              <div className="bg-slate-50 border border-slate-100 p-3.5 rounded-xl flex gap-3 text-slate-600">
-                <Info className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
-                <p className="text-[11px] sm:text-xs font-semibold leading-relaxed">
-                  Photos must be less than 2MB in size. Headshots are visible globally to team members in the Directory view.
-                </p>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-3.5 sm:px-6 py-2.5 sm:py-4 bg-[#F8FAF9] border-t border-[#EBECEB] flex justify-end gap-2 sm:gap-3 shrink-0">
-              <button 
-                type="button"
-                disabled={isUploading}
-                onClick={() => setShowPhotoModal(false)}
-                className="h-9 px-4 rounded-xl font-bold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-xs sm:text-sm transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button 
-                type="button"
-                id="upload-avatar-btn-modal"
-                disabled={isUploading}
-                onClick={() => {
-                  setIsUploading(true)
-                  setTimeout(() => {
-                    setIsUploading(false)
-                    const finalPreview = modalPreviewUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120"
-                    
-                    const updatedData = {
-                      ...personalInfo,
-                      profileImage: finalPreview
-                    }
-                    localStorage.setItem("db_personal_info", JSON.stringify(updatedData))
-                    setPersonalInfo(updatedData)
-                    
-                    // Trigger global header redraw
-                    window.dispatchEvent(new Event("storage"))
-                    window.dispatchEvent(new Event("db_updated"))
-
-                    setShowPhotoModal(false)
-                    setShowPhotoToast(true)
-                    setTimeout(() => setShowPhotoToast(false), 3000)
-                  }, 1000)
-                }}
-                className="h-9 px-6 bg-[#0E4D41] hover:bg-[#0B3C32] text-white rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
-              >
-                {isUploading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Uploading...</span>
-                  </>
-                ) : (
-                  <span>Upload</span>
-                )}
-              </button>
-            </div>
-          </div>
         </div>
       )}
 

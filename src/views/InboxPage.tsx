@@ -727,77 +727,47 @@ export default function InboxPage() {
       title="Inbox" 
       breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Inbox" }]}
     >
-      <div className="flex flex-col lg:flex-row gap-3 sm:gap-5 lg:h-[calc(100vh-140px)] lg:min-h-[780px] pb-16 sm:pb-0">
-        {/* Mobile Mailbox & Label Bar */}
-        <div className="lg:hidden space-y-2 shrink-0">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            <button
-              type="button"
-              onClick={handleOpenNewMessage}
-              className="h-9 px-3 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-2xs cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New</span>
-            </button>
-            {dynamicInboxCategories.map(cat => {
-              const isActive = cat.label === currentCategory && !selectedLabel;
-              return (
-                <button
-                  key={cat.label}
-                  type="button"
-                  onClick={() => {
-                    setCurrentCategory(cat.label);
-                    setSelectedLabel(null);
-                    setActiveEmailId(null);
-                  }}
-                  className={cn(
-                    "h-9 px-3 rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer",
-                    isActive
-                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                      : "bg-[#F7F7F7] text-[#63716E] hover:bg-[#E4F2D3] hover:text-[#0E4D41]"
-                  )}
-                >
-                  <cat.icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{cat.label}</span>
-                  {!!cat.count && (
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none",
-                        isActive ? "bg-white text-[#0E4D41]" : "bg-white text-[#63716E]"
-                      )}
-                    >
-                      {cat.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-5 lg:h-[calc(100vh-140px)] lg:min-h-[780px] pb-2 lg:pb-0">
+        {/* Mobile Mailbox Switcher (hidden while reading a thread so detail view gets full space) */}
+        {!activeEmail && (
+          <div className="lg:hidden bg-white rounded-2xl border border-[#EBECEB] p-1.5 shadow-2xs shrink-0">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {dynamicInboxCategories.map(cat => {
+                const isActive = cat.label === currentCategory && !selectedLabel;
+                return (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    onClick={() => {
+                      setCurrentCategory(cat.label);
+                      setSelectedLabel(null);
+                      setActiveEmailId(null);
+                    }}
+                    className={cn(
+                      "h-9 px-3 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer",
+                      isActive
+                        ? "bg-[#0E4D41] text-white shadow-2xs"
+                        : "text-[#5E706C] hover:bg-[#F7F9F8] hover:text-[#203430]"
+                    )}
+                  >
+                    <cat.icon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-white" : "text-[#63716E]")} />
+                    <span>{cat.label}</span>
+                    {!!cat.count && (
+                      <span
+                        className={cn(
+                          "text-[10.5px] font-bold tabular-nums",
+                          isActive ? "text-[#E4F2D3]" : "text-[#0E4D41]"
+                        )}
+                      >
+                        ({cat.count})
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {labels.map(l => {
-              const isActive = selectedLabel === l.label;
-              return (
-                <button
-                  key={l.label}
-                  type="button"
-                  onClick={() => {
-                    setSelectedLabel(isActive ? null : l.label);
-                    setActiveEmailId(null);
-                  }}
-                  className={cn(
-                    "h-[34px] px-3 rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer",
-                    isActive
-                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                      : "bg-white text-[#63716E] border border-[#E5E6E6] hover:bg-[#F7F7F7]"
-                  )}
-                >
-                  <span className={cn("h-2 w-2 rounded-full shrink-0", l.color)} />
-                  <span>{l.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         {/* Page Internal Sidebar */}
         <div
@@ -910,18 +880,18 @@ export default function InboxPage() {
 
         {/* Email List Column */}
         <Card className={cn(
-          "w-full lg:flex-1 lg:w-[385px] lg:min-w-[320px] min-w-0 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-[420px] lg:min-h-0",
+          "w-full lg:flex-1 lg:w-[385px] lg:min-w-[320px] min-w-0 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex-col p-3.5 sm:p-4 gap-3 sm:gap-4 min-h-[280px] lg:min-h-0",
           activeEmail ? "hidden lg:flex" : "flex"
         )}>
             <div className="flex gap-2">
               <div className="relative flex-1 min-w-0">
-                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#A4ACAB]" />
+                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#63716E]" />
                  <input 
                   type="text" 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search email" 
-                  className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] outline-none text-[12px] sm:text-[13px] text-[#203430] placeholder:text-[#A4ACAB] focus:bg-white focus:border-[#35BFA3] transition-all"
+                  placeholder="Search messages..." 
+                  className="w-full h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 bg-[#F7F9F8] border border-[#EBECEB] rounded-xl outline-none text-[12.5px] sm:text-[13px] text-[#203430] placeholder:text-[#8E9B98] focus:bg-white focus:border-[#0E4D41]/50 transition-all"
                  />
               </div>
 
@@ -1078,17 +1048,45 @@ export default function InboxPage() {
               </div>
             </div>
 
-           <div className="flex-1 overflow-y-auto space-y-0.5 pr-2 custom-scrollbar">
+            {(selectedLabel || filterReadStatus !== "all") && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F7F9F8] border border-[#EBECEB] text-[11.5px]">
+                <span className="text-[#4B5855] truncate">
+                  Filtered by{" "}
+                  <strong className="text-[#0E4D41]">
+                    {[
+                      filterReadStatus !== "all" ? (filterReadStatus === "unread" ? "Unread" : "Starred") : null,
+                      selectedLabel,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedLabel(null);
+                    setFilterReadStatus("all");
+                  }}
+                  className="text-[11px] font-semibold text-[#0E4D41] hover:underline shrink-0 cursor-pointer bg-transparent border-none"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+
+           <div className="flex-1 overflow-y-auto divide-y divide-[#EEF2EF] lg:divide-y-0 lg:space-y-0.5 lg:pr-2 custom-scrollbar">
               {filteredEmails.length === 0 ? (
-                <div className="py-12 px-4 text-center flex flex-col items-center justify-center h-full gap-3.5">
-                  <div className="w-12 h-12 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center">
-                    <InboxIcon className="h-6 w-6" />
+                <div className="py-10 px-4 text-center flex flex-col items-center justify-center h-full gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#EFF6EA] border border-[#D4E6D8] text-[#0E4D41] flex items-center justify-center">
+                    <InboxIcon className="h-5 w-5" />
                   </div>
                   <div>
-                    <h4 className="text-[14px] font-bold text-[#203430]">No emails found</h4>
-                    <p className="text-[12px] text-[#63716E] max-w-[220px] mt-1 leading-relaxed mx-auto">
+                    <h4 className="text-[14px] font-bold text-[#203430]">
+                      {emailsStore.length === 0 ? "Your inbox is empty" : `No messages in ${currentCategory}`}
+                    </h4>
+                    <p className="text-[12px] text-[#63716E] max-w-[250px] mt-1 leading-relaxed mx-auto">
                       {emailsStore.length === 0 
-                        ? "This mailbox is empty. Compose a message or load sample emails to preview the inbox."
+                        ? "Start a new conversation with a teammate or load sample messages to preview."
                         : "No messages match your search or active filters."}
                     </p>
                   </div>
@@ -1101,78 +1099,114 @@ export default function InboxPage() {
                         setFilterReadStatus("all");
                         setCurrentCategory("Inbox");
                       }}
-                      className="h-9 px-4 rounded-xl bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] text-xs font-bold shadow-2xs cursor-pointer"
+                      className="h-9 px-4 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold shadow-2xs cursor-pointer"
                     >
                       Reset Filters
                     </button>
                   ) : emailsStore.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={handleSeedDemo}
-                      className="h-9 px-4 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold shadow-2xs cursor-pointer"
-                    >
-                      Load Sample Emails
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleOpenNewMessage}
+                        className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Compose Message</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSeedDemo}
+                        className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer"
+                      >
+                        Load Sample Emails
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               ) : (
                 filteredEmails.map(e => (
-                   <button 
+                   <div
                     key={e.id}
-                    onClick={() => {
-                      setActiveEmailId(e.id);
-                      if (e.unread) {
-                        setEmailsStore(emailsStore.map(mail => 
-                          mail.id === e.id ? { ...mail, unread: false } : mail
-                        ));
-                        window.dispatchEvent(new Event("db_updated"));
-                      }
-                    }}
                     className={cn(
-                      "w-full p-3 sm:p-4 flex gap-3 sm:gap-4 rounded-[12px] transition-all text-left relative border border-transparent",
+                      "w-full py-3.5 px-2.5 sm:p-4 flex gap-3 sm:gap-4 rounded-xl lg:rounded-[12px] transition-all text-left relative border border-transparent",
                       e.id === activeEmailId
                         ? "bg-[#F8FCF3] border-[#E4F2D3]"
-                        : "bg-white hover:bg-[#F8FCF3] border-b border-[#E5E6E6] last:border-b-0 rounded-none last:rounded-b-[12px] first:rounded-t-[12px]",
-                      e.unread && e.id !== activeEmailId && "border-l-[3px] border-l-[#35BFA3]"
+                        : e.unread
+                          ? "bg-[#F9FCF8] hover:bg-[#F4F9F3] border-l-[3px] border-l-[#0E4D41]"
+                          : "bg-white hover:bg-[#F8FCF3]"
                     )}
                    >
+                      <button
+                        type="button"
+                        aria-label={`Open message from ${e.sender}: ${e.title}`}
+                        onClick={() => {
+                          setActiveEmailId(e.id);
+                          if (e.unread) {
+                            setEmailsStore(emailsStore.map(mail =>
+                              mail.id === e.id ? { ...mail, unread: false } : mail
+                            ));
+                            window.dispatchEvent(new Event("db_updated"));
+                          }
+                        }}
+                        className="absolute inset-0 rounded-[inherit] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D41]"
+                      />
                       {e.avatar ? (
-                        <img src={e.avatar} className="h-10 w-10 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
+                        <img src={e.avatar} alt={e.sender || "Sender avatar"} className="h-10 w-10 rounded-full object-cover shrink-0 pointer-events-none relative ring-1 ring-black/5" referrerPolicy="no-referrer" />
                       ) : (
-                        <div className="h-10 w-10 rounded-full bg-[#D4E7D8] flex items-center justify-center shrink-0 text-[#0E4D41] text-[12px] font-bold">
+                        <div className="h-10 w-10 rounded-full bg-[#EFF6EA] border border-[#D4E6D8] flex items-center justify-center shrink-0 text-[#0E4D41] text-[12px] font-bold pointer-events-none relative">
                            {e.initials || (e.sender ? e.sender.substring(0, 2).toUpperCase() : "EM")}
                         </div>
                       )}
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                         <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0 space-y-1 pointer-events-none relative">
+                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                               <span className={cn("text-[14px] truncate text-[#203430]", e.unread ? "font-bold" : "font-medium")}>
+                               <span className={cn("text-[13.5px] sm:text-[14px] truncate text-[#203430]", e.unread ? "font-bold" : "font-semibold")}>
                                  {e.sender}
                                </span>
-                               <Tag className={cn("h-3 w-3 fill-current shrink-0", e.label ? e.label.replace('bg-', 'text-') : "text-gray-400")} />
+                               {e.unread && (
+                                 <span className="text-[10px] font-semibold text-[#0E4D41] shrink-0">
+                                   · Unread
+                                 </span>
+                               )}
                             </div>
-                            <span className="text-[11px] text-[#63716E] shrink-0 font-medium">{e.time}</span>
+                            <span className="text-[11px] text-[#63716E] shrink-0 font-medium tabular-nums">{e.time}</span>
                          </div>
-                         <h4 className={cn("text-[13px] leading-none text-[#203430] truncate", e.unread ? "font-bold" : "font-normal")}>
-                           {e.title}
-                         </h4>
+                         <div className="flex items-center justify-between gap-2">
+                           <h4 className={cn("text-[13px] leading-snug text-[#203430] truncate", e.unread ? "font-bold" : "font-medium")}>
+                             {e.title}
+                           </h4>
+                           {e.tagName && (
+                             <span className="text-[10.5px] font-medium text-[#5E706C] shrink-0 hidden sm:inline">
+                               {e.tagName}
+                             </span>
+                           )}
+                         </div>
                          <div className="flex items-end gap-2">
-                            <p className="text-[12px] text-[#63716E] line-clamp-2 leading-[1.3] flex-1">{e.snippet}</p>
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <p className="text-[12px] text-[#63716E] line-clamp-2 leading-[1.35]">{e.snippet}</p>
+                              {e.tagName && (
+                                <p className="sm:hidden text-[10.5px] font-medium text-[#5E706C]">
+                                  {[e.tagName, e.date].filter(Boolean).join(" · ")}
+                                </p>
+                              )}
+                            </div>
                             <button
+                              type="button"
+                              aria-label={e.starred ? `Unstar ${e.title}` : `Star ${e.title}`}
                               onClick={(evt) => {
                                 evt.stopPropagation();
-                                setEmailsStore(emailsStore.map(mail => 
+                                setEmailsStore(emailsStore.map(mail =>
                                   mail.id === e.id ? { ...mail, starred: !mail.starred } : mail
                                 ));
                                 window.dispatchEvent(new Event("db_updated"));
                               }}
-                              className="p-1 hover:bg-slate-100 rounded shrink-0 text-slate-400 hover:text-[#F8C947]"
+                              className="relative z-10 pointer-events-auto h-8 w-8 flex items-center justify-center hover:bg-[#EFF6EA] rounded-lg shrink-0 text-[#8E9B98] hover:text-[#0E4D41] cursor-pointer"
                             >
-                              <Star className={cn("h-3.5 w-3.5", e.starred ? "fill-[#F8C947] text-[#F8C947]" : "text-[#A4ACAB]")} />
+                              <Star className={cn("h-4 w-4", e.starred ? "fill-[#0E4D41] text-[#0E4D41]" : "text-[#8E9B98]")} />
                             </button>
                          </div>
                       </div>
-                   </button>
+                   </div>
                 ))
               )}
            </div>
@@ -1196,12 +1230,12 @@ export default function InboxPage() {
            ) : (
              <>
                {/* Detail Header */}
-               <div className="bg-[#F7F7F7] rounded-[10px] p-1.5 sm:p-2 flex items-center justify-between gap-2 mb-3 sm:mb-4 relative flex-wrap">
-                  <div className="flex items-center gap-1">
+               <div className="bg-[#F7F9F8] border border-[#EBECEB] rounded-xl p-1.5 sm:p-2 flex items-center justify-between gap-2 mb-3 sm:mb-4 relative">
+                  <div className="flex items-center gap-1 min-w-0">
                      <button 
                        type="button"
                        onClick={() => setActiveEmailId(null)}
-                       className="h-8 lg:h-7 px-2 lg:px-0 lg:w-7 flex items-center justify-center gap-1 text-[#0E4D41] lg:text-[#63716E] hover:text-[#203430] rounded-lg bg-white lg:bg-transparent hover:bg-white transition-colors font-semibold text-[12px] lg:font-normal shadow-2xs lg:shadow-none"
+                       className="h-8 lg:h-7 px-2.5 lg:px-0 lg:w-7 flex items-center justify-center gap-1 text-[#0E4D41] lg:text-[#63716E] hover:text-[#203430] rounded-lg bg-white border border-[#DCE2E0] lg:border-none lg:bg-transparent hover:bg-white transition-colors font-semibold text-[12px] lg:font-normal shadow-2xs lg:shadow-none shrink-0"
                        title="Back to email list / Deselect"
                      >
                         <ArrowLeft className="h-4 w-4" />
@@ -1226,7 +1260,7 @@ export default function InboxPage() {
                      <button 
                        type="button"
                        onClick={handlePrintEmail}
-                       className="h-7 w-7 flex items-center justify-center text-[#63716E] hover:text-[#203430] rounded-lg hover:bg-white transition-colors"
+                       className="hidden sm:flex h-7 w-7 items-center justify-center text-[#63716E] hover:text-[#203430] rounded-lg hover:bg-white transition-colors"
                        title="Print conversation"
                      >
                         <Printer className="h-4 w-4" />
@@ -1988,7 +2022,7 @@ export default function InboxPage() {
         </div>
       </div>
 
-      <footer className="mt-10 py-8 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-6 px-4">
+      <footer className="mt-8 sm:mt-10 pt-6 pb-24 sm:py-8 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 px-4">
          <div className="flex flex-col sm:flex-row items-center gap-6 lg:gap-16 font-sans">
             <p className="text-[12px] font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
             <div className="flex gap-6">
@@ -2870,38 +2904,65 @@ export default function InboxPage() {
       </div>
 
       <MobileQuickActionBar
-        actions={[
-          {
-            id: "inbox-compose",
-            label: "New Message",
-            icon: <Plus className="h-3.5 w-3.5" />,
-            variant: "forest",
-            onClick: handleOpenNewMessage,
-          },
-          {
-            id: "inbox-list",
-            label: "All Mail",
-            icon: <InboxIcon className="h-3.5 w-3.5" />,
-            variant: "neutral",
-            badge: unreadInboxCount,
-            onClick: () => {
-              setCurrentCategory("Inbox");
-              setSelectedLabel(null);
-              setFilterReadStatus("all");
-              setActiveEmailId(null);
-            },
-          },
-          {
-            id: "inbox-unread",
-            label: filterReadStatus === "unread" ? "Show All" : "Unread",
-            icon: <CheckCheck className="h-3.5 w-3.5" />,
-            variant: "neutral",
-            onClick: () => {
-              setFilterReadStatus(prev => prev === "unread" ? "all" : "unread");
-              setActiveEmailId(null);
-            },
-          },
-        ]}
+        actions={
+          activeEmail
+            ? [
+                {
+                  id: "inbox-reply",
+                  label: "Reply",
+                  icon: <Reply className="h-3.5 w-3.5" />,
+                  variant: "forest",
+                  onClick: handleReplyClick,
+                },
+                {
+                  id: "inbox-back",
+                  label: "Inbox",
+                  icon: <InboxIcon className="h-3.5 w-3.5" />,
+                  variant: "neutral",
+                  badge: unreadInboxCount,
+                  onClick: () => setActiveEmailId(null),
+                },
+                {
+                  id: "inbox-compose",
+                  label: "Compose",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "neutral",
+                  onClick: handleOpenNewMessage,
+                },
+              ]
+            : [
+                {
+                  id: "inbox-compose",
+                  label: "Compose",
+                  icon: <Plus className="h-3.5 w-3.5" />,
+                  variant: "forest",
+                  onClick: handleOpenNewMessage,
+                },
+                {
+                  id: "inbox-list",
+                  label: "Inbox",
+                  icon: <InboxIcon className="h-3.5 w-3.5" />,
+                  variant: "neutral",
+                  badge: unreadInboxCount,
+                  onClick: () => {
+                    setCurrentCategory("Inbox");
+                    setSelectedLabel(null);
+                    setFilterReadStatus("all");
+                    setActiveEmailId(null);
+                  },
+                },
+                {
+                  id: "inbox-unread",
+                  label: filterReadStatus === "unread" ? "Show All" : "Unread",
+                  icon: <CheckCheck className="h-3.5 w-3.5" />,
+                  variant: "neutral",
+                  onClick: () => {
+                    setFilterReadStatus(prev => prev === "unread" ? "all" : "unread");
+                    setActiveEmailId(null);
+                  },
+                },
+              ]
+        }
       />
     </AppLayout>
   );

@@ -249,8 +249,8 @@ export function Header({
               aria-label="Quick actions"
               title="Quick actions: Apply Leave, Fix My Punch, Add Task"
               className={cn(
-                "flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#203430] transition-colors relative z-50 cursor-pointer font-semibold text-xs whitespace-nowrap",
-                isOpenQuickActions && "border-[#0E4D41] bg-[#F7F9F8] text-[#0E4D41]"
+                "flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-[#E4F2D3] border border-[#D4E6BE] hover:bg-[#d8e8c5] text-[#0E4D41] transition-colors relative z-50 cursor-pointer font-semibold text-xs whitespace-nowrap",
+                isOpenQuickActions && "border-[#0E4D41]/45 bg-[#d8e8c5]"
               )}
             >
               <Plus className="h-4 w-4 shrink-0" />
@@ -402,8 +402,8 @@ export function Header({
                 setIsOpenNotifications(false);
               }}
               className={cn(
-                "hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#63716E] hover:bg-slate-50 hover:text-slate-800 transition-colors relative z-50 cursor-pointer",
-                isOpenSettings && "bg-[#28C2A9]/10 text-[#0e4d41]"
+                "hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-[#E4F2D3] border border-[#D4E6BE] text-[#0E4D41] hover:bg-[#d8e8c5] transition-colors relative z-50 cursor-pointer",
+                isOpenSettings && "border-[#0E4D41]/45 bg-[#d8e8c5]"
               )}
             >
               <Settings className="h-5 w-5" />
@@ -552,8 +552,8 @@ export function Header({
                 setIsOpenProfile(false);
               }}
               className={cn(
-                "relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl bg-white border border-slate-200 text-[#63716E] hover:bg-slate-50 hover:text-slate-800 transition-colors cursor-pointer z-50",
-                isOpenNotifications && "bg-[#28C2A9]/10 text-[#0e4d41]"
+                "relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl bg-[#E4F2D3] border border-[#D4E6BE] text-[#0E4D41] hover:bg-[#d8e8c5] transition-colors cursor-pointer z-50",
+                isOpenNotifications && "border-[#0E4D41]/45 bg-[#d8e8c5]"
               )}
             >
               <Bell className="h-4.5 w-4.5 sm:h-5 sm:w-5" />

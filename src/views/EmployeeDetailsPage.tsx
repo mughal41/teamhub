@@ -35,6 +35,8 @@ import {
   FileClock,
   Users,
   UserPlus2,
+  AlertTriangle,
+  History,
 } from "lucide-react";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
@@ -46,11 +48,12 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { cn } from "@/src/lib/utils";
-import { useNavigate, useParams, Navigate } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, Navigate } from "react-router-dom";
 import {
   getCollection,
   saveCollection,
   initialEmployees,
+  generateInitialsAvatarDataUri,
   Employee,
   AttendanceRecord,
   LeaveActivityItem,
@@ -79,7 +82,22 @@ import {
   ReportsToSelectDropdown,
   StyledSelectDropdown,
 } from "../components/admin/AdminSelectDropdowns";
+import { TeamHubSelect } from "../components/ui/TeamHubSelect";
+import { EmployeePhotoUploader } from "../components/onboarding/EmployeePhotoUploader";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
+import { OnboardingComplianceAccordion } from "../components/onboarding/OnboardingComplianceAccordion";
+import {
+  computeLifecycleFromOnboarding,
+  createComplianceReviewChecklist,
+  getExpiredDocuments,
+  getProfileOnboardingPhase,
+  isChecklistItemComplete,
+  waiveChecklistItem,
+  type DocumentRecordMeta,
+  type OnboardingChecklistItem,
+} from "../lib/onboardingLifecycle";
+import { getOperationalDateConfig } from "../lib/onboardingPresets";
+import { parseNumericMoney } from "../lib/onboardingValidation";
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -129,6 +147,7 @@ export default function EmployeeDetailsPage({
   selfProfileMode?: boolean;
 }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { id } = useParams<{ id: string }>();
   const { user, canView, canManage } = useAuth();
 
@@ -174,14 +193,24 @@ export default function EmployeeDetailsPage({
     return matchesVisibleName(employee?.name, visible);
   }, [user, employee?.name, canView, isViewingOwnProfile]);
 
-  // Toast message
+  // Toast message & unobtrusive completion notification
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+  const [completionNotice, setCompletionNotice] = React.useState<{
+    title: string;
+    description: string;
+  } | null>(null);
   React.useEffect(() => {
     if (toastMessage) {
       const timer = setTimeout(() => setToastMessage(null), 3000);
       return () => clearTimeout(timer);
     }
   }, [toastMessage]);
+  React.useEffect(() => {
+    if (completionNotice) {
+      const timer = setTimeout(() => setCompletionNotice(null), 6000);
+      return () => clearTimeout(timer);
+    }
+  }, [completionNotice]);
 
   // Dropdown menus states for "..." buttons
   const [activeMenu, setActiveMenu] = React.useState<string | null>(null);
@@ -194,67 +223,125 @@ export default function EmployeeDetailsPage({
   // Calendar month state
   const [calendarMonth, setCalendarMonth] = React.useState("June 2035");
 
-  // Default baseline data for smooth presentation matching Screenshot 2 & 4
-  const defaultPerformanceData: PerformanceRecord[] = [
-    { month: "Jan", score: 70 },
-    { month: "Feb", score: 79 },
-    { month: "Mar", score: 84 },
-    { month: "Apr", score: 74 },
-    { month: "May", score: 68 },
-    { month: "Jun", score: 64 },
-    { month: "Jul", score: 58 },
-    { month: "Aug", score: 67 },
-    { month: "Sep", score: 80.5 },
-    { month: "Oct", score: 74 },
-    { month: "Nov", score: 82 },
-    { month: "Dec", score: 86.75 },
-  ];
+  const isSeededHistoricalEmployee = React.useMemo(
+    () =>
+      initialEmployees.some((e) => e.id === employee.id) &&
+      !employee.onboardingSource &&
+      employee.status !== "Scheduled" &&
+      employee.status !== "Draft",
+    [employee]
+  );
 
-  const defaultHoursData: HoursRecord[] = [
-    { day: "M", time: "8:00", fillHeight: "100%", isThu: false },
-    { day: "T", time: "7:30", fillHeight: "94%", isThu: false },
-    { day: "W", time: "4:00", fillHeight: "50%", isThu: false },
-    { day: "T", time: "8:00", fillHeight: "100%", isThu: true },
-    { day: "F", time: "7:00", fillHeight: "88%", isThu: false },
-    { day: "S", time: "0:00", fillHeight: "0%", isThu: false },
-    { day: "S", time: "0:00", fillHeight: "0%", isThu: false },
-  ];
+  // Default baseline data ONLY for historical seeded employees
+  const defaultPerformanceData: PerformanceRecord[] = React.useMemo(
+    () =>
+      isSeededHistoricalEmployee
+        ? [
+            { month: "Jan", score: 70 },
+            { month: "Feb", score: 79 },
+            { month: "Mar", score: 84 },
+            { month: "Apr", score: 74 },
+            { month: "May", score: 68 },
+            { month: "Jun", score: 64 },
+            { month: "Jul", score: 58 },
+            { month: "Aug", score: 67 },
+            { month: "Sep", score: 80.5 },
+            { month: "Oct", score: 74 },
+            { month: "Nov", score: 82 },
+            { month: "Dec", score: 86.75 },
+          ]
+        : [],
+    [isSeededHistoricalEmployee]
+  );
 
-  const defaultDocuments: DocumentItem[] = [
-    { name: "Performance Evaluation...", size: "1.24 MB", status: "Verified" },
-    { name: "Contract Agreement.pdf", size: "895 KB", status: "Verified" },
-    { name: "Curriculum Vitae.pdf", size: "1.27 MB", status: "Verified" },
-    { name: "Portfolio.pdf", size: "3.68 MB", status: "Verified" },
-  ];
+  const defaultHoursData: HoursRecord[] = React.useMemo(
+    () =>
+      isSeededHistoricalEmployee
+        ? [
+            { day: "M", time: "8:00", fillHeight: "100%", isThu: false },
+            { day: "T", time: "7:30", fillHeight: "94%", isThu: false },
+            { day: "W", time: "4:00", fillHeight: "50%", isThu: false },
+            { day: "T", time: "8:00", fillHeight: "100%", isThu: true },
+            { day: "F", time: "7:00", fillHeight: "88%", isThu: false },
+            { day: "S", time: "0:00", fillHeight: "0%", isThu: false },
+            { day: "S", time: "0:00", fillHeight: "0%", isThu: false },
+          ]
+        : [],
+    [isSeededHistoricalEmployee]
+  );
 
-  const defaultNotes: NoteItem[] = [
-    {
-      title: "Promotion Feedback",
-      date: "10 January 2035",
-      desc: "Promoted from HR Assistant to HR Officer due to consistent performance and leadership in onboarding initiatives.",
-    },
-    {
-      title: "Employee Appreciation",
-      date: "02 May 2035",
-      desc: "Recognized by the Head of HR for successfully leading the Q2 training rollout with a 98% participation rate.",
-    },
-  ];
+  const defaultDocuments: DocumentItem[] = React.useMemo(() => {
+    if (isSeededHistoricalEmployee) {
+      return [
+        { name: "Performance Evaluation...", size: "1.24 MB", status: "Verified" },
+        { name: "Contract Agreement.pdf", size: "895 KB", status: "Verified" },
+        { name: "Curriculum Vitae.pdf", size: "1.27 MB", status: "Verified" },
+        { name: "Portfolio.pdf", size: "3.68 MB", status: "Verified" },
+      ];
+    }
+    return Object.values(employee.uploadedDocs || {}).map((d) => ({
+      name: d.name || d.label,
+      size: d.size || "0 KB",
+      status: d.state,
+    }));
+  }, [employee.uploadedDocs, isSeededHistoricalEmployee]);
 
-  const defaultPayrollConfig: PayrollConfig = {
-    salary: employee.id === "EMP-0178" ? "3,100" : "3,200",
-    allowances: [
-      { label: "Transportation", amount: 120 },
-      { label: "Meal", amount: 110 },
-      { label: "Internet (Hybrid)", amount: 70 },
-    ],
-    benefits: [
-      { label: "Health Insurance", amount: 120 },
-      { label: "Life Insurance", amount: 40 },
-      { label: "Company Device", amount: 65 },
-      { label: "Training Program", amount: 80 },
-      { label: "Fitness Membership", amount: 50 },
-    ],
-  };
+  const defaultNotes: NoteItem[] = React.useMemo(
+    () =>
+      isSeededHistoricalEmployee
+        ? [
+            {
+              title: "Promotion Feedback",
+              date: "10 January 2035",
+              desc: "Promoted from HR Assistant to HR Officer due to consistent performance and leadership in onboarding initiatives.",
+            },
+            {
+              title: "Employee Appreciation",
+              date: "02 May 2035",
+              desc: "Recognized by the Head of HR for successfully leading the Q2 training rollout with a 98% participation rate.",
+            },
+          ]
+        : [],
+    [isSeededHistoricalEmployee]
+  );
+
+  const defaultPayrollConfig: PayrollConfig = React.useMemo(() => {
+    if (isSeededHistoricalEmployee) {
+      return {
+        salary: employee.id === "EMP-0178" ? "3,100" : "3,200",
+        allowances: [
+          { label: "Transportation", amount: 120 },
+          { label: "Meal", amount: 110 },
+          { label: "Internet (Hybrid)", amount: 70 },
+        ],
+        benefits: [
+          { label: "Health Insurance", amount: 120 },
+          { label: "Life Insurance", amount: 40 },
+          { label: "Company Device", amount: 65 },
+          { label: "Training Program", amount: 80 },
+          { label: "Fitness Membership", amount: 50 },
+        ],
+      };
+    }
+    const parsedSalary = parseNumericMoney(employee.salary || "");
+    const allowances: { label: string; amount: number }[] = [];
+    if (employee.allowanceTrans) allowances.push({ label: "Transportation", amount: 120 });
+    if (employee.allowanceMeal) allowances.push({ label: "Meal", amount: 110 });
+    if (employee.allowanceInternet) allowances.push({ label: "Internet (Hybrid)", amount: 70 });
+    const benefits: { label: string; amount: number }[] = [];
+    if (employee.benefitHealth) benefits.push({ label: "Health Insurance", amount: 120 });
+    if (employee.benefitLife) benefits.push({ label: "Life Insurance", amount: 40 });
+    if (employee.benefitDevice) benefits.push({ label: "Company Device", amount: 65 });
+    if (employee.benefitTraining) benefits.push({ label: "Training Program", amount: 80 });
+    if (employee.benefitTuition) benefits.push({ label: "Tuition Support", amount: 100 });
+    if (employee.benefitFitness) benefits.push({ label: "Fitness Membership", amount: 50 });
+    if (employee.benefitMental) benefits.push({ label: "Mental Health Support", amount: 45 });
+    return {
+      salary: parsedSalary > 0 ? parsedSalary.toLocaleString() : "0",
+      allowances,
+      benefits,
+    };
+  }, [employee, isSeededHistoricalEmployee]);
 
   // Persistent per-employee datasets
   const perfStorageKey = `db_employee_perf_${employee.id}`;
@@ -290,7 +377,14 @@ export default function EmployeeDetailsPage({
     setDocuments(getCollection<DocumentItem[]>(`db_employee_docs_${employee.id}`, defaultDocuments));
     setNotes(getCollection<NoteItem[]>(`db_employee_notes_${employee.id}`, defaultNotes));
     setPayrollConfig(getCollection<PayrollConfig>(`db_employee_payroll_${employee.id}`, defaultPayrollConfig));
-  }, [employee.id]);
+  }, [
+    employee.id,
+    defaultPerformanceData,
+    defaultHoursData,
+    defaultDocuments,
+    defaultNotes,
+    defaultPayrollConfig,
+  ]);
 
   // Leaves real-time dataset from db_leaves
   const [leavesStore] = React.useState<LeaveActivityItem[]>(() => {
@@ -326,25 +420,52 @@ export default function EmployeeDetailsPage({
     | null
   >(null);
 
+  const buildPersonalFormState = React.useCallback(
+    () => ({
+      gender:
+        employee.gender ||
+        (isSeededHistoricalEmployee
+          ? employee.id === "EMP-0178"
+            ? "Male"
+            : "Female"
+          : "Not specified"),
+      birthDate:
+        employee.birthDate ||
+        (isSeededHistoricalEmployee ? "28 March 1993" : "Not provided"),
+      email:
+        employee.email ||
+        (isSeededHistoricalEmployee
+          ? employee.id === "EMP-0289"
+            ? "mia.torres@company.com"
+            : `${employee.name.toLowerCase().replace(/\s+/g, ".")}@teamhub.io`
+          : "Not provided"),
+      phone:
+        employee.phone ||
+        (isSeededHistoricalEmployee
+          ? employee.id === "EMP-0289"
+            ? "+62 812-3456-7890"
+            : "+1 (555) 762-3391"
+          : "Not provided"),
+      address:
+        employee.address ||
+        employee.location ||
+        employee.officeLocation ||
+        (isSeededHistoricalEmployee
+          ? employee.id === "EMP-0289"
+            ? "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia"
+            : "Chicago, IL, United States"
+          : "Not provided"),
+    }),
+    [employee, isSeededHistoricalEmployee]
+  );
+
   // Form states for modals
-  const [editPersonalForm, setEditPersonalForm] = React.useState({
-    gender: employee.id === "EMP-0178" ? "Male" : "Female",
-    birthDate: "28 March 1993",
-    email: employee.email || (employee.id === "EMP-0289" ? "mia.torres@company.com" : `${employee.name.toLowerCase().replace(/\s+/g, ".")}@teamhub.io`),
-    phone: employee.phone || (employee.id === "EMP-0289" ? "+62 812-3456-7890" : "+1 (555) 762-3391"),
-    address: employee.location || (employee.id === "EMP-0289" ? "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia" : "Chicago, IL, United States"),
-  });
+  const [editPersonalForm, setEditPersonalForm] = React.useState(buildPersonalFormState);
 
   // Sync personal form when employee changes
   React.useEffect(() => {
-    setEditPersonalForm({
-      gender: employee.id === "EMP-0178" ? "Male" : "Female",
-      birthDate: "28 March 1993",
-      email: employee.email || (employee.id === "EMP-0289" ? "mia.torres@company.com" : `${employee.name.toLowerCase().replace(/\s+/g, ".")}@teamhub.io`),
-      phone: employee.phone || (employee.id === "EMP-0289" ? "+62 812-3456-7890" : "+1 (555) 762-3391"),
-      address: employee.location || (employee.id === "EMP-0289" ? "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia" : "Chicago, IL, United States"),
-    });
-  }, [employee]);
+    setEditPersonalForm(buildPersonalFormState());
+  }, [buildPersonalFormState]);
 
   const [newDocForm, setNewDocForm] = React.useState({
     name: "",
@@ -396,14 +517,14 @@ export default function EmployeeDetailsPage({
 
   // Performance calculations
   const performanceAverage = React.useMemo(() => {
-    if (performanceData.length === 0) return "86.75";
+    if (performanceData.length === 0) return null;
     const lastItem = performanceData[performanceData.length - 1];
-    return Number(lastItem.score || 86.75).toFixed(2);
+    return Number(lastItem.score || 0).toFixed(2);
   }, [performanceData]);
 
   // Hours logged calculations
   const totalLoggedMinutes = React.useMemo(() => {
-    if (hoursData.length === 0) return 2070; // 34h 30m
+    if (hoursData.length === 0) return 0;
     return hoursData.reduce((acc, curr) => {
       const [h, m] = (curr.time || "0:00").split(":").map(Number);
       return acc + (h || 0) * 60 + (m || 0);
@@ -416,9 +537,8 @@ export default function EmployeeDetailsPage({
     return { hours, mins };
   }, [totalLoggedMinutes]);
 
-  // Calendar cells generation matching Screenshot 1
+  // Calendar cells generation
   const calendarCells = React.useMemo(() => {
-    // If real attendance records exist in db_attendance, use them; otherwise use standard shift records
     const hasCustomAttendance = userAttendance.length > 0;
 
     const baseShiftTypes: Record<number, "present" | "late" | "on-leave" | "absent"> = {
@@ -465,16 +585,16 @@ export default function EmployeeDetailsPage({
           else if (match.status === "On Leave") type = "on-leave";
           else if (match.status === "Absent") type = "absent";
         }
-      } else {
+      } else if (isSeededHistoricalEmployee) {
         type = baseShiftTypes[d];
       }
 
       cells.push({ day: d, isMuted: false, type });
     }
     return cells;
-  }, [userAttendance]);
+  }, [isSeededHistoricalEmployee, userAttendance]);
 
-  // Counts for attendance legend matching Screenshot 1
+  // Counts for attendance legend
   const attendanceCounts = React.useMemo(() => {
     let present = 0, late = 0, onLeave = 0, absent = 0;
     calendarCells.forEach((c) => {
@@ -488,7 +608,7 @@ export default function EmployeeDetailsPage({
     return { present, late, onLeave, absent };
   }, [calendarCells]);
 
-  // Leaves metrics matching Screenshot 1
+  // Leaves metrics
   const leavesStats = React.useMemo(() => {
     const annualTaken = userLeaves
       .filter((l) => l.type?.toLowerCase().includes("annual"))
@@ -500,10 +620,15 @@ export default function EmployeeDetailsPage({
       .filter((l) => l.type?.toLowerCase().includes("sick"))
       .reduce((acc, l) => acc + (parseInt(l.duration) || 1), 0);
 
+    const anyRealLeaves = annualTaken > 0 || casualTaken > 0 || sickTaken > 0;
     return [
       {
         title: "All Leaves",
-        val: annualTaken > 0 || casualTaken > 0 || sickTaken > 0 ? annualTaken + casualTaken + sickTaken : 14,
+        val: anyRealLeaves
+          ? annualTaken + casualTaken + sickTaken
+          : isSeededHistoricalEmployee
+            ? 14
+            : 0,
         total: 20,
         unit: "Days",
         color: "#0E4D41",
@@ -513,7 +638,7 @@ export default function EmployeeDetailsPage({
       },
       {
         title: "Annual Leaves",
-        val: annualTaken > 0 ? annualTaken : 10,
+        val: annualTaken > 0 ? annualTaken : isSeededHistoricalEmployee ? 10 : 0,
         total: 15,
         unit: "Days",
         color: "#0E4D41",
@@ -523,7 +648,7 @@ export default function EmployeeDetailsPage({
       },
       {
         title: "Casual Leaves",
-        val: casualTaken > 0 ? casualTaken : 8,
+        val: casualTaken > 0 ? casualTaken : isSeededHistoricalEmployee ? 8 : 0,
         total: 24,
         unit: "Hours",
         color: "#0E4D41",
@@ -533,7 +658,7 @@ export default function EmployeeDetailsPage({
       },
       {
         title: "Sick Leaves",
-        val: sickTaken > 0 ? sickTaken : 3,
+        val: sickTaken > 0 ? sickTaken : isSeededHistoricalEmployee ? 3 : 0,
         total: 4,
         unit: "Days",
         color: "#0E4D41",
@@ -542,7 +667,7 @@ export default function EmployeeDetailsPage({
         baseStroke: "#E4F2D3",
       },
     ];
-  }, [userLeaves]);
+  }, [isSeededHistoricalEmployee, userLeaves]);
 
   // Actions handlers
   const handleSavePersonal = (e: React.FormEvent) => {
@@ -551,9 +676,12 @@ export default function EmployeeDetailsPage({
       emp.id === employee.id
         ? {
             ...emp,
+            gender: editPersonalForm.gender,
+            birthDate: editPersonalForm.birthDate,
             email: editPersonalForm.email,
             phone: editPersonalForm.phone,
             location: editPersonalForm.address,
+            address: editPersonalForm.address,
           }
         : emp
     );
@@ -569,12 +697,19 @@ export default function EmployeeDetailsPage({
     const docName = newDocForm.name.endsWith(".pdf")
       ? newDocForm.name
       : `${newDocForm.name}.pdf`;
-    const updated = [{ name: docName, size: newDocForm.size || "1.2 MB", status: "Verified" }, ...documents];
+    const updated = [
+      {
+        name: docName,
+        size: newDocForm.size || "1.2 MB",
+        status: "Selected Locally (Demo Metadata Only)",
+      },
+      ...documents,
+    ];
     setDocuments(updated);
     saveCollection(docsStorageKey, updated);
     setNewDocForm({ name: "", size: "1.2 MB" });
     setModalType(null);
-    setToastMessage("Document uploaded successfully!");
+    setToastMessage("Document metadata saved locally (Demo Mode).");
   };
 
   const handleAddNote = (e: React.FormEvent) => {
@@ -694,21 +829,11 @@ export default function EmployeeDetailsPage({
 
   const handleSavePayroll = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanSalary = payrollSalary.replace(/[^0-9.]/g, "") || "3200";
+    const cleanSalary = payrollSalary.replace(/[^0-9.]/g, "") || "0";
     const newConfig: PayrollConfig = {
       salary: Number(cleanSalary).toLocaleString(),
-      allowances: [
-        { label: "Transportation", amount: 120 },
-        { label: "Meal", amount: 110 },
-        { label: "Internet (Hybrid)", amount: 70 },
-      ],
-      benefits: [
-        { label: "Health Insurance", amount: 120 },
-        { label: "Life Insurance", amount: 40 },
-        { label: "Company Device", amount: 65 },
-        { label: "Training Program", amount: 80 },
-        { label: "Fitness Membership", amount: 50 },
-      ],
+      allowances: payrollConfig.allowances,
+      benefits: payrollConfig.benefits,
     };
     setPayrollConfig(newConfig);
     saveCollection(payrollStorageKey, newConfig);
@@ -725,9 +850,9 @@ export default function EmployeeDetailsPage({
   }, [payrollConfig.benefits]);
 
   const totalMonthlyValue = React.useMemo(() => {
-    const base = parseInt(payrollConfig.salary.replace(/,/g, "")) || 3200;
-    return base + totalAllowances + totalBenefits;
-  }, [payrollConfig.salary, totalAllowances, totalBenefits]);
+    const base = parseInt(payrollConfig.salary.replace(/,/g, "")) || 0;
+    return base + totalAllowances;
+  }, [payrollConfig.salary, totalAllowances]);
 
   const canSeeSalary = canView("payroll");
   const canEditEmployee = canManage("employees");
@@ -740,8 +865,457 @@ export default function EmployeeDetailsPage({
   const [accountAuditLogs, setAccountAuditLogs] = React.useState(() => getAuditLogs());
   const [isAssignTeamOpen, setIsAssignTeamOpen] = React.useState(false);
 
+  const [waiveTargetId, setWaiveTargetId] = React.useState<string | null>(null);
+  const [waiveReason, setWaiveReason] = React.useState("");
+  const [waiveError, setWaiveError] = React.useState<string | null>(null);
+  const [bankInputTargetId, setBankInputTargetId] = React.useState<string | null>(null);
+  const [bankFormName, setBankFormName] = React.useState("");
+  const [bankFormAccount, setBankFormAccount] = React.useState("");
+  const [bankFormError, setBankFormError] = React.useState<string | null>(null);
+  const [showOnboardingHistoryModal, setShowOnboardingHistoryModal] = React.useState(false);
+
+  const operationalDateISO = getOperationalDateConfig().operationalTodayISO;
+  const onboardingPhase = React.useMemo(
+    () => getProfileOnboardingPhase(employee, operationalDateISO),
+    [employee, operationalDateISO]
+  );
+  const expiredDocs = React.useMemo(
+    () => getExpiredDocuments(employee.uploadedDocs || {}, operationalDateISO),
+    [employee.uploadedDocs, operationalDateISO]
+  );
+
+  // Onboarding accordion collapsed by default; resets when switching employees unless ?focus= is supplied
+  const focusParam = searchParams.get("focus");
+  const [isAccordionExpanded, setIsAccordionExpanded] = React.useState<boolean>(() =>
+    Boolean(focusParam)
+  );
+  const prevEmpIdRef = React.useRef(employee.id);
+  React.useEffect(() => {
+    if (prevEmpIdRef.current !== employee.id) {
+      prevEmpIdRef.current = employee.id;
+      setIsAccordionExpanded(Boolean(searchParams.get("focus")));
+      setBankInputTargetId(null);
+      setWaiveTargetId(null);
+      setCompletionNotice(null);
+    }
+  }, [employee.id, searchParams]);
+
+  // Support deep linking from OnboardingConfirmationView next-step cards (?focus=checklist|payroll|policy)
+  React.useEffect(() => {
+    if (!focusParam) return;
+    setIsAccordionExpanded(true);
+    const isContractor = employee.type === "Contract" || employee.type === "Freelance";
+    if (focusParam === "payroll" && !employee.bankAccount && !isContractor) {
+      setBankInputTargetId("chk-payroll-bank");
+      setBankFormName(employee.bankName || "");
+      setBankFormAccount("");
+      setBankFormError(null);
+    }
+    const timer = window.setTimeout(() => {
+      const firstBlocker = (employee.onboardingChecklist || []).find(
+        (item) =>
+          (item.tier === "required_before_activation" ||
+            item.tier === "required_before_creation") &&
+          !isChecklistItemComplete(
+            item,
+            employee.uploadedDocs || {},
+            !employee.bankAccount && !isContractor
+          )
+      );
+      const targetEl =
+        focusParam === "payroll"
+          ? document.getElementById("checklist-row-chk-payroll-bank") ||
+            document.getElementById("onboarding-readiness-section")
+          : focusParam === "policy"
+            ? document.getElementById("checklist-row-chk-ack-handbook") ||
+              document.getElementById("onboarding-readiness-section")
+            : focusParam === "checklist" && firstBlocker
+              ? document.getElementById(`checklist-row-${firstBlocker.id}`) ||
+                document.getElementById("onboarding-readiness-section")
+              : document.getElementById("onboarding-readiness-section");
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetEl.classList.add("ring-2", "ring-[#0E4D41]/40", "ring-offset-1");
+        const primaryBtn = targetEl.querySelector<HTMLButtonElement>(
+          'button[data-row-primary="true"]'
+        );
+        if (focusParam !== "payroll" && primaryBtn) {
+          primaryBtn.focus({ preventScroll: true });
+        }
+        window.setTimeout(() => {
+          targetEl.classList.remove("ring-2", "ring-[#0E4D41]/40", "ring-offset-1");
+        }, 1600);
+      }
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("focus");
+      setSearchParams(nextParams, { replace: true });
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [
+    focusParam,
+    employee.bankAccount,
+    employee.bankName,
+    employee.type,
+    employee.onboardingChecklist,
+    employee.uploadedDocs,
+    searchParams,
+    setSearchParams,
+  ]);
+
+  const handleAvatarChange = (nextDataUrl: string) => {
+    const resolvedAvatar = nextDataUrl || generateInitialsAvatarDataUri(employee.name);
+    const updatedEmployees = employeeStore.map((emp) =>
+      emp.id === employee.id ? { ...emp, avatar: resolvedAvatar } : emp
+    );
+    setEmployeeStore(updatedEmployees);
+    saveCollection("db_employees", updatedEmployees);
+
+    if (isViewingOwnProfile) {
+      try {
+        const savedInfo = JSON.parse(localStorage.getItem("db_personal_info") || "{}");
+        if (savedInfo && typeof savedInfo === "object") {
+          savedInfo.profileImage = nextDataUrl;
+          localStorage.setItem("db_personal_info", JSON.stringify(savedInfo));
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    window.dispatchEvent(new Event("db_updated"));
+    window.dispatchEvent(new Event("storage"));
+    setToastMessage(nextDataUrl ? "Employee photo updated." : "Reverted to initials avatar.");
+  };
+
+  const persistOnboardingUpdate = (
+    nextChecklist: OnboardingChecklistItem[],
+    nextUploadedDocs: Record<string, DocumentRecordMeta>,
+    actionSummary: string,
+    empPatch?: Partial<Employee>
+  ) => {
+    const opDate = getOperationalDateConfig().operationalTodayISO;
+    const mergedEmployee: Employee = { ...employee, ...(empPatch || {}) };
+    const isContractor =
+      mergedEmployee.type === "Contract" || mergedEmployee.type === "Freelance";
+    const bankMissingHold = !mergedEmployee.bankAccount && !isContractor;
+    const baseSalaryNum =
+      parseNumericMoney(mergedEmployee.salary || "") ||
+      parseNumericMoney(payrollConfig.salary) ||
+      0;
+
+    const nextLifecycle = computeLifecycleFromOnboarding({
+      joinDateISO: mergedEmployee.joinDateISO || opDate,
+      operationalDateISO: opDate,
+      empActive: mergedEmployee.empActive !== false && mergedEmployee.status !== "Suspended",
+      baseSalary: baseSalaryNum,
+      salaryPendingFinanceApproval:
+        mergedEmployee.salaryBandStatus === "Pending Finance Approval",
+      bankMissingHold,
+      inviteRequested: false,
+      checklist: nextChecklist,
+      uploadedDocs: nextUploadedDocs,
+      isCancelled:
+        mergedEmployee.status === "Cancelled" ||
+        mergedEmployee.lifecycle?.recordStatus === "Cancelled",
+      hasWorkEmail: Boolean(mergedEmployee.email),
+    });
+
+    const completedTimestamp =
+      nextLifecycle.onboardingStatus === "Completed"
+        ? mergedEmployee.onboardingCompletedAt || new Date().toISOString()
+        : mergedEmployee.onboardingCompletedAt;
+
+    const updatedEmployees = employeeStore.map((emp) =>
+      emp.id === employee.id
+        ? {
+            ...emp,
+            ...(empPatch || {}),
+            status: nextLifecycle.recordStatus,
+            lifecycle: nextLifecycle,
+            onboardingChecklist: nextChecklist,
+            uploadedDocs: nextUploadedDocs,
+            onboardingCompletedAt: completedTimestamp,
+          }
+        : emp
+    );
+    setEmployeeStore(updatedEmployees);
+    saveCollection("db_employees", updatedEmployees);
+    window.dispatchEvent(new Event("db_updated"));
+
+    const docsList: DocumentItem[] = Object.values(nextUploadedDocs).map((d) => ({
+      name: d.name || d.label,
+      size: d.size || "0 KB",
+      status: d.state,
+    }));
+    if (docsList.length > 0) {
+      setDocuments(docsList);
+      saveCollection(docsStorageKey, docsList);
+    }
+
+    const mandatoryItems = nextChecklist.filter((c) => c.tier !== "optional");
+    const allMandatoryResolved =
+      (mandatoryItems.length > 0 &&
+        mandatoryItems.every((c) =>
+          isChecklistItemComplete(c, nextUploadedDocs, bankMissingHold)
+        )) ||
+      (mandatoryItems.length === 0 && nextChecklist.length > 0 && !bankMissingHold);
+    const hasExpiredAfter = getExpiredDocuments(nextUploadedDocs, opDate).length > 0;
+    const completedFinalStep =
+      allMandatoryResolved &&
+      !hasExpiredAfter &&
+      nextLifecycle.complianceReadiness !== "Restricted (Blocked)" &&
+      onboardingPhase === "in_progress";
+
+    logAuditEvent({
+      actor: user?.name || "HR Manager",
+      actorRole: user?.roleId || "hr_manager",
+      category: "employees",
+      action: "Onboarding Compliance Update",
+      target: `${employee.name} (${employee.id})`,
+      details: `${actionSummary} · Status: ${nextLifecycle.recordStatus} · Compliance: ${nextLifecycle.complianceReadiness}`,
+      severity: "info",
+    });
+
+    if (completedFinalStep) {
+      setToastMessage(null);
+      setCompletionNotice({
+        title: "Onboarding requirements completed.",
+        description:
+          nextLifecycle.recordStatus === "Scheduled"
+            ? `All applicable mandatory onboarding requirements have been resolved. Profile remains Scheduled until ${mergedEmployee.joinDate}.`
+            : "All applicable mandatory onboarding requirements have been resolved.",
+      });
+    } else {
+      setToastMessage(`${actionSummary} — Status: ${nextLifecycle.recordStatus}`);
+    }
+  };
+
+  const handleCompleteOrVerifyItem = (item: OnboardingChecklistItem) => {
+    // Bank requirement cannot be falsely checked off while disbursement bank details are missing
+    const isContractor = employee.type === "Contract" || employee.type === "Freelance";
+    if (item.id === "chk-payroll-bank" && !employee.bankAccount && !isContractor) {
+      setBankInputTargetId((curr) => (curr === item.id ? null : item.id));
+      setBankFormName(employee.bankName || "");
+      setBankFormAccount("");
+      setBankFormError(null);
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const actor = user?.name || "HR Manager";
+    const nextChecklist = (employee.onboardingChecklist || []).map((c) =>
+      c.id === item.id
+        ? { ...c, completed: true, completedAt: now, completedBy: actor }
+        : c
+    );
+    const nextDocs = { ...(employee.uploadedDocs || {}) };
+    if (item.docSlotId) {
+      const existingDoc = nextDocs[item.docSlotId];
+      nextDocs[item.docSlotId] = {
+        slotId: item.docSlotId,
+        label: existingDoc?.label || item.label,
+        name:
+          existingDoc?.name ||
+          `${item.label.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_verified_demo.pdf`,
+        size: existingDoc?.size || "420 KB",
+        mimeType: existingDoc?.mimeType || "application/pdf",
+        state: "Verified",
+        tier: item.tier,
+        localDemoOnly: true,
+        verifiedBy: actor,
+        updatedAt: now,
+        expiresAt:
+          existingDoc?.expiresAt && existingDoc.expiresAt < operationalDateISO
+            ? undefined
+            : existingDoc?.expiresAt,
+        statutoryLocked: item.statutoryLocked,
+      };
+    }
+    persistOnboardingUpdate(nextChecklist, nextDocs, `Verified "${item.label}"`);
+  };
+
+  const handleSaveInlineBankDetails = (item: OnboardingChecklistItem) => {
+    const trimmedBank = bankFormName.trim();
+    const cleanDigits = bankFormAccount.replace(/\s+/g, "");
+    if (trimmedBank.length < 2) {
+      setBankFormError("Enter the bank or financial institution name.");
+      return;
+    }
+    if (cleanDigits.length < 4) {
+      setBankFormError("Enter at least the last 4 account characters/digits.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const maskedAccount = `•••• ${cleanDigits.slice(-4)}`;
+    const nextChecklist = (employee.onboardingChecklist || []).map((c) =>
+      c.id === item.id
+        ? { ...c, completed: true, completedAt: now, completedBy: user?.name || "HR Manager" }
+        : c
+    );
+    setBankInputTargetId(null);
+    setBankFormName("");
+    setBankFormAccount("");
+    setBankFormError(null);
+
+    persistOnboardingUpdate(
+      nextChecklist,
+      employee.uploadedDocs || {},
+      `Added masked disbursement bank (${trimmedBank} ${maskedAccount})`,
+      {
+        bankName: trimmedBank,
+        bankAccount: maskedAccount,
+        payrollBankVerifiedAt: now,
+      }
+    );
+  };
+
+  const handleAttachDocToChecklistItem = (
+    item: OnboardingChecklistItem,
+    file: File
+  ) => {
+    if (!item.docSlotId) return;
+    const now = new Date().toISOString();
+    const sizeLabel =
+      file.size >= 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    const nextChecklist = (employee.onboardingChecklist || []).map((c) =>
+      c.id === item.id ? { ...c, completed: false, waived: false } : c
+    );
+    const nextDocs: Record<string, DocumentRecordMeta> = {
+      ...(employee.uploadedDocs || {}),
+      [item.docSlotId]: {
+        slotId: item.docSlotId,
+        label: item.label,
+        name: file.name,
+        size: sizeLabel,
+        mimeType: file.type || "application/pdf",
+        state: "Selected Locally",
+        tier: item.tier,
+        localDemoOnly: true,
+        updatedAt: now,
+        statutoryLocked: item.statutoryLocked,
+      },
+    };
+    persistOnboardingUpdate(
+      nextChecklist,
+      nextDocs,
+      `Attached "${file.name}" for ${item.label} (awaiting verification)`
+    );
+  };
+
+  const handleDeferChecklistItem = (item: OnboardingChecklistItem) => {
+    if (
+      !item.docSlotId ||
+      item.tier === "required_before_activation" ||
+      item.tier === "required_before_creation"
+    ) {
+      return;
+    }
+    const now = new Date().toISOString();
+    const existing = employee.uploadedDocs?.[item.docSlotId];
+    const nextChecklist = (employee.onboardingChecklist || []).map((c) =>
+      c.id === item.id ? { ...c, completed: false } : c
+    );
+    const nextDocs: Record<string, DocumentRecordMeta> = {
+      ...(employee.uploadedDocs || {}),
+      [item.docSlotId]: {
+        slotId: item.docSlotId,
+        label: existing?.label || item.label,
+        name: existing?.name || "Deferred for post-start collection",
+        size: existing?.size || "0 KB",
+        state: "Completed Later",
+        tier: item.tier,
+        localDemoOnly: true,
+        updatedAt: now,
+        statutoryLocked: item.statutoryLocked,
+      },
+    };
+    persistOnboardingUpdate(
+      nextChecklist,
+      nextDocs,
+      `Deferred "${item.label}" for follow-up`
+    );
+  };
+
+  const handleRecordPolicyBriefing = (item: OnboardingChecklistItem) => {
+    const now = new Date().toISOString();
+    const actor = user?.name || "HR Manager";
+    const nextChecklist = (employee.onboardingChecklist || []).map((c) =>
+      c.id === item.id
+        ? { ...c, completed: true, completedAt: now, completedBy: actor }
+        : c
+    );
+    const existingAcks = employee.policyAcknowledgements || [];
+    const hasHandbookAck = existingAcks.some((a) => a.id === "ack-handbook");
+    const nextAcks = hasHandbookAck
+      ? existingAcks.map((a) =>
+          a.id === "ack-handbook"
+            ? {
+                ...a,
+                acknowledged: true,
+                acknowledgedAt: now,
+                acknowledgedBy: actor,
+                acknowledgementScope: "hr_recorded" as const,
+              }
+            : a
+        )
+      : [
+          ...existingAcks,
+          {
+            id: "ack-handbook",
+            title: "Employee Handbook & Privacy Policy",
+            acknowledged: true,
+            acknowledgedAt: now,
+            acknowledgedBy: actor,
+            acknowledgementScope: "hr_recorded" as const,
+          },
+        ];
+    persistOnboardingUpdate(
+      nextChecklist,
+      employee.uploadedDocs || {},
+      `Recorded HR briefing for "${item.label}"`,
+      { policyAcknowledgements: nextAcks }
+    );
+  };
+
+  const handleStartComplianceReview = () => {
+    const actor = user?.name || "HR Manager";
+    const now = new Date().toISOString();
+    const reviewChecklist = createComplianceReviewChecklist(employee, operationalDateISO);
+    persistOnboardingUpdate(
+      reviewChecklist,
+      employee.uploadedDocs || {},
+      "Started compliance review",
+      {
+        complianceReviewStartedAt: now,
+        complianceReviewStartedBy: actor,
+        onboardingSummaryDismissed: false,
+      }
+    );
+  };
+
+  const handleConfirmWaive = (itemId: string) => {
+    const res = waiveChecklistItem(
+      employee.onboardingChecklist || [],
+      employee.uploadedDocs || {},
+      itemId,
+      waiveReason,
+      user?.name || "HR Manager"
+    );
+    if (!res.ok) {
+      setWaiveError(res.error || "Unable to waive item.");
+      return;
+    }
+    setWaiveTargetId(null);
+    setWaiveReason("");
+    setWaiveError(null);
+    persistOnboardingUpdate(res.checklist, res.uploadedDocs, "Waived onboarding requirement");
+  };
+
   React.useEffect(() => {
     const syncGov = () => {
+      setEmployeeStore(getCollection<Employee[]>("db_employees", initialEmployees));
       setGovernanceMap(getUserGovernanceMap());
       setOrgRoles(getOrgRoles());
       setAccountAuditLogs(getAuditLogs());
@@ -783,6 +1357,35 @@ export default function EmployeeDetailsPage({
           </div>
         )}
 
+        {/* Unobtrusive Completion Notification when final mandatory requirement is resolved */}
+        {completionNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-16 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 max-w-md bg-white border border-[#CFE5C6] text-[#203430] px-4 py-3 rounded-xl shadow-lg flex items-start gap-3 animate-fade-up"
+          >
+            <div className="h-8 w-8 rounded-lg bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center shrink-0 mt-0.5">
+              <CheckCircle2 className="h-4.5 w-4.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-[#203430]">
+                {completionNotice.title}
+              </p>
+              <p className="text-[11.5px] text-[#5F6F6B] mt-0.5 leading-snug">
+                {completionNotice.description}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCompletionNotice(null)}
+              aria-label="Dismiss completion notification"
+              className="p-1 rounded-md text-[#63716E] hover:bg-[#F4F6F5] cursor-pointer shrink-0"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Top Header Row */}
         <div className="flex items-center gap-3">
           <button
@@ -795,8 +1398,13 @@ export default function EmployeeDetailsPage({
           </button>
           <div>
             <h1 className="font-display text-[20px] sm:text-[24px] font-bold text-[#203430] leading-tight">
-              {selfProfileMode ? "My Employee Profile" : "Employee Details"}
+              {selfProfileMode ? "My Employee Profile" : employee.name}
             </h1>
+            {!selfProfileMode && (
+              <p className="text-xs text-[#63716E] mt-0.5">
+                {employee.role} · {employee.dept} · {employee.id}
+              </p>
+            )}
             <div className="flex items-center gap-1.5 text-[11px] text-[#63716E] mt-0.5">
               <span
                 onClick={() => navigate("/")}
@@ -823,6 +1431,118 @@ export default function EmployeeDetailsPage({
           </div>
         </div>
 
+        {/* Lifecycle-Aware Conditional Onboarding & Compliance Readiness */}
+        {!isSystemAdmin &&
+          (canEditEmployee || isViewingOwnProfile) &&
+          onboardingPhase === "compliance_alert" && (
+            <section
+              aria-label="Compliance Alert"
+              className="bg-amber-50/60 rounded-2xl px-5 py-4 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <h2 className="text-[15px] font-semibold text-[#203430]">
+                    Document Renewal Needed ({expiredDocs.length})
+                  </h2>
+                  <p className="text-xs text-[#63716E] leading-relaxed">
+                    {expiredDocs
+                      .map((d) => `${d.label}${d.expiresAt ? ` (expired ${d.expiresAt})` : ""}`)
+                      .join(" · ")}
+                    . Completed onboarding history remains preserved.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowOnboardingHistoryModal(true)}
+                  className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-xs font-semibold text-[#203430] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <History className="h-3.5 w-3.5 text-[#0E4D41]" />
+                  View Onboarding History
+                </button>
+                {canEditEmployee && expiredDocs[0] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const doc = expiredDocs[0];
+                      const nextDocs = { ...(employee.uploadedDocs || {}) };
+                      nextDocs[doc.slotId] = {
+                        ...doc,
+                        state: "Verified",
+                        expiresAt: undefined,
+                        verifiedBy: user?.name || "HR Manager",
+                        updatedAt: new Date().toISOString(),
+                      };
+                      persistOnboardingUpdate(
+                        employee.onboardingChecklist || [],
+                        nextDocs,
+                        `Renewed "${doc.label}" (Demo)`
+                      );
+                    }}
+                    className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Mark Renewed (Demo)
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
+        {!isSystemAdmin &&
+          (canEditEmployee || isViewingOwnProfile) &&
+          onboardingPhase === "in_progress" && (
+            <OnboardingComplianceAccordion
+              employee={employee}
+              operationalDateISO={operationalDateISO}
+              canEditEmployee={canEditEmployee}
+              isExpanded={isAccordionExpanded}
+              onToggleExpand={() => setIsAccordionExpanded((prev) => !prev)}
+              onCompleteOrVerifyItem={handleCompleteOrVerifyItem}
+              onAttachDoc={handleAttachDocToChecklistItem}
+              onDeferItem={handleDeferChecklistItem}
+              onRecordPolicyBriefing={handleRecordPolicyBriefing}
+              bankInputTargetId={bankInputTargetId}
+              bankFormName={bankFormName}
+              bankFormAccount={bankFormAccount}
+              bankFormError={bankFormError}
+              onBankFormNameChange={(val) => {
+                setBankFormName(val);
+                setBankFormError(null);
+              }}
+              onBankFormAccountChange={(val) => {
+                setBankFormAccount(val);
+                setBankFormError(null);
+              }}
+              onSaveInlineBankDetails={handleSaveInlineBankDetails}
+              onCloseBankForm={() => {
+                setBankInputTargetId(null);
+                setBankFormError(null);
+              }}
+              waiveTargetId={waiveTargetId}
+              waiveReason={waiveReason}
+              waiveError={waiveError}
+              onStartWaive={(itemId) => {
+                setWaiveTargetId(itemId);
+                setWaiveReason("");
+                setWaiveError(null);
+              }}
+              onWaiveReasonChange={(val) => {
+                setWaiveReason(val);
+                setWaiveError(null);
+              }}
+              onConfirmWaive={handleConfirmWaive}
+              onOpenHistory={() => setShowOnboardingHistoryModal(true)}
+              onResumeDraft={(draftId) =>
+                navigate(`/employees/new?draftId=${encodeURIComponent(draftId)}`)
+              }
+            />
+          )}
+
         {/* 3-Column Layout: Left (Col-3), Center (Col-6), Right (Col-3)
             Using items-stretch & h-full so all 3 columns align at the bottom with ZERO whitespace gaps */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
@@ -833,17 +1553,39 @@ export default function EmployeeDetailsPage({
             {/* Employment Info Card */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col items-center text-center shrink-0">
               {/* Avatar in Neutral Container */}
-              <div className="w-24 h-24 sm:w-[140px] sm:h-[140px] rounded-2xl bg-[#F7F9F8] border border-[#DCE2E0] p-1 flex items-center justify-center overflow-hidden mb-3 sm:mb-3.5 shadow-2xs">
-                <img
-                  src={
-                    employee.avatar ||
-                    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=200&h=200&q=80"
-                  }
-                  alt={employee.name}
-                  className="w-full h-full rounded-[14px] object-cover"
-                  referrerPolicy="no-referrer"
-                />
+              <div className="w-24 h-24 sm:w-[140px] sm:h-[140px] rounded-2xl bg-[#F7F9F8] border border-[#DCE2E0] p-1 flex items-center justify-center overflow-hidden mb-2.5 shadow-2xs">
+                {employee.avatar ? (
+                  <img
+                    src={employee.avatar}
+                    alt={employee.name}
+                    className="w-full h-full rounded-[14px] object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-full h-full rounded-[14px] bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center font-display text-3xl font-bold">
+                    {employee.name
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((p) => p[0])
+                      .join("")
+                      .toUpperCase() || "NE"}
+                  </div>
+                )}
               </div>
+
+              {canEditPersonal && (
+                <div className="mb-3">
+                  <EmployeePhotoUploader
+                    variant="inline-button"
+                    shape="rounded"
+                    value={employee.avatar}
+                    employeeName={employee.name}
+                    label="Update Employee Photo"
+                    onChange={handleAvatarChange}
+                  />
+                </div>
+              )}
 
               {/* Name */}
               <h2 className="font-display text-lg font-bold text-[#203430] mb-0.5">
@@ -947,7 +1689,7 @@ export default function EmployeeDetailsPage({
                     onOpenChange={(next) => setActiveMenu(next ? "personal" : null)}
                     title="Personal Info"
                     subtitle={employee.name}
-                    desktopMenuWidthClass="w-48"
+                    desktopMenuWidthClass="w-56"
                     triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
                     actions={[
                       {
@@ -957,6 +1699,22 @@ export default function EmployeeDetailsPage({
                         hidden: !canEditPersonal,
                         tone: "primary",
                         onClick: () => setModalType("edit-personal"),
+                      },
+                      {
+                        label: "Start Compliance Review",
+                        description: "Initiate verification checklist",
+                        icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                        hidden: !canEditEmployee || onboardingPhase !== "none",
+                        onClick: handleStartComplianceReview,
+                      },
+                      {
+                        label: "View Onboarding History",
+                        description: "Verified records & policy history",
+                        icon: <History className="h-3.5 w-3.5" />,
+                        hidden:
+                          onboardingPhase === "none" &&
+                          !(employee.onboardingChecklist && employee.onboardingChecklist.length > 0),
+                        onClick: () => setShowOnboardingHistoryModal(true),
                       },
                       {
                         label: "Copy Contact Info",
@@ -1043,17 +1801,43 @@ export default function EmployeeDetailsPage({
                       </p>
                     </div>
                   </div>
+
+                  {(employee.emergencyName || employee.emergencyPhone) && (
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-[#F8FCF3] text-[#35BFA3] flex items-center justify-center shrink-0 mt-0.5">
+                        <Phone className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-[#63716E]">Emergency Contact</p>
+                        <p className="text-sm font-semibold text-[#203430] leading-snug">
+                          {employee.emergencyName || "Contact"}
+                          {employee.emergencyPhone ? ` · ${employee.emergencyPhone}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Bottom Identity & Compliance Verification Block: Eliminates empty space cleanly */}
+              {/* Bottom Identity & Compliance Status Block */}
               <div className="pt-4 mt-4 border-t border-[#EBECEB] flex items-center justify-between text-[11px] text-[#63716E]">
                 <div className="flex items-center gap-1.5 font-medium text-[#0E4D41]">
                   <ShieldCheck className="h-4 w-4 text-[#35BFA3]" />
-                  <span>HR Ledger Verified</span>
+                  <span>
+                    {employee.lifecycle?.complianceReadiness === "Restricted (Blocked)"
+                      ? "Verification Pending"
+                      : "HR Ledger Verified"}
+                  </span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold">
-                  Active Profile
+                <span
+                  className={cn(
+                    "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                    employee.status === "Active"
+                      ? "bg-[#E4F2D3] text-[#0E4D41]"
+                      : "bg-[#F2F4F3] text-[#63716E]"
+                  )}
+                >
+                  {employee.status || "Active"}
                 </span>
               </div>
             </div>
@@ -1563,77 +2347,89 @@ export default function EmployeeDetailsPage({
                 </div>
               </div>
 
-              {/* Big Score & Trend matching Screenshot 2 */}
-              <div className="mb-4">
-                <div className="text-2xl font-bold text-[#203430] mb-1">
-                  {performanceAverage}%
+              {performanceData.length === 0 || performanceAverage === null ? (
+                <div className="py-10 px-4 text-center rounded-xl bg-[#FAFBFB] border border-dashed border-[#E5E6E6]">
+                  <p className="text-xs font-semibold text-[#203430]">
+                    No performance evaluations yet
+                  </p>
+                  <p className="text-[11px] text-[#63716E] mt-1">
+                    Evaluation scores and trend history will appear after the first review cycle.
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold flex items-center gap-0.5">
-                    <TrendingUp className="h-3 w-3" /> +2.05%
-                  </span>
-                  <span className="text-xs text-[#63716E]">
-                    Increased by last year
-                  </span>
-                </div>
-              </div>
-
-              {/* Stepped Area Chart */}
-              <div className="h-[155px] w-full relative">
-                {/* September Tooltip Badge & Dot on the step line */}
-                <div className="absolute right-[22%] top-[34px] -translate-x-1/2 flex flex-col items-center z-10 pointer-events-none">
-                  <div className="bg-white px-2.5 py-1 rounded-lg shadow-md border border-slate-100/90 text-center">
-                    <p className="text-[9px] text-[#63716E]">Sept 2035</p>
-                    <p className="text-xs font-bold text-[#0E4D41]">80.5%</p>
+              ) : (
+                <>
+                  {/* Big Score & Trend */}
+                  <div className="mb-4">
+                    <div className="text-2xl font-bold text-[#203430] mb-1 tabular-nums">
+                      {performanceAverage}%
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold flex items-center gap-0.5">
+                        <TrendingUp className="h-3 w-3" /> +2.05%
+                      </span>
+                      <span className="text-xs text-[#63716E]">
+                        Increased by last year
+                      </span>
+                    </div>
                   </div>
-                  <div className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] border-2 border-white shadow-xs -mt-1" />
-                </div>
 
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={performanceData}>
-                    <defs>
-                      <linearGradient id="stepGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#35BFA3" stopOpacity={0.25} />
-                        <stop offset="100%" stopColor="#35BFA3" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      vertical={false}
-                      stroke="#F0F1F0"
-                    />
-                    <XAxis
-                      dataKey="month"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 10, fill: "#63716E" }}
-                      dy={5}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 9, fill: "#63716E" }}
-                      domain={[0, 100]}
-                      ticks={[0, 25, 50, 75, 100]}
-                      tickFormatter={(v) => `${v}%`}
-                      width={32}
-                    />
-                    <Area
-                      type="stepAfter"
-                      dataKey="score"
-                      stroke="#0E4D41"
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#stepGradient)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+                  {/* Stepped Area Chart */}
+                  <div className="h-[155px] w-full relative">
+                    <div className="absolute right-[22%] top-[34px] -translate-x-1/2 flex flex-col items-center z-10 pointer-events-none">
+                      <div className="bg-white px-2.5 py-1 rounded-lg shadow-md border border-slate-100/90 text-center">
+                        <p className="text-[9px] text-[#63716E]">Sept 2035</p>
+                        <p className="text-xs font-bold text-[#0E4D41]">80.5%</p>
+                      </div>
+                      <div className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] border-2 border-white shadow-xs -mt-1" />
+                    </div>
+
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={performanceData}>
+                        <defs>
+                          <linearGradient id="stepGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#35BFA3" stopOpacity={0.25} />
+                            <stop offset="100%" stopColor="#35BFA3" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          vertical={false}
+                          stroke="#F0F1F0"
+                        />
+                        <XAxis
+                          dataKey="month"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 10, fill: "#63716E" }}
+                          dy={5}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 9, fill: "#63716E" }}
+                          domain={[0, 100]}
+                          ticks={[0, 25, 50, 75, 100]}
+                          tickFormatter={(v) => `${v}%`}
+                          width={32}
+                        />
+                        <Area
+                          type="stepAfter"
+                          dataKey="score"
+                          stroke="#0E4D41"
+                          strokeWidth={2}
+                          fillOpacity={1}
+                          fill="url(#stepGradient)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Row 3: Hours Logged & Documents (Equal height, tight bounds, ZERO dead space) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-              {/* Hours Logged Card matching Screenshot 2 & 3 */}
+              {/* Hours Logged Card */}
               <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EBECEB] shadow-2xs flex flex-col justify-between h-full">
                 <div>
                   <div className="flex items-center justify-between mb-2 relative" data-picker-container>
@@ -1706,7 +2502,7 @@ export default function EmployeeDetailsPage({
                     </div>
                   </div>
 
-                  <div className="mb-3">
+                  <div className="mb-3 tabular-nums">
                     <span className="text-2xl font-bold text-[#203430]">
                       {formattedTotalHours.hours}
                     </span>
@@ -1718,49 +2514,57 @@ export default function EmployeeDetailsPage({
                   </div>
                 </div>
 
-                {/* Progress Pillars matching Screenshot 3 & 2 */}
-                <div className="flex items-end justify-between gap-2 sm:gap-2.5 h-[160px] pt-1">
-                  {hoursData.map((d, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => {
-                        if (!canEditEmployee) return;
-                        setNewHoursForm((prev) => ({ ...prev, day: d.day }));
-                        setModalType("log-hours");
-                      }}
-                      className={cn(
-                        "flex-1 flex flex-col items-center justify-end h-full gap-1.5 group",
-                        canEditEmployee ? "cursor-pointer" : "cursor-default"
-                      )}
-                      title={canEditEmployee ? `Click to adjust hours for ${d.day}` : `${d.day}: ${d.time}`}
-                    >
-                      <span
+                {hoursData.length === 0 ? (
+                  <div className="py-8 px-3 text-center rounded-xl bg-[#FAFBFB] border border-dashed border-[#E5E6E6]">
+                    <p className="text-xs font-semibold text-[#203430]">No timesheet hours logged</p>
+                    <p className="text-[11px] text-[#63716E] mt-0.5">
+                      Daily time entries appear after onboarding starts.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-end justify-between gap-2 sm:gap-2.5 h-[160px] pt-1">
+                    {hoursData.map((d, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => {
+                          if (!canEditEmployee) return;
+                          setNewHoursForm((prev) => ({ ...prev, day: d.day }));
+                          setModalType("log-hours");
+                        }}
                         className={cn(
-                          "text-[10px]",
-                          d.isThu
-                            ? "font-bold text-[#0E4D41]"
-                            : "font-normal text-[#63716E]"
+                          "flex-1 flex flex-col items-center justify-end h-full gap-1.5 group",
+                          canEditEmployee ? "cursor-pointer" : "cursor-default"
                         )}
+                        title={canEditEmployee ? `Click to adjust hours for ${d.day}` : `${d.day}: ${d.time}`}
                       >
-                        {d.time}
-                      </span>
-
-                      <div className="w-full bg-[#E4F2D3] rounded-md h-[115px] relative overflow-hidden flex flex-col justify-end group-hover:opacity-90">
-                        <div
+                        <span
                           className={cn(
-                            "w-full rounded-md transition-all duration-300",
-                            d.isThu ? "bg-[#0E4D41]" : "bg-[#35BFA3]"
+                            "text-[10px]",
+                            d.isThu
+                              ? "font-bold text-[#0E4D41]"
+                              : "font-normal text-[#63716E]"
                           )}
-                          style={{ height: d.fillHeight }}
-                        />
-                      </div>
+                        >
+                          {d.time}
+                        </span>
 
-                      <span className="text-xs text-[#63716E] font-medium">
-                        {d.day}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                        <div className="w-full bg-[#E4F2D3] rounded-md h-[115px] relative overflow-hidden flex flex-col justify-end group-hover:opacity-90">
+                          <div
+                            className={cn(
+                              "w-full rounded-md transition-all duration-300",
+                              d.isThu ? "bg-[#0E4D41]" : "bg-[#35BFA3]"
+                            )}
+                            style={{ height: d.fillHeight }}
+                          />
+                        </div>
+
+                        <span className="text-xs text-[#63716E] font-medium">
+                          {d.day}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Documents Card matching Screenshot 2 */}
@@ -1773,6 +2577,7 @@ export default function EmployeeDetailsPage({
                       open={activeMenu === "docs"}
                       onOpenChange={(next) => setActiveMenu(next ? "docs" : null)}
                       title="Documents"
+                      ariaLabel="Documents options"
                       subtitle={`${documents.length} files stored`}
                       desktopMenuWidthClass="w-48"
                       triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
@@ -1783,6 +2588,15 @@ export default function EmployeeDetailsPage({
                           icon: <Upload className="h-3.5 w-3.5" />,
                           tone: "primary",
                           onClick: () => setModalType("add-doc"),
+                        },
+                        {
+                          label: "View Onboarding History",
+                          description: "Verified records & policy history",
+                          icon: <History className="h-3.5 w-3.5" />,
+                          hidden:
+                            onboardingPhase === "none" &&
+                            !(employee.onboardingChecklist && employee.onboardingChecklist.length > 0),
+                          onClick: () => setShowOnboardingHistoryModal(true),
                         },
                         {
                           label: "Download All (ZIP)",
@@ -1823,7 +2637,8 @@ export default function EmployeeDetailsPage({
                               {doc.name}
                             </p>
                             <p className="text-[10px] text-[#63716E] tabular-nums">
-                              PDF • {doc.size}
+                              {doc.size}
+                              {doc.status ? ` · ${doc.status}` : ""}
                             </p>
                           </div>
                         </div>
@@ -2043,6 +2858,11 @@ export default function EmployeeDetailsPage({
                   </div>
                 </div>
               </div>
+              {!isSeededHistoricalEmployee && userAttendance.length === 0 && (
+                <p className="mt-2.5 text-[11px] text-[#63716E]">
+                  No attendance records logged yet.
+                </p>
+              )}
             </div>
 
             {/* Payroll Summary — only if role can view payroll/salary */}
@@ -2058,7 +2878,7 @@ export default function EmployeeDetailsPage({
                     open={activeMenu === "payroll"}
                     onOpenChange={(next) => setActiveMenu(next ? "payroll" : null)}
                     title="Payroll Summary"
-                    subtitle={`Base: $${payrollConfig.salary}/mo`}
+                    subtitle={`Base: ${employee.currency || "USD"} ${payrollConfig.salary}/mo`}
                     desktopMenuWidthClass="w-48"
                     triggerClassName="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-50"
                     actions={[
@@ -2073,7 +2893,10 @@ export default function EmployeeDetailsPage({
                       {
                         label: "Download Payslip (PDF)",
                         icon: <Download className="h-3.5 w-3.5" />,
-                        onClick: () => setToastMessage("Generating Payslip PDF for June 2035..."),
+                        onClick: () =>
+                          setToastMessage(
+                            `Generating Payslip PDF for ${getOperationalDateConfig().cycleLabel}...`
+                          ),
                       },
                     ]}
                   />
@@ -2085,58 +2908,105 @@ export default function EmployeeDetailsPage({
                     <span>Description</span>
                     <div className="text-right">
                       <span>Amount</span>
-                      <span className="block text-[8px] text-[#A4ACAB]">USD/month</span>
+                      <span className="block text-[8px] text-[#A4ACAB]">
+                        {employee.currency || "USD"}/
+                        {employee.payFrequency === "Hourly"
+                          ? "hr"
+                          : employee.payFrequency === "Bi-Weekly"
+                            ? "bi-wk"
+                            : "month"}
+                      </span>
                     </div>
                   </div>
 
                   {/* Base Salary */}
-                  <div className="px-3.5 py-2.5 flex justify-between items-center border-b border-[#EBECEB] bg-white font-bold text-[#203430]">
+                  <div className="px-3.5 py-2.5 flex justify-between items-center border-b border-[#EBECEB] bg-white font-bold text-[#203430] tabular-nums">
                     <span>Base Salary</span>
-                    <span>${payrollConfig.salary}</span>
-                  </div>
-
-                  {/* Allowances Section */}
-                  <div className="px-3.5 py-1.5 bg-[#FBFBFB] text-[10px] font-bold text-[#63716E] uppercase tracking-wider border-b border-[#EBECEB]">
-                    Allowances
-                  </div>
-                  {payrollConfig.allowances.map((a, i) => (
-                    <div
-                      key={i}
-                      className="px-3.5 py-2 flex justify-between text-[#63716E] border-b border-[#EBECEB] bg-white"
-                    >
-                      <span>{a.label}</span>
-                      <span className="font-bold text-[#203430]">${a.amount}</span>
-                    </div>
-                  ))}
-
-                  {/* Benefits Section */}
-                  <div className="px-3.5 py-1.5 bg-[#FBFBFB] text-[10px] font-bold text-[#63716E] uppercase tracking-wider border-b border-[#EBECEB]">
-                    Benefits
-                  </div>
-                  {payrollConfig.benefits.map((b, i) => (
-                    <div
-                      key={i}
-                      className="px-3.5 py-2 flex justify-between text-[#63716E] border-b border-[#EBECEB] bg-white"
-                    >
-                      <span>{b.label}</span>
-                      <span className="font-bold text-[#203430]">${b.amount}</span>
-                    </div>
-                  ))}
-
-                  {/* Total Monthly Value */}
-                  <div className="px-3.5 py-3 flex justify-between items-center bg-[#F7F7F7] font-bold text-[#203430]">
-                    <span>Total Monthly Value</span>
-                    <span className="text-sm font-bold text-[#203430] tabular-nums">
-                      ${totalMonthlyValue.toLocaleString()}
+                    <span>
+                      {employee.currency || "USD"} {payrollConfig.salary}
                     </span>
                   </div>
+
+                  {payrollConfig.allowances.length > 0 && (
+                    <>
+                      <div className="px-3.5 py-1.5 bg-[#FBFBFB] text-[10px] font-bold text-[#63716E] uppercase tracking-wider border-b border-[#EBECEB]">
+                        Cash Allowances
+                      </div>
+                      {payrollConfig.allowances.map((a, i) => (
+                        <div
+                          key={i}
+                          className="px-3.5 py-2 flex justify-between text-[#63716E] border-b border-[#EBECEB] bg-white tabular-nums"
+                        >
+                          <span>{a.label}</span>
+                          <span className="font-bold text-[#203430]">+${a.amount.toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  {/* Gross Monthly Cash Earnings */}
+                  <div className="px-3.5 py-3 flex justify-between items-center gap-2 bg-[#F7F7F7] text-xs font-bold text-[#203430]">
+                    <span>Gross Monthly Cash</span>
+                    <span className="text-sm font-bold text-[#0E4D41] tabular-nums whitespace-nowrap shrink-0">
+                      {employee.currency || "USD"} {totalMonthlyValue.toLocaleString()}
+                    </span>
+                  </div>
+
+                  {payrollConfig.benefits.length > 0 && (
+                    <>
+                      <div className="px-3.5 py-1.5 bg-[#FBFBFB] text-[10px] font-bold text-[#63716E] uppercase tracking-wider border-t border-b border-[#EBECEB] flex items-center justify-between gap-2">
+                        <span>Non-Cash Benefits (Employer-Funded)</span>
+                        <span className="whitespace-nowrap shrink-0">
+                          Est. {employee.currency || "USD"} {totalBenefits.toLocaleString()}/mo
+                        </span>
+                      </div>
+                      {payrollConfig.benefits.map((b, i) => (
+                        <div
+                          key={i}
+                          className="px-3.5 py-2 flex justify-between text-[#63716E] border-b last:border-b-0 border-[#EBECEB] bg-white tabular-nums"
+                        >
+                          <span>{b.label}</span>
+                          <span className="font-medium text-[#63716E]">Included coverage</span>
+                        </div>
+                      ))}
+                    </>
+                  )}
                 </div>
               </div>
 
+              {(employee.bankName || employee.bankAccount || employee.taxId || employee.salaryOverrideJustification) && (
+                <div className="mt-3 p-2.5 rounded-xl bg-[#FAFBFB] border border-[#EBECEB] text-[11px] text-[#63716E] space-y-1">
+                  {(employee.bankName || employee.bankAccount) && (
+                    <p>
+                      Payout (Masked):{" "}
+                      <strong className="text-[#203430]">
+                        {employee.bankName || "Bank"} {employee.bankAccount || ""}
+                      </strong>
+                    </p>
+                  )}
+                  {employee.taxId && (
+                    <p>
+                      Tax ID (Masked): <strong className="text-[#203430]">{employee.taxId}</strong>
+                    </p>
+                  )}
+                  {employee.salaryBandStatus && employee.salaryBandStatus !== "Within Band" && (
+                    <p>
+                      Compensation Review:{" "}
+                      <strong className="text-[#203430]">{employee.salaryBandStatus}</strong>
+                      {employee.salaryOverrideJustification
+                        ? ` — ${employee.salaryOverrideJustification}`
+                        : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Status footer for payroll schedule */}
               <div className="pt-3.5 mt-3 border-t border-[#EBECEB] flex items-center justify-between text-[11px] text-[#63716E]">
-                <span>Pay Cycle: June 2035</span>
-                <span className="font-semibold text-[#0E4D41]">Disbursement Ready</span>
+                <span>Pay Cycle: {getOperationalDateConfig().cycleLabel}</span>
+                <span className="font-semibold text-[#0E4D41]">
+                  {employee.lifecycle?.payrollReadiness || "Disbursement Ready"}
+                </span>
               </div>
             </div>
             ) : (
@@ -2410,19 +3280,15 @@ export default function EmployeeDetailsPage({
                     <label className="font-bold text-[#63716E] block mb-1">
                       Month / Period
                     </label>
-                    <select
+                    <TeamHubSelect
                       value={newPerfForm.month}
-                      onChange={(e) => setNewPerfForm((f) => ({ ...f, month: e.target.value }))}
-                      className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none bg-white font-medium"
-                    >
-                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(
-                        (m) => (
-                          <option key={m} value={m}>
-                            {m} 2035
-                          </option>
-                        )
+                      onChange={(val) => setNewPerfForm((f) => ({ ...f, month: val }))}
+                      ariaLabel="Performance Month"
+                      size="sm"
+                      options={["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(
+                        (m) => ({ value: m, label: `${m} 2035` })
                       )}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="font-bold text-[#63716E] block mb-1">
@@ -2476,19 +3342,20 @@ export default function EmployeeDetailsPage({
                     <label className="font-bold text-[#63716E] block mb-1">
                       Day of Week
                     </label>
-                    <select
+                    <TeamHubSelect
                       value={newHoursForm.day}
-                      onChange={(e) => setNewHoursForm((f) => ({ ...f, day: e.target.value }))}
-                      className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none bg-white font-medium"
-                    >
-                      <option value="M">Monday (M)</option>
-                      <option value="T">Tuesday (T)</option>
-                      <option value="W">Wednesday (W)</option>
-                      <option value="T">Thursday (T)</option>
-                      <option value="F">Friday (F)</option>
-                      <option value="S">Saturday (S)</option>
-                      <option value="S">Sunday (S)</option>
-                    </select>
+                      onChange={(val) => setNewHoursForm((f) => ({ ...f, day: val }))}
+                      ariaLabel="Day of week"
+                      size="sm"
+                      options={[
+                        { value: "M", label: "Monday (M)" },
+                        { value: "T", label: "Tuesday (T)" },
+                        { value: "W", label: "Wednesday (W)" },
+                        { value: "T", label: "Thursday (T)" },
+                        { value: "F", label: "Friday (F)" },
+                        { value: "S", label: "Saturday (S)" },
+                      ]}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -2560,16 +3427,18 @@ export default function EmployeeDetailsPage({
                     <label className="font-bold text-[#63716E] block mb-1">
                       Attendance Status
                     </label>
-                    <select
+                    <TeamHubSelect
                       value={newAttendanceForm.status}
-                      onChange={(e) => setNewAttendanceForm((f) => ({ ...f, status: e.target.value }))}
-                      className="w-full h-9 px-3 rounded-xl border border-[#E5E6E6] focus:border-[#35BFA3] outline-none bg-white font-medium"
-                    >
-                      <option value="Present">Present (Light Green)</option>
-                      <option value="Late">Late (Teal)</option>
-                      <option value="On Leave">On Leave (Dark Green)</option>
-                      <option value="Absent">Absent (Light Gray)</option>
-                    </select>
+                      onChange={(val) => setNewAttendanceForm((f) => ({ ...f, status: val }))}
+                      ariaLabel="Attendance Status"
+                      size="sm"
+                      options={[
+                        { value: "Present", label: "Present (Light Green)" },
+                        { value: "Late", label: "Late (Teal)" },
+                        { value: "On Leave", label: "On Leave (Dark Green)" },
+                        { value: "Absent", label: "Absent (Light Gray)" },
+                      ]}
+                    />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button
@@ -2594,7 +3463,13 @@ export default function EmployeeDetailsPage({
                 <form onSubmit={handleSavePayroll} className="space-y-3.5 text-xs">
                   <div>
                     <label className="font-bold text-[#63716E] block mb-1">
-                      Base Salary (USD/month)
+                      Base Salary ({employee.currency || "USD"}/
+                      {employee.payFrequency === "Hourly"
+                        ? "hr"
+                        : employee.payFrequency === "Bi-Weekly"
+                          ? "bi-wk"
+                          : "month"}
+                      )
                     </label>
                     <input
                       type="text"
@@ -2606,7 +3481,7 @@ export default function EmployeeDetailsPage({
                     />
                   </div>
                   <p className="text-[11px] text-[#63716E]">
-                    Standard monthly allowances ($300 total) and corporate benefits ($355 total) will be automatically calculated.
+                    Existing configured allowances and corporate employer benefits remain preserved on update.
                   </p>
                   <div className="flex justify-end gap-2 pt-2">
                     <button
@@ -2695,6 +3570,114 @@ export default function EmployeeDetailsPage({
               ]),
         ]}
       />
+
+      {showOnboardingHistoryModal && (
+        <div className="fixed inset-0 z-[1400] bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="onboarding-history-title"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-[#EBECEB] shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-left"
+          >
+            <div className="px-5 py-4 border-b border-[#EBECEB] flex items-center justify-between bg-[#FAFBFB]">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-lg bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center">
+                  <History className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 id="onboarding-history-title" className="text-sm font-bold text-[#203430]">
+                    Onboarding &amp; Compliance History — {employee.name}
+                  </h3>
+                  <p className="text-[11px] text-[#63716E]">
+                    Source: {employee.onboardingSource || "Direct Registration"}
+                    {employee.onboardingCompletedAt
+                      ? ` · Completed ${new Date(employee.onboardingCompletedAt).toLocaleString()}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOnboardingHistoryModal(false)}
+                aria-label="Close onboarding history"
+                className="p-1.5 rounded-lg text-[#63716E] hover:bg-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#63716E] mb-2">
+                  Checklist Requirements ({(employee.onboardingChecklist || []).length})
+                </h4>
+                <div className="divide-y divide-[#EBECEB] rounded-xl border border-[#EBECEB] overflow-hidden">
+                  {(employee.onboardingChecklist || []).map((item) => {
+                    const doc = item.docSlotId ? employee.uploadedDocs?.[item.docSlotId] : undefined;
+                    const done = item.waived || item.completed || doc?.state === "Verified" || doc?.state === "Waived";
+                    return (
+                      <div key={item.id} className="px-4 py-2.5 bg-white flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#203430]">{item.label}</p>
+                          <p className="text-[11px] text-[#63716E]">
+                            {item.waived
+                              ? `Waived by ${item.waivedBy || "HR"}: ${item.waiverReason || "Policy exception"}`
+                              : doc
+                                ? `${doc.name} · ${doc.state}${doc.verifiedBy ? ` by ${doc.verifiedBy}` : ""}`
+                                : item.completed
+                                  ? `Completed${item.completedBy ? ` by ${item.completedBy}` : ""}`
+                                  : "Pending"}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "text-[11px] font-semibold shrink-0",
+                            item.waived ? "text-[#63716E]" : done ? "text-[#0E4D41]" : "text-amber-800"
+                          )}
+                        >
+                          {item.waived ? "Waived" : done ? "Verified" : "Pending"}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {employee.policyAcknowledgements && employee.policyAcknowledgements.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#63716E] mb-2">
+                    Policy Acknowledgements
+                  </h4>
+                  <div className="rounded-xl border border-[#EBECEB] divide-y divide-[#EBECEB] overflow-hidden">
+                    {employee.policyAcknowledgements.map((ack) => (
+                      <div key={ack.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#203430]">{ack.title}</span>
+                        <span className="text-[#0E4D41] font-semibold">
+                          {ack.acknowledgementScope === "hr_recorded"
+                            ? "HR-Recorded Review"
+                            : ack.acknowledged
+                              ? "Acknowledged"
+                              : "Pending"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-[#FAFBFB] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowOnboardingHistoryModal(false)}
+                className="h-9 px-4 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <AssignTeamModal
         isOpen={isAssignTeamOpen}

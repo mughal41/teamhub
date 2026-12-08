@@ -1,9 +1,9 @@
 import * as React from "react";
-import { HandCoins, Wallet, CalendarClock, BadgeCheck, Plus, Eye, Lock, Search, Info } from "lucide-react";
+import { Plus, Eye, Lock, Search, Info } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../lib/utils";
@@ -96,10 +96,10 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
         )}
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          <FinanceStatCard label="Active Loans" value={String(active.length)} chip={`${loans.length} issued`} icon={HandCoins} highlight />
-          <FinanceStatCard label="Outstanding" value={format(totalOutstanding)} chip="to recover" icon={Wallet} />
-          <FinanceStatCard label="Monthly Recovery" value={format(monthly)} chip="via payroll" icon={CalendarClock} />
-          <FinanceStatCard label={`Recovered ${year}`} value={format(recoveredThisYear)} chip="paid payslips" icon={BadgeCheck} />
+          <FinanceStatCard label="Active Loans" value={String(active.length)} unit="Active" chip={`${loans.length} issued`} highlight />
+          <FinanceStatCard label="Outstanding" value={format(totalOutstanding)} unit="Remaining" chip="To recover" />
+          <FinanceStatCard label="Monthly Recovery" value={format(monthly)} unit="Per Month" chip="Via payroll" />
+          <FinanceStatCard label={`Recovered ${year}`} value={format(recoveredThisYear)} unit="Recovered" chip="Paid payslips" />
         </div>
 
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
@@ -152,52 +152,52 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
               rows.map((l) => {
                 const emp = empById.get(l.employeeId);
                 const pct = l.principal ? Math.min(100, (repaidTotal(l) / l.principal) * 100) : 0;
+                const active = isActive(l);
                 return (
-                  <MobileCardon
+                  <MobileEmployeeCard
                     key={`mob-${l.id}`}
-                    avatar={
-                      emp?.avatar ? (
-                        <img src={emp.avatar} alt={emp.name} className="h-9 w-9 rounded-full object-cover" />
-                      ) : (
-                        <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
-                      )
-                    }
+                    eyebrow={emp?.role || l.type}
+                    status={{ label: active ? "Active" : "Closed", tone: active ? "teal" : "slate" }}
                     title={emp?.name || l.employeeId}
-                    subtitle={`${l.type} · ${l.id}`}
-                    badge={<StatusPill status={isActive(l) ? "Active" : "Closed"} />}
-                    summarySlot={
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#63716E]">
-                            Outstanding: <strong className="text-[#0E4D41]">{format(outstanding(l))}</strong>
-                          </span>
-                          <span className="font-semibold text-[#203430]">{pct.toFixed(0)}% repaid</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-[#F0F2F1] overflow-hidden">
-                          <div className="h-full rounded-full bg-[#35BFA3]" style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    }
+                    subtitle={`${emp?.dept ? `${emp.dept} · ` : ""}${l.type}`}
+                    metaLine={`Outstanding ${format(outstanding(l))} · ${pct.toFixed(0)}% repaid`}
+                    chips={[
+                      { label: l.id, tone: "neutral" },
+                      { label: l.type, tone: "sage" },
+                      { label: `${format(l.installment)}/mo`, tone: "neutral" },
+                    ]}
+                    avatarSrc={emp?.avatar}
+                    avatarAlt={emp?.name || l.employeeId}
+                    avatarFallback={emp?.name || l.employeeId}
+                    onCardClick={() => setViewing(l)}
                     specs={[
                       { label: "Principal", value: format(l.principal) },
                       { label: "Installment", value: `${format(l.installment)} / mo` },
                       { label: "Total Repaid", value: format(repaidTotal(l)) },
-                      { label: "Remaining Payments", value: `${remainingInstallments(l)} month(s)` },
+                      { label: "Remaining", value: `${remainingInstallments(l)} month(s)` },
                     ]}
                     note={l.reason}
                     actionsSlot={
-                      <div className="w-full flex items-center justify-between gap-2">
-                        <span className="text-[10.5px] text-[#63716E] truncate">Issued {l.issuedOn}</span>
-                        <button
-                          type="button"
-                          onClick={() => setViewing(l)}
-                          className="h-8 px-3 rounded-xl text-[11px] font-bold bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] cursor-pointer inline-flex items-center gap-1 shrink-0"
-                        >
-                          <Eye className="h-3 w-3 text-[#0E4D41]" /> View Ledger
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setViewing(l)}
+                        className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>View Ledger</span>
+                      </button>
                     }
-                  />
+                  >
+                    <div className="space-y-1 px-0.5">
+                      <div className="flex items-center justify-between text-[10.5px] text-[#63716E]">
+                        <span>Repayment Progress</span>
+                        <span className="font-semibold text-[#203430]">{pct.toFixed(0)}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#F0F2F1] overflow-hidden">
+                        <div className="h-full rounded-full bg-[#35BFA3]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  </MobileEmployeeCard>
                 );
               })
             )}

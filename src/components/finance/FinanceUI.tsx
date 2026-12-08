@@ -1,72 +1,46 @@
 import * as React from "react";
 import { CheckCircle, X } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { Card } from "../ui/LayoutAddons";
+import { StatSummaryCard } from "../ui/LayoutAddons";
 import type { Employee } from "../../lib/db";
 
-/** Summary card — same markup as the Payroll page stat row */
+/** Summary card — matches HR Manager Dashboard top info cards */
 export function FinanceStatCard({
   label,
   value,
+  unit,
   chip,
   chipNote,
-  icon: Icon,
+  sub,
   highlight,
   borderless,
+  onClick,
+  actionSlot,
 }: {
   label: string;
   value: string;
+  unit?: string;
   chip?: string;
   chipNote?: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  sub?: string;
+  icon?: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   highlight?: boolean;
   borderless?: boolean;
+  onClick?: () => void;
+  actionSlot?: React.ReactNode;
 }) {
+  const summary = sub || [chip, chipNote].filter(Boolean).join(" · ") || "Up to date";
   return (
-    <Card
-      className={cn(
-        "p-3 sm:p-4 rounded-[16px] flex items-center justify-between gap-2 sm:gap-3 min-h-[84px] sm:min-h-[108px] h-auto sm:h-[116px] bg-white",
-        borderless
-          ? "border border-[#EBECEB] shadow-none"
-          : cn(
-              "shadow-2xs transition-shadow hover:shadow-xs",
-              highlight ? "border border-[#35BFA3]/25" : "border border-[#EBECEB]"
-            )
-      )}
-    >
-      <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
-        <p className="text-[11px] sm:text-[12px] text-[#63716E] font-normal leading-[125%] truncate">
-          {label}
-        </p>
-        <p className="text-[18px] sm:text-[26px] font-bold text-[#203430] tracking-[-0.03em] leading-[115%] tabular-nums truncate">
-          {value}
-        </p>
-        {(chip || chipNote) && (
-          <div className="flex items-center gap-1 flex-wrap min-w-0">
-            {chip && (
-              <div
-                className={cn(
-                  "px-1.5 py-0.5 rounded-[8px] flex items-center shrink-0 whitespace-nowrap",
-                  highlight ? "bg-[#E4F2D3]" : "bg-[#F2F4F3]"
-                )}
-              >
-                <span className="text-[10px] sm:text-[11px] font-semibold text-[#0E4D41] leading-[125%]">
-                  {chip}
-                </span>
-              </div>
-            )}
-            {chipNote && (
-              <span className="text-[10px] text-[#63716E] font-normal leading-[125%] truncate">
-                {chipNote}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="h-9 w-9 sm:h-[52px] sm:w-[52px] rounded-xl flex items-center justify-center shrink-0 bg-[#E4F2D3] text-[#006B5F]">
-        <Icon className="h-4.5 w-4.5 sm:h-7 sm:w-7" />
-      </div>
-    </Card>
+    <StatSummaryCard
+      label={label}
+      value={value}
+      unit={unit}
+      summary={summary}
+      highlight={highlight}
+      onClick={onClick}
+      actionSlot={actionSlot}
+      className={borderless ? "shadow-none" : undefined}
+    />
   );
 }
 

@@ -1,8 +1,9 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { AssignTeamModal } from "../components/admin/AssignTeamModal";
+import { DeveloperWorkspaceControlsCard } from "../components/admin/DeveloperWorkspaceControlsCard";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
   ReportsToSelectDropdown,
@@ -774,8 +775,8 @@ export default function SystemAdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Mobile Progressive-Disclosure Cardons (< md) */}
-              <div className="md:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
+              {/* Mobile Structured Staff Cards (< md) */}
+              <div className="md:hidden p-3 space-y-3 bg-[#F8FAF9]">
                 {filteredAccounts.length === 0 ? (
                   <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#DCE2E0] space-y-2">
                     <p className="text-xs font-bold text-[#203430]">No staff match your filters</p>
@@ -811,36 +812,25 @@ export default function SystemAdminDashboardPage() {
                     const twoFA = gov?.twoFactorEnabled !== false;
 
                     return (
-                      <MobileCardon
+                      <MobileEmployeeCard
                         key={`m-${emp.id}`}
-                        avatar={
-                          <img
-                            src={emp.avatar}
-                            alt={emp.name}
-                            className="h-9 w-9 rounded-full object-cover border border-slate-100"
-                          />
-                        }
+                        eyebrow={emp.role || roleObj.label}
+                        status={{
+                          label: isDeactivated ? "Deactivated" : "Active",
+                          tone: isDeactivated ? "slate" : "teal",
+                        }}
                         title={emp.name}
-                        subtitle={`${emp.id} · ${emp.dept}`}
-                        badge={
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0",
-                              isDeactivated
-                                ? "bg-slate-200 text-slate-700"
-                                : "bg-[#E4F2D3] text-[#0E4D41]"
-                            )}
-                          >
-                            {isDeactivated ? "Deactivated" : "Active"}
-                          </span>
-                        }
-                        summarySlot={
-                          <span className="text-[11px] text-[#63716E]">
-                            <strong className="text-[#0E4D41] font-semibold">{roleObj.label}</strong>
-                            {" · "}
-                            {managerEmp ? `Reports to ${managerEmp.name}` : "Top level"}
-                          </span>
-                        }
+                        subtitle={`${emp.dept} · ${roleObj.label}`}
+                        metaLine={managerEmp ? `Reports to ${managerEmp.name}` : "Top level"}
+                        chips={[
+                          { label: emp.id, tone: "neutral" },
+                          { label: roleObj.label, tone: "sage" },
+                          { label: twoFA ? "2FA On" : "2FA Off", tone: twoFA ? "teal" : "neutral" },
+                        ]}
+                        avatarSrc={emp.avatar}
+                        avatarAlt={emp.name}
+                        avatarFallback={emp.name}
+                        expandAriaLabel={`Manage governance for ${emp.name}`}
                         specs={[
                           { label: "Access Role", value: roleObj.label },
                           { label: "Reports To", value: managerEmp ? managerEmp.name : "Top level" },
@@ -1282,6 +1272,9 @@ export default function SystemAdminDashboardPage() {
                 </div>
               </div>
             </section>
+
+            {/* Authorized Developer & Prototype Controls */}
+            <DeveloperWorkspaceControlsCard onChanged={(msg) => showToast(msg)} />
           </div>
 
           {/* RIGHT 4 COLS: Activity History + Admin Tasks */}

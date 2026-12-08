@@ -4,6 +4,11 @@ import { Card } from "../components/ui/LayoutAddons";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileCardon } from "../components/ui/MobileCardon";
 import {
+  MobileEmployeeCard,
+  MobileCardStatusTone,
+  MobileCardHighlightTone,
+} from "../components/ui/MobileEmployeeCard";
+import {
   getCollection,
   saveCollection,
   initialEmployees,
@@ -51,6 +56,7 @@ import {
   ThumbsUp,
   Trophy,
   ShieldCheck,
+  AlertCircle,
 } from "lucide-react";
 
 interface LeadTaskItem {
@@ -1819,25 +1825,27 @@ export default function TeamLeadDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      {/* Mobile collapsed Cardons for approvals */}
-                      <div className="sm:hidden space-y-2">
+                      {/* Mobile Structured Cards for Approvals */}
+                      <div className="sm:hidden space-y-3">
                         {pendingFixes.map((fx, i) => (
-                          <MobileCardon
+                          <MobileEmployeeCard
                             key={`mob-tl-fix-${fx.id}-${i}`}
-                            defaultExpanded={false}
-                            avatar={<img src={fx.avatar} alt={fx.name} className="h-8 w-8 rounded-full object-cover" />}
+                            eyebrow={`Punch Fix · ${fx.role || "Team"}`}
+                            status={{ label: "Pending Fix", tone: "amber" }}
                             title={fx.name}
-                            subtitle={`Punch Fix · ${fx.date}`}
-                            badge={
-                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
-                                Pending Fix
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] tabular-nums">
-                                Req {fx.requestedIn || fx.in} – {fx.requestedOut || fx.out}
-                              </span>
-                            }
+                            subtitle={`${fx.dept || "Squad"} · ${fx.model || "Onsite"}`}
+                            metaLine={`${fx.date} · Req ${fx.requestedIn || fx.in} – ${fx.requestedOut || fx.out}`}
+                            chips={[
+                              { label: fx.id, tone: "neutral" },
+                              { label: fx.reasonCategory || "Punch Fix", tone: "amber" },
+                            ]}
+                            avatarSrc={fx.avatar}
+                            avatarAlt={fx.name}
+                            avatarFallback={fx.name}
+                            onCardClick={() => {
+                              setSelectedTeamFixRecord(fx);
+                              setIsTeamFixOpen(true);
+                            }}
                             specs={[
                               { label: "Date", value: fx.date },
                               { label: "Requested", value: `${fx.requestedIn || fx.in} – ${fx.requestedOut || fx.out}` },
@@ -1850,7 +1858,7 @@ export default function TeamLeadDashboardPage() {
                                   setSelectedTeamFixRecord(fx);
                                   setIsTeamFixOpen(true);
                                 }}
-                                className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
                               >
                                 Review Fix
                               </button>
@@ -1858,67 +1866,69 @@ export default function TeamLeadDashboardPage() {
                           />
                         ))}
                         {pendingLeaves.map((lv, i) => (
-                          <MobileCardon
+                          <MobileEmployeeCard
                             key={`mob-tl-lv-${lv.id}-${i}`}
-                            defaultExpanded={false}
-                            avatar={<img src={lv.avatar} alt={lv.name} className="h-8 w-8 rounded-full object-cover" />}
+                            eyebrow={`Leave · ${lv.role || "Team"}`}
+                            status={{ label: "Pending", tone: "amber" }}
                             title={lv.name}
-                            subtitle={`${lv.type} · ${lv.duration}`}
-                            badge={
-                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
-                                Leave
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] tabular-nums">
-                                {lv.period}
-                              </span>
-                            }
+                            subtitle={[lv.dept, lv.type].filter(Boolean).join(" · ")}
+                            metaLine={`${lv.period} · ${lv.duration}`}
+                            chips={[
+                              { label: lv.id, tone: "neutral" },
+                              { label: lv.type, tone: "sage" },
+                              { label: lv.duration, tone: "neutral" },
+                            ]}
+                            avatarSrc={lv.avatar}
+                            avatarAlt={lv.name}
+                            avatarFallback={lv.name}
+                            onCardClick={() => {
+                              setSelectedLeaveReview(lv);
+                              setIsLeaveReviewOpen(true);
+                            }}
                             specs={[
                               { label: "Period", value: lv.period },
                               { label: "Duration", value: lv.duration },
                               { label: "Reason", value: lv.reason || "Leave request", fullWidth: true },
                             ]}
                             actionsSlot={
-                              <div className="flex items-center gap-2 w-full">
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickApproveLeave(lv)}
-                                  className="flex-1 h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
-                                >
-                                  Approve
-                                </button>
+                              <>
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setSelectedLeaveReview(lv);
                                     setIsLeaveReviewOpen(true);
                                   }}
-                                  className="h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[11px] font-semibold cursor-pointer"
+                                  className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-xs font-semibold cursor-pointer"
                                 >
                                   Details
                                 </button>
-                              </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickApproveLeave(lv)}
+                                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                              </>
                             }
                           />
                         ))}
                         {pendingTimesheets.map((ts) => (
-                          <MobileCardon
+                          <MobileEmployeeCard
                             key={`mob-tl-ts-${ts.id}`}
-                            defaultExpanded={false}
-                            avatar={<img src={ts.avatar} alt={ts.name} className="h-8 w-8 rounded-full object-cover" />}
+                            eyebrow="Timesheet Approval"
+                            status={{ label: "Timesheet", tone: "sage" }}
                             title={ts.name}
-                            subtitle={`Timesheet · ${ts.hours}`}
-                            badge={
-                              <span className="px-2 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-semibold whitespace-nowrap">
-                                Timesheet
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E]">
-                                {ts.week} · {ts.verifiedBySenior ? `Verified by ${ts.verifiedBySenior}` : "Awaiting sign-off"}
-                              </span>
-                            }
+                            subtitle={`${ts.week} · ${ts.hours}`}
+                            metaLine={ts.verifiedBySenior ? `Verified by ${ts.verifiedBySenior}` : "Awaiting sign-off"}
+                            chips={[
+                              { label: ts.hours, tone: "sage" },
+                              { label: ts.week, tone: "neutral" },
+                            ]}
+                            avatarSrc={ts.avatar}
+                            avatarAlt={ts.name}
+                            avatarFallback={ts.name}
+                            onCardClick={() => handleApproveTimesheet(ts)}
                             specs={[
                               { label: "Week", value: ts.week },
                               { label: "Hours", value: ts.hours },
@@ -1928,7 +1938,7 @@ export default function TeamLeadDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleApproveTimesheet(ts)}
-                                className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
                               >
                                 Approve Timesheet
                               </button>
@@ -2074,52 +2084,51 @@ export default function TeamLeadDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="sm:hidden space-y-2">
-                        {rankedTeam.map((m) => (
-                          <MobileCardon
-                            key={`mob-tl-roster-${m.id}`}
-                            defaultExpanded={false}
-                            avatar={<img src={m.avatar} alt={m.name} className="h-8 w-8 rounded-full object-cover" />}
-                            title={`${m.name}${m.isSelf ? " (You)" : ""}`}
-                            subtitle={m.role}
-                            badge={
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
-                                  m.todayStatus === "On-Time"
-                                    ? "bg-[#35BFA3] text-white"
-                                    : m.todayStatus === "Late"
-                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                      : m.todayStatus === "On Leave"
-                                        ? "bg-[#E5E6E6] text-[#203430]"
-                                        : "bg-[#0E4D41] text-white"
-                                )}
-                              >
-                                {m.todayStatus}
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] tabular-nums">
-                                {m.model} · {m.checkIn} – {m.checkOut} · {m.score} pts
-                              </span>
-                            }
-                            specs={[
-                              { label: "Work Model", value: m.model },
-                              { label: "Check In / Out", value: `${m.checkIn} – ${m.checkOut}` },
-                              { label: "Score", value: `${m.score} pts` },
-                              { label: "Tasks", value: String(m.tasksDone) },
-                            ]}
-                            actionsSlot={
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/employees/${m.id}`)}
-                                className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
-                              >
-                                Profile
-                              </button>
-                            }
-                          />
-                        ))}
+                      <div className="sm:hidden space-y-3">
+                        {rankedTeam.map((m) => {
+                          const statusTone =
+                            m.todayStatus === "On-Time"
+                              ? "teal"
+                              : m.todayStatus === "Late"
+                                ? "amber"
+                                : m.todayStatus === "On Leave"
+                                  ? "muted"
+                                  : "amber";
+                          return (
+                            <MobileEmployeeCard
+                              key={`mob-tl-roster-${m.id}`}
+                              eyebrow={m.role}
+                              status={{ label: m.todayStatus, tone: statusTone }}
+                              title={`${m.name}${m.isSelf ? " (You)" : ""}`}
+                              subtitle={`${m.dept || "Squad"} · ${m.model}`}
+                              metaLine={`Shift ${m.checkIn} – ${m.checkOut} · ${m.score} pts`}
+                              chips={[
+                                { label: m.id, tone: "neutral" },
+                                { label: `${m.score} pts`, tone: "sage" },
+                                { label: `${m.tasksDone} tasks`, tone: "neutral" },
+                              ]}
+                              avatarSrc={m.avatar}
+                              avatarAlt={m.name}
+                              avatarFallback={m.name}
+                              onCardClick={() => navigate(`/employees/${m.id}`)}
+                              specs={[
+                                { label: "Work Model", value: m.model },
+                                { label: "Check In / Out", value: `${m.checkIn} – ${m.checkOut}` },
+                                { label: "Score", value: `${m.score} pts` },
+                                { label: "Tasks", value: String(m.tasksDone) },
+                              ]}
+                              actionsSlot={
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/employees/${m.id}`)}
+                                  className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  View Profile
+                                </button>
+                              }
+                            />
+                          );
+                        })}
                       </div>
                       <div className="hidden sm:block divide-y divide-[#EBECEB]">
                         {rankedTeam.map((m) => (
@@ -2186,63 +2195,206 @@ export default function TeamLeadDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="sm:hidden space-y-2">
-                        {teammatesAttendance.map((a, idx) => (
-                          <MobileCardon
-                            key={`mob-tm-att-${a.id}-${a.date}-${idx}`}
-                            defaultExpanded={false}
-                            avatar={<img src={a.avatar} alt={a.name} className="h-8 w-8 rounded-full object-cover" />}
-                            title={a.name}
-                            subtitle={`${a.date} · ${a.model}`}
-                            badge={
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
-                                  a.status === "On-Time"
-                                    ? "bg-[#35BFA3] text-white"
-                                    : a.status === "Late"
-                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                      : "bg-[#E5E6E6] text-[#203430]"
+                      <div className="sm:hidden space-y-3">
+                        {teammatesAttendance.map((a, idx) => {
+                          const isBlank = (v?: string) => {
+                            const s = (v || "").trim().toLowerCase();
+                            return !s || s === "–" || s === "-" || s === "—" || s === "---" || s === "not recorded";
+                          };
+                          const missingIn = a.status !== "On Leave" && isBlank(a.in);
+                          const missingOut = a.status !== "On Leave" && isBlank(a.out);
+                          const hasPartialMissingPunch =
+                            a.status !== "On Leave" && a.status !== "Absent" && (missingIn || missingOut);
+                          const isPendingFix = a.forwardedStatus === "Pending";
+                          const isUnexcusedAbsent = a.status === "Absent" && !isPendingFix;
+
+                          let statusLabel: string = a.status;
+                          let statusTone: MobileCardStatusTone =
+                            a.status === "On-Time"
+                              ? "teal"
+                              : a.status === "Late"
+                                ? "sage"
+                                : a.status === "On Leave"
+                                  ? "muted"
+                                  : "slate";
+                          let highlightTone: MobileCardHighlightTone = "none";
+
+                          if (isPendingFix) {
+                            statusLabel = "Review Pending";
+                            statusTone = "forest";
+                            highlightTone = "sage";
+                          } else if (hasPartialMissingPunch) {
+                            statusLabel = missingOut && !missingIn ? "Missing Out" : missingIn && !missingOut ? "Missing In" : "Missing Punch";
+                            statusTone = "slate";
+                            highlightTone = "slate";
+                          } else if (isUnexcusedAbsent) {
+                            statusLabel = "Absent · No Punch";
+                            statusTone = "slate";
+                            highlightTone = "slate";
+                          }
+
+                          const reqWindow =
+                            a.requestedIn || a.requestedOut
+                              ? `${a.requestedIn || a.in || "—"} – ${a.requestedOut || a.out || "—"}`
+                              : a.status === "Late"
+                                ? `09:00 AM – ${a.out || "—"}`
+                                : null;
+
+                          const calloutSlot = isPendingFix ? (
+                            <div className="rounded-xl border border-[#D4E6D8] bg-[#F6FAF5] p-3 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#0E4D41]">
+                                  <Clock className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                                  <span>Awaiting Your Review</span>
+                                </span>
+                                {a.reasonCategory && (
+                                  <span className="text-[10.5px] font-medium text-[#5E706C]">
+                                    {a.reasonCategory}
+                                  </span>
                                 )}
-                              >
-                                {a.forwardedStatus === "Pending" ? `${a.status} · Fix Pending` : a.status}
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] tabular-nums">
-                                {a.in} – {a.out || "—"} ({a.duration})
-                              </span>
-                            }
-                            specs={[
-                              { label: "Date", value: a.date },
-                              { label: "Work Model", value: a.model },
-                              { label: "Check In / Out", value: `${a.in} – ${a.out || "—"}` },
-                              { label: "Duration", value: a.duration },
-                            ]}
-                            actionsSlot={
-                              a.forwardedStatus === "Pending" ? (
+                              </div>
+                              {reqWindow && (
+                                <p className="text-[11px] text-[#203430] font-medium tabular-nums">
+                                  Requested: <span className="font-bold text-[#0E4D41]">{reqWindow}</span>
+                                </p>
+                              )}
+                              <div className="flex justify-end">
                                 <button
                                   type="button"
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setSelectedTeamFixRecord(a);
                                     setIsTeamFixOpen(true);
                                   }}
-                                  className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
+                                  className="h-8 px-3.5 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold cursor-pointer"
                                 >
                                   Review Fix
                                 </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => navigate("/attendance")}
-                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
-                                >
-                                  View
-                                </button>
-                              )
-                            }
-                          />
-                        ))}
+                              </div>
+                            </div>
+                          ) : hasPartialMissingPunch ? (
+                            <div className="rounded-xl border border-[#DCE2E0] bg-[#F7F9F8] p-3 space-y-1">
+                              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#203430]">
+                                <AlertCircle className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                                <span>
+                                  {missingOut && !missingIn ? "Missing Check-Out Punch" : missingIn && !missingOut ? "Missing Check-In Punch" : "Missing Shift Punches"}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[#5E706C] leading-snug">
+                                Incomplete shift log. Verify punch timing with squad member.
+                              </p>
+                            </div>
+                          ) : isUnexcusedAbsent ? (
+                            <div className="rounded-xl border border-[#DCE2E0] bg-[#F7F9F8] p-3 space-y-1">
+                              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#203430]">
+                                <AlertCircle className="h-3.5 w-3.5 text-[#203430] shrink-0" />
+                                <span>Unexcused Absence · No Punches</span>
+                              </div>
+                              <p className="text-[11px] text-[#5E706C] leading-snug">
+                                {a.comment || "No punches or approved leave recorded."}
+                              </p>
+                            </div>
+                          ) : undefined;
+
+                          return (
+                            <MobileEmployeeCard
+                              key={`mob-tm-att-${a.id}-${a.date}-${idx}`}
+                              eyebrow={a.role || "Squad Member"}
+                              status={{
+                                label: statusLabel,
+                                tone: statusTone,
+                              }}
+                              highlightTone={highlightTone}
+                              title={a.name}
+                              subtitle={[a.dept, a.model].filter(Boolean).join(" · ")}
+                              metaLine={
+                                <div className="space-y-0.5">
+                                  <div className="text-[11px] font-medium text-[#5E706C]">{a.date}</div>
+                                  {a.status === "On Leave" ? (
+                                    <div className="text-[11.5px] font-medium text-[#4B5855]">
+                                      Approved Leave · No punch required
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]">
+                                      <span>
+                                        <span className="text-[#5E706C]">In: </span>
+                                        {missingIn ? (
+                                          <span className="font-bold text-[#203430]">Not logged</span>
+                                        ) : (
+                                          <span className="font-semibold text-[#1F312E]">{a.in}</span>
+                                        )}
+                                      </span>
+                                      <span className="text-[#B8C2BF]" aria-hidden="true">·</span>
+                                      <span>
+                                        <span className="text-[#5E706C]">Out: </span>
+                                        {missingOut ? (
+                                          <span className="font-bold text-[#203430]">Not logged</span>
+                                        ) : (
+                                          <span className="font-semibold text-[#1F312E]">{a.out}</span>
+                                        )}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              }
+                              chips={[
+                                { label: a.id, tone: "neutral" },
+                                ...(hasPartialMissingPunch
+                                  ? [
+                                      {
+                                        label: missingOut && !missingIn ? "Missing Check-Out" : missingIn && !missingOut ? "Missing Check-In" : "Missing Punches",
+                                        tone: "neutral" as const,
+                                      },
+                                    ]
+                                  : []),
+                                ...(a.duration && a.duration !== "–" && a.duration !== "—"
+                                  ? [{ label: a.duration, tone: "sage" as const }]
+                                  : []),
+                              ]}
+                              calloutSlot={calloutSlot}
+                              avatarSrc={a.avatar}
+                              avatarAlt={a.name}
+                              avatarFallback={a.name}
+                              onCardClick={
+                                isPendingFix
+                                  ? () => {
+                                      setSelectedTeamFixRecord(a);
+                                      setIsTeamFixOpen(true);
+                                    }
+                                  : () => navigate("/attendance")
+                              }
+                              specs={[
+                                { label: "Date", value: a.date },
+                                { label: "Work Model", value: a.model },
+                                { label: "Check In", value: missingIn ? <span className="text-[#203430]">Not logged</span> : a.in || "—" },
+                                { label: "Check Out", value: missingOut ? <span className="text-[#203430]">Not logged</span> : a.out || "—" },
+                                { label: "Duration", value: a.duration || "—" },
+                              ]}
+                              actionsSlot={
+                                isPendingFix ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedTeamFixRecord(a);
+                                      setIsTeamFixOpen(true);
+                                    }}
+                                    className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
+                                  >
+                                    Review Fix
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate("/attendance")}
+                                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-xs font-semibold cursor-pointer"
+                                  >
+                                    View Attendance
+                                  </button>
+                                )
+                              }
+                            />
+                          );
+                        })}
                       </div>
                       <div className="hidden sm:block divide-y divide-[#EBECEB]">
                         {teammatesAttendance.map((a, idx) => (
@@ -2313,67 +2465,70 @@ export default function TeamLeadDashboardPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="sm:hidden space-y-2">
-                        {teammatesLeaves.map((lv, idx) => (
-                          <MobileCardon
-                            key={`mob-tm-lv-${lv.id}-${lv.submit}-${idx}`}
-                            defaultExpanded={false}
-                            avatar={<img src={lv.avatar} alt={lv.name} className="h-8 w-8 rounded-full object-cover" />}
-                            title={lv.name}
-                            subtitle={`${lv.type} · ${lv.duration}`}
-                            badge={
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap",
-                                  lv.status === "Approved"
-                                    ? "bg-[#35BFA3] text-white"
-                                    : lv.status === "Pending"
-                                      ? "bg-[#E4F2D3] text-[#0E4D41]"
-                                      : lv.status === "Cancelled"
-                                        ? "bg-slate-200 text-slate-600"
-                                        : "bg-[#0E4D41] text-white"
-                                )}
-                              >
-                                {lv.status === "Cancelled" ? "Withdrawn" : lv.status}
-                              </span>
-                            }
-                            summarySlot={
-                              <span className="text-[11px] text-[#63716E] tabular-nums">
-                                {lv.period}
-                              </span>
-                            }
-                            specs={[
-                              { label: "Period", value: lv.period },
-                              { label: "Duration", value: lv.duration },
-                              { label: "Reason", value: lv.reason || "No comment", fullWidth: true },
-                            ]}
-                            actionsSlot={
-                              lv.status === "Pending" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedLeaveReview(lv);
-                                    setIsLeaveReviewOpen(true);
-                                  }}
-                                  className="w-full h-8 px-3 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-[11px] font-semibold border-none cursor-pointer"
-                                >
-                                  Review
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedLeaveReview(lv);
-                                    setIsLeaveReviewOpen(true);
-                                  }}
-                                  className="w-full h-8 px-3 rounded-lg bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-[11px] font-semibold cursor-pointer"
-                                >
-                                  Details
-                                </button>
-                              )
-                            }
-                          />
-                        ))}
+                      <div className="sm:hidden space-y-3">
+                        {teammatesLeaves.map((lv, idx) => {
+                          const statusLabel = lv.status === "Cancelled" ? "Withdrawn" : lv.status;
+                          const statusTone =
+                            lv.status === "Approved"
+                              ? "teal"
+                              : lv.status === "Pending"
+                                ? "amber"
+                                : lv.status === "Cancelled"
+                                  ? "muted"
+                                  : "slate";
+                          return (
+                            <MobileEmployeeCard
+                              key={`mob-tm-lv-${lv.id}-${lv.submit}-${idx}`}
+                              eyebrow={lv.role || "Squad Member"}
+                              status={{ label: statusLabel, tone: statusTone }}
+                              title={lv.name}
+                              subtitle={[lv.dept, lv.type].filter(Boolean).join(" · ")}
+                              metaLine={`${lv.period} · ${lv.duration}`}
+                              chips={[
+                                { label: lv.id, tone: "neutral" },
+                                { label: lv.type, tone: "sage" },
+                                { label: lv.duration, tone: "neutral" },
+                              ]}
+                              avatarSrc={lv.avatar}
+                              avatarAlt={lv.name}
+                              avatarFallback={lv.name}
+                              onCardClick={() => {
+                                setSelectedLeaveReview(lv);
+                                setIsLeaveReviewOpen(true);
+                              }}
+                              specs={[
+                                { label: "Period", value: lv.period },
+                                { label: "Duration", value: lv.duration },
+                                { label: "Reason", value: lv.reason || "No comment", fullWidth: true },
+                              ]}
+                              actionsSlot={
+                                lv.status === "Pending" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedLeaveReview(lv);
+                                      setIsLeaveReviewOpen(true);
+                                    }}
+                                    className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer"
+                                  >
+                                    Review
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedLeaveReview(lv);
+                                      setIsLeaveReviewOpen(true);
+                                    }}
+                                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] text-xs font-semibold cursor-pointer"
+                                  >
+                                    View Details
+                                  </button>
+                                )
+                              }
+                            />
+                          );
+                        })}
                       </div>
                       <div className="hidden sm:block divide-y divide-[#EBECEB]">
                         {teammatesLeaves.map((lv, idx) => (

@@ -44,8 +44,8 @@ const EARNINGS_CATALOG = [
   {
     name: "Housing / Rent Allowance",
     description: "Standard residential housing subsidy or accommodation allowance",
-    defaultType: "percentage" as const,
-    defaultPercentage: 70,
+    defaultType: "fixed" as const,
+    defaultPercentage: 0,
     defaultAmount: 210,
     defaultBasis: "basic" as const,
   },

@@ -37,7 +37,7 @@ import { cn } from "@/src/lib/utils";
 import { EmployeePerformanceProfile } from "../components/performance/EmployeePerformanceProfile";
 import { ReviewWorkflow } from "../components/performance/ReviewWorkflow";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 
 /*
  * EXPECTED JSON SCHEMA / RECORD FORMAT FOR THE EMPLOYEE DATABASE STORE (db_employees) WITH PERFORMANCE METRICS:
@@ -81,34 +81,28 @@ function MicroSegmentBar({
   percentage: number;
   color: string;
 }) {
-  const totalSegments = 100;
-  const activeSegments = Math.round((Math.max(0, Math.min(100, percentage)) / 100) * totalSegments);
+  const totalSegments = 25;
+  const activeSegments = Math.round(
+    (Math.max(0, Math.min(100, percentage)) / 100) * totalSegments
+  );
 
   return (
     <div
-      className="w-full h-[14px] overflow-hidden rounded-[2px]"
+      className="w-full h-[15px] flex items-center gap-[4px]"
       role="progressbar"
       aria-valuenow={percentage}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <svg
-        viewBox="0 0 400 14"
-        preserveAspectRatio="none"
-        className="w-full h-full block"
-      >
-        {Array.from({ length: totalSegments }).map((_, i) => (
-          <rect
-            key={i}
-            x={i * 4}
-            y={0}
-            width={2}
-            height={14}
-            rx={0.5}
-            fill={i < activeSegments ? color : "#ECEEED"}
-          />
-        ))}
-      </svg>
+      {Array.from({ length: totalSegments }).map((_, i) => (
+        <span
+          key={i}
+          className="flex-1 h-full rounded-[3px] transition-colors"
+          style={{
+            backgroundColor: i < activeSegments ? color : "#E6EAE8",
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -125,13 +119,24 @@ function TeamPerformanceChart({
 
   if (!data || data.length === 0) return null;
 
-  const baselineY = 135;
-  const maxTrackH = 100;
-  const colWidth = 22;
-  const svgWidth = 340;
-  const leftMargin = 26;
+  const maxTotal = Math.max(...data.map((d) => d.totalPercentage), 10);
+  const yAxisMax = maxTotal <= 66 ? 75 : maxTotal <= 85 ? 90 : 100;
+  const yTicks =
+    yAxisMax === 75
+      ? [0, 25, 50, 75]
+      : yAxisMax === 90
+        ? [0, 30, 60, 90]
+        : [0, 25, 50, 75, 100];
+
+  const baselineY = 204;
+  const maxTrackH = 176;
+  const colWidth = 36;
+  const svgWidth = 360;
+  const svgHeight = 232;
+  const leftMargin = 54;
   const rightMargin = 26;
-  const step = (svgWidth - leftMargin - rightMargin) / (data.length - 1);
+  const step =
+    data.length > 1 ? (svgWidth - leftMargin - rightMargin) / (data.length - 1) : 0;
 
   const hoveredItem = hoveredIndex !== null ? data[hoveredIndex] : null;
 
@@ -148,14 +153,17 @@ function TeamPerformanceChart({
 
   return (
     <div className="relative w-full">
-      <div className="w-full h-[180px]">
+      <div className="w-full h-[225px] sm:h-[246px]">
         <svg
-          viewBox="0 0 340 165"
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className="w-full h-full block overflow-visible select-none"
         >
           <defs>
             {data.map((item, index) => {
-              const colH = Math.max(8, (item.totalPercentage / 100) * maxTrackH);
+              const colH = Math.max(
+                12,
+                Math.min(maxTrackH, (item.totalPercentage / yAxisMax) * maxTrackH)
+              );
               const colTopY = baselineY - colH;
               const colX = Math.round(leftMargin + index * step - colWidth / 2);
               return (
@@ -165,24 +173,57 @@ function TeamPerformanceChart({
                     y={colTopY}
                     width={colWidth}
                     height={colH}
-                    rx={4}
-                    ry={4}
+                    rx={6}
+                    ry={6}
                   />
                 </clipPath>
               );
             })}
           </defs>
 
+          {/* Zoomed horizontal scale reference lines */}
+          {yTicks.map((tick) => {
+            const yPos = baselineY - (tick / yAxisMax) * maxTrackH;
+            return (
+              <g key={tick}>
+                <line
+                  x1={34}
+                  y1={yPos}
+                  x2={svgWidth - 8}
+                  y2={yPos}
+                  stroke={tick === 0 ? "#DCE2E0" : "#ECEFED"}
+                  strokeWidth={1}
+                  strokeDasharray={tick === 0 ? undefined : "3 3"}
+                />
+                <text
+                  x={29}
+                  y={yPos + 3.5}
+                  textAnchor="end"
+                  fontSize={10}
+                  fontWeight={600}
+                  fill="#63716E"
+                  className="pointer-events-none select-none tabular-nums"
+                >
+                  {tick}%
+                </text>
+              </g>
+            );
+          })}
+
           {data.map((item, index) => {
             const centerX = Math.round(leftMargin + index * step);
             const colX = Math.round(centerX - colWidth / 2);
-            const colH = Math.max(8, (item.totalPercentage / 100) * maxTrackH);
+            const colH = Math.max(
+              12,
+              Math.min(maxTrackH, (item.totalPercentage / yAxisMax) * maxTrackH)
+            );
             const colTopY = baselineY - colH;
 
             // Stack order (bottom to top: Marketing -> Product Design -> HR -> Operations)
-            const mktH = (item.marketing / item.totalPercentage) * colH;
-            const prdH = (item.product / item.totalPercentage) * colH;
-            const hrH = (item.hr / item.totalPercentage) * colH;
+            const totalSafe = Math.max(1, item.totalPercentage);
+            const mktH = (item.marketing / totalSafe) * colH;
+            const prdH = (item.product / totalSafe) * colH;
+            const hrH = (item.hr / totalSafe) * colH;
             const opsH = Math.max(0, colH - (mktH + prdH + hrH));
 
             const mktY = baselineY - mktH;
@@ -216,9 +257,9 @@ function TeamPerformanceChart({
                   y={baselineY - maxTrackH}
                   width={colWidth}
                   height={maxTrackH}
-                  rx={4}
-                  ry={4}
-                  fill="#F5F6F6"
+                  rx={6}
+                  ry={6}
+                  fill="#F3F6F4"
                   className="transition-colors"
                 />
 
@@ -227,9 +268,9 @@ function TeamPerformanceChart({
                   clipPath={`url(#col-clip-${index})`}
                   style={{
                     filter: isHovered
-                      ? "drop-shadow(0 2px 4px rgba(14,77,65,0.25))"
+                      ? "drop-shadow(0 3px 6px rgba(14,77,65,0.22))"
                       : "none",
-                    opacity: hoveredIndex !== null && !isHovered ? 0.75 : 1,
+                    opacity: hoveredIndex !== null && !isHovered ? 0.72 : 1,
                     transition: "opacity 150ms ease, filter 150ms ease",
                   }}
                 >
@@ -249,33 +290,37 @@ function TeamPerformanceChart({
                     height={prdH + 0.5}
                     fill="#35BFA3"
                   />
-                  {/* Human Resources - Pale Mint (#E4F2D3) */}
+                  {/* Human Resources - Soft Mint (#93D5A4) */}
                   <rect
                     x={colX}
                     y={hrY}
                     width={colWidth}
                     height={hrH + 0.5}
-                    fill="#E4F2D3"
+                    fill="#93D5A4"
                   />
-                  {/* Operations - Light Gray (#E5E6E6) */}
+                  {/* Operations - Slate Tint (#BDCAD6) */}
                   <rect
                     x={colX}
                     y={opsY}
                     width={colWidth}
                     height={opsH + 0.5}
-                    fill="#E5E6E6"
+                    fill="#BDCAD6"
                   />
+                  {/* Crisp hairline dividers between stack slices */}
+                  <line x1={colX} y1={mktY} x2={colX + colWidth} y2={mktY} stroke="#FFFFFF" strokeWidth={0.8} strokeOpacity={0.65} />
+                  <line x1={colX} y1={prdY} x2={colX + colWidth} y2={prdY} stroke="#FFFFFF" strokeWidth={0.8} strokeOpacity={0.65} />
+                  <line x1={colX} y1={hrY} x2={colX + colWidth} y2={hrY} stroke="#FFFFFF" strokeWidth={0.8} strokeOpacity={0.65} />
                 </g>
 
-                {/* Subtle active outline when hovered - NO gray rectangle */}
+                {/* Subtle active outline when hovered */}
                 {isHovered && (
                   <rect
-                    x={colX - 1}
-                    y={colTopY - 1}
-                    width={colWidth + 2}
-                    height={colH + 2}
-                    rx={5}
-                    ry={5}
+                    x={colX - 1.5}
+                    y={colTopY - 1.5}
+                    width={colWidth + 3}
+                    height={colH + 3}
+                    rx={7}
+                    ry={7}
                     fill="none"
                     stroke="#0E4D41"
                     strokeWidth={1.5}
@@ -286,12 +331,12 @@ function TeamPerformanceChart({
                 {/* Percentage label above bar */}
                 <text
                   x={centerX}
-                  y={Math.max(16, colTopY - 7)}
+                  y={Math.max(15, colTopY - 7)}
                   textAnchor="middle"
-                  fontSize={11}
+                  fontSize={11.5}
                   fontWeight={700}
-                  fill="#203430"
-                  className="pointer-events-none select-none"
+                  fill="#0E4D41"
+                  className="pointer-events-none select-none tabular-nums"
                 >
                   {item.totalPercentage}%
                 </text>
@@ -299,11 +344,11 @@ function TeamPerformanceChart({
                 {/* Month label below baseline */}
                 <text
                   x={centerX}
-                  y={154}
+                  y={baselineY + 19}
                   textAnchor="middle"
-                  fontSize={11}
-                  fontWeight={isHovered ? 700 : 500}
-                  fill={isHovered ? "#203430" : "#63716E"}
+                  fontSize={11.5}
+                  fontWeight={isHovered ? 700 : 600}
+                  fill={isHovered ? "#0E4D41" : "#4B5855"}
                   className="pointer-events-none select-none transition-colors"
                 >
                   {item.month}
@@ -314,7 +359,7 @@ function TeamPerformanceChart({
                   x={colX - 10}
                   y={0}
                   width={colWidth + 20}
-                  height={165}
+                  height={svgHeight}
                   fill="transparent"
                   className="cursor-pointer"
                 />
@@ -339,11 +384,11 @@ function TeamPerformanceChart({
             <span className="text-[12px] font-bold text-[#203430]">
               {hoveredItem.month} {timeframe === "Last Year" ? "2025" : "2026"}
             </span>
-            <span className="text-[11px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded-[5px]">
+            <span className="text-[11px] font-bold text-[#0E4D41] bg-[#E4F2D3] px-1.5 py-0.5 rounded-[5px] tabular-nums">
               {hoveredItem.totalPercentage}%
             </span>
           </div>
-          <div className="space-y-1.5 text-[11px]">
+          <div className="space-y-1.5 text-[11px] tabular-nums">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#0E4D41] shrink-0" />
@@ -364,7 +409,7 @@ function TeamPerformanceChart({
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#E4F2D3] border border-[#CCDBC0] shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-[#93D5A4] shrink-0" />
                 <span className="text-[#63716E] font-medium">HR</span>
               </div>
               <span className="font-bold text-[#203430]">
@@ -373,7 +418,7 @@ function TeamPerformanceChart({
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#E5E6E6] border border-[#D5D6D6] shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-[#BDCAD6] shrink-0" />
                 <span className="text-[#63716E] font-medium">Operations</span>
               </div>
               <span className="font-bold text-[#203430]">
@@ -399,12 +444,10 @@ function AveragePerformanceGauge({
   const [showTooltip, setShowTooltip] = React.useState(false);
   const [gaugeCoords, setGaugeCoords] = React.useState<{ x: number; y: number } | null>(null);
 
-  const R = 82;
+  const R = 100;
   const totalLength = Math.PI * R;
   const clampedScore = Math.max(0, Math.min(100, score));
   const filledLength = (clampedScore / 100) * totalLength;
-  const tealLength = Math.min(22, filledLength * 0.16);
-  const greenLength = Math.max(0, filledLength - tealLength);
 
   const handlePointerEnter = (e: React.SyntheticEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -419,7 +462,7 @@ function AveragePerformanceGauge({
 
   return (
     <div
-      className="relative w-full flex flex-col items-center justify-center pt-2 cursor-default select-none"
+      className="relative w-full flex flex-col items-center justify-center pt-1 cursor-default select-none"
       onMouseEnter={handlePointerEnter}
       onMouseMove={handlePointerEnter}
       onMouseLeave={handlePointerLeave}
@@ -429,61 +472,73 @@ function AveragePerformanceGauge({
       role="region"
       aria-label={`Average Performance score ${clampedScore} percent`}
     >
-      <div className="w-[230px] h-[135px] relative flex items-center justify-center">
+      <div className="w-full max-w-[276px] h-[160px] relative flex items-center justify-center">
         <svg
-          viewBox="0 0 240 140"
+          viewBox="0 0 240 138"
           className="w-full h-full block overflow-visible"
         >
+          <defs>
+            <linearGradient id="avgPerfArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#0E4D41" />
+              <stop offset="68%" stopColor="#147461" />
+              <stop offset="100%" stopColor="#35BFA3" />
+            </linearGradient>
+          </defs>
+
           {/* Subtle Background Track */}
           <path
-            d="M 38 122 A 82 82 0 0 1 202 122"
+            d="M 20 120 A 100 100 0 0 1 220 120"
             fill="none"
-            stroke="#ECEEED"
+            stroke="#E8ECEA"
             strokeWidth={18}
             strokeLinecap="round"
           />
 
-          {/* Primary Arc - Dark Forest Green (#0E4D41) */}
-          {greenLength > 0 && (
+          {/* Smooth Gradient Progress Arc */}
+          {filledLength > 0 && (
             <path
-              d="M 38 122 A 82 82 0 0 1 202 122"
+              d="M 20 120 A 100 100 0 0 1 220 120"
               fill="none"
-              stroke="#0E4D41"
+              stroke="url(#avgPerfArcGrad)"
               strokeWidth={18}
-              strokeDasharray={`${greenLength} ${totalLength}`}
+              strokeDasharray={`${filledLength} ${totalLength}`}
               strokeDashoffset={0}
-              strokeLinecap="round"
-            />
-          )}
-
-          {/* End Segment - TeamHub Teal (#35BFA3) */}
-          {tealLength > 0 && (
-            <path
-              d="M 38 122 A 82 82 0 0 1 202 122"
-              fill="none"
-              stroke="#35BFA3"
-              strokeWidth={18}
-              strokeDasharray={`${tealLength} ${totalLength}`}
-              strokeDashoffset={-greenLength}
               strokeLinecap="round"
             />
           )}
         </svg>
 
-        {/* Center Content Stack - perfectly separated from the arc and each other */}
-        <div className="absolute inset-x-0 bottom-4 flex flex-col items-center justify-center pointer-events-none text-center">
-          <span className="text-[12px] font-medium text-[#63716E] leading-none mb-1.5">
+        {/* Scale endpoints */}
+        <span className="absolute left-3.5 bottom-0 text-[10px] font-semibold text-[#8E9B98] tabular-nums pointer-events-none">
+          0%
+        </span>
+        <span className="absolute right-2.5 bottom-0 text-[10px] font-semibold text-[#8E9B98] tabular-nums pointer-events-none">
+          100%
+        </span>
+
+        {/* Center Content Stack */}
+        <div className="absolute inset-x-0 bottom-3 flex flex-col items-center justify-end pointer-events-none text-center">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5E706C] leading-none">
             Total Score
           </span>
-          <span className="text-[32px] font-bold text-[#0E4D41] leading-none my-1 tracking-tight">
+          <span className="text-[36px] sm:text-[38px] font-bold text-[#0E4D41] leading-none mt-1.5 mb-1.5 tracking-tight tabular-nums">
             {clampedScore}%
           </span>
-          <div className="flex items-center gap-1 bg-[#E4F2D3] px-2.5 py-0.5 rounded-[6px] mt-1 shadow-2xs">
-            <ArrowUpRight className="h-3 w-3 text-[#0E4D41]" />
-            <span className="text-[11px] font-bold text-[#0E4D41]">
-              {evaluatedCount > 0 ? "+4.7%" : "0.0%"}
-            </span>
+          <div className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#0E4D41] tabular-nums">
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#0E4D41]" />
+            <span>{evaluatedCount > 0 ? "+4.7% vs last period" : "0.0%"}</span>
           </div>
+        </div>
+      </div>
+
+      <div className="w-full mt-3 pt-3 border-t border-[#F0F2F1] grid grid-cols-2 gap-3 text-center">
+        <div>
+          <p className="text-[10.5px] font-medium text-[#63716E]">Evaluated</p>
+          <p className="text-[13px] font-bold text-[#203430] tabular-nums">{evaluatedCount} staff</p>
+        </div>
+        <div className="border-l border-[#F0F2F1]">
+          <p className="text-[10.5px] font-medium text-[#63716E]">Target Benchmark</p>
+          <p className="text-[13px] font-bold text-[#0E4D41] tabular-nums">80% min</p>
         </div>
       </div>
 
@@ -500,7 +555,7 @@ function AveragePerformanceGauge({
         >
           <div className="font-bold text-[#203430] border-b border-[#F0F0F0] pb-1 mb-1 flex justify-between items-center">
             <span>Average Score</span>
-            <span className="text-[#0E4D41]">{clampedScore}%</span>
+            <span className="text-[#0E4D41] tabular-nums">{clampedScore}%</span>
           </div>
           <div className="space-y-0.5 text-[#63716E]">
             <p>Period: <span className="font-medium text-[#203430]">{period}</span></p>
@@ -771,7 +826,7 @@ export default function PerformancePage() {
         score: parseFloat(avgTeamwork.toFixed(1)),
         max: 5,
         percentage: Math.min(100, Math.round((avgTeamwork / 5) * 100)),
-        color: "#35BFA3"
+        color: "#2BB598"
       },
       {
         name: "Work Quality",
@@ -785,14 +840,14 @@ export default function PerformancePage() {
         score: parseFloat(avgProblem.toFixed(1)),
         max: 5,
         percentage: Math.min(100, Math.round((avgProblem / 5) * 100)),
-        color: "#8E9B97"
+        color: "#2E6F82"
       },
       {
         name: "Time Management",
         score: parseFloat(avgTime.toFixed(1)),
         max: 5,
         percentage: Math.min(100, Math.round((avgTime / 5) * 100)),
-        color: "#F8C947"
+        color: "#DF9F2B"
       }
     ];
   }, [employees, categoryTimeframe]);
@@ -1057,156 +1112,156 @@ export default function PerformancePage() {
           {/* Main Content Area */}
           <div className="flex-1 min-w-0 space-y-5">
             {/* Top Charts Row */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-              {/* Team Performance Card (approx 32% of desktop dashboard width, 5 of 12 cols in main section) */}
-              <Card className="md:col-span-5 min-h-[280px] sm:min-h-[314px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-[16px] font-bold text-[#203430]">
-                      Team Performance
-                    </h3>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowTeamPerfMenu(!showTeamPerfMenu);
-                          setShowCategoryMenu(false);
-                        }}
-                        className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
-                      >
-                        {teamPerfTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
-                      </button>
-                      {showTeamPerfMenu && (
-                        <div className="absolute right-0 top-8 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
-                          {["Last Year", "This Year", "Last 6 Months"].map((option) => (
-                            <button
-                              key={option}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setTeamPerfTimeframe(option);
-                                setShowTeamPerfMenu(false);
-                              }}
-                              className={cn(
-                                "w-full text-left px-3 py-1.5 text-[12px] transition-colors flex items-center justify-between",
-                                teamPerfTimeframe === option
-                                  ? "bg-[#E4F2D3] font-bold text-[#0E4D41]"
-                                  : "text-[#203430] hover:bg-slate-50"
-                              )}
-                            >
-                              <span>{option}</span>
-                              {teamPerfTimeframe === option && <Check className="h-3 w-3 text-[#0E4D41]" />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+              {/* Team Performance Card */}
+              <Card className="md:col-span-6 p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 className="text-[15px] sm:text-[15.5px] font-bold text-[#203430] leading-snug">
+                    Team Performance
+                  </h3>
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowTeamPerfMenu(!showTeamPerfMenu);
+                        setShowCategoryMenu(false);
+                      }}
+                      className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-2.5 py-1.5 rounded-[8px] text-[11.5px] font-semibold text-[#203430] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {teamPerfTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
+                    </button>
+                    {showTeamPerfMenu && (
+                      <div className="absolute right-0 top-8 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
+                        {["Last Year", "This Year", "Last 6 Months"].map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTeamPerfTimeframe(option);
+                              setShowTeamPerfMenu(false);
+                            }}
+                            className={cn(
+                              "w-full text-left px-3 py-1.5 text-[12px] transition-colors flex items-center justify-between",
+                              teamPerfTimeframe === option
+                                ? "bg-[#E4F2D3] font-bold text-[#0E4D41]"
+                                : "text-[#203430] hover:bg-slate-50"
+                            )}
+                          >
+                            <span>{option}</span>
+                            {teamPerfTimeframe === option && <Check className="h-3 w-3 text-[#0E4D41]" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
+                </div>
 
-                  {employees.length === 0 ? (
-                    <div className="h-[210px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-[#E5E6E6] rounded-[12px] gap-1 bg-[#FDFDFD]">
-                      <TrendingUp className="h-7 w-7 text-[#63716E]/30 mb-1" />
-                      <p className="text-xs font-bold text-[#203430]">No Trend Metrics Available</p>
-                      <p className="text-[11px] text-[#63716E] max-w-[240px]">Historical department tracking compiles automatically once employees are active.</p>
-                    </div>
-                  ) : (
-                    <div className="w-full">
+                {employees.length === 0 ? (
+                  <div className="h-[250px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-[#E5E6E6] rounded-[12px] gap-1 bg-[#FDFDFD]">
+                    <TrendingUp className="h-7 w-7 text-[#63716E]/30 mb-1" />
+                    <p className="text-xs font-bold text-[#203430]">No Trend Metrics Available</p>
+                    <p className="text-[11px] text-[#63716E] max-w-[240px]">Historical department tracking compiles automatically once employees are active.</p>
+                  </div>
+                ) : (
+                  <div className="w-full flex-1 flex flex-col justify-between">
+                    <div className="flex-1 flex items-center">
                       <TeamPerformanceChart
                         data={dynamicTeamPerformance}
                         timeframe={teamPerfTimeframe}
                       />
+                    </div>
 
-                      {/* Legend - matching bottom-to-top stack order */}
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 px-1 pt-2 border-t border-[#F0F0F0]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#0E4D41] shrink-0" />
-                          <span className="text-[11px] font-medium text-[#63716E]">
-                            Marketing
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] shrink-0" />
-                          <span className="text-[11px] font-medium text-[#63716E]">
-                            Product Design
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#E4F2D3] border border-[#CCDBC0] shrink-0" />
-                          <span className="text-[11px] font-medium text-[#63716E]">
-                            Human Resources
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#E5E6E6] border border-[#D5D6D6] shrink-0" />
-                          <span className="text-[11px] font-medium text-[#63716E]">
-                            Operations
-                          </span>
-                        </div>
+                    {/* Clean wrapped Legend - matching bottom-to-top stack order without truncation */}
+                    <div className="mt-2.5 pt-3 border-t border-[#F0F2F1] flex flex-wrap items-center gap-x-4 gap-y-1.5 px-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#0E4D41] shrink-0" />
+                        <span className="text-[11.5px] font-medium text-[#4B5855]">
+                          Marketing
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#35BFA3] shrink-0" />
+                        <span className="text-[11.5px] font-medium text-[#4B5855]">
+                          Product Design
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#93D5A4] shrink-0" />
+                        <span className="text-[11.5px] font-medium text-[#4B5855]">
+                          Human Resources
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#BDCAD6] shrink-0" />
+                        <span className="text-[11.5px] font-medium text-[#4B5855]">
+                          Operations
+                        </span>
                       </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </Card>
 
-              {/* Performance by Category Card (approx 42% of desktop dashboard width, 7 of 12 cols in main section) */}
-              <Card className="md:col-span-7 min-h-[280px] sm:min-h-[314px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <h3 className="text-[16px] font-bold text-[#203430]">
-                      Performance by Category
-                    </h3>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowCategoryMenu(!showCategoryMenu);
-                          setShowTeamPerfMenu(false);
-                        }}
-                        className="flex items-center gap-2 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
-                      >
-                        {categoryTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
-                      </button>
-                      {showCategoryMenu && (
-                        <div className="absolute right-0 top-8 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
-                          {["This Month", "Last Month", "This Quarter", "This Year"].map((option) => (
-                            <button
-                              key={option}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setCategoryTimeframe(option);
-                                setShowCategoryMenu(false);
-                              }}
-                              className={cn(
-                                "w-full text-left px-3 py-1.5 text-[12px] transition-colors flex items-center justify-between",
-                                categoryTimeframe === option
-                                  ? "bg-[#E4F2D3] font-bold text-[#0E4D41]"
-                                  : "text-[#203430] hover:bg-slate-50"
-                              )}
-                            >
-                              <span>{option}</span>
-                              {categoryTimeframe === option && <Check className="h-3 w-3 text-[#0E4D41]" />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+              {/* Performance by Category Card */}
+              <Card className="md:col-span-6 p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col">
+                <div className="flex items-center justify-between gap-2 mb-3.5">
+                  <h3 className="text-[15px] sm:text-[15.5px] font-bold text-[#203430] leading-snug">
+                    Performance by Category
+                  </h3>
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowCategoryMenu(!showCategoryMenu);
+                        setShowTeamPerfMenu(false);
+                      }}
+                      className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] px-2.5 py-1.5 rounded-[8px] text-[11.5px] font-semibold text-[#203430] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {categoryTimeframe} <ChevronDown className="h-3 w-3 text-[#63716E]" />
+                    </button>
+                    {showCategoryMenu && (
+                      <div className="absolute right-0 top-8 z-30 w-36 bg-white border border-[#E5E6E6] rounded-xl shadow-lg py-1">
+                        {["This Month", "Last Month", "This Quarter", "This Year"].map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCategoryTimeframe(option);
+                              setShowCategoryMenu(false);
+                            }}
+                            className={cn(
+                              "w-full text-left px-3 py-1.5 text-[12px] transition-colors flex items-center justify-between",
+                              categoryTimeframe === option
+                                ? "bg-[#E4F2D3] font-bold text-[#0E4D41]"
+                                : "text-[#203430] hover:bg-slate-50"
+                            )}
+                          >
+                            <span>{option}</span>
+                            {categoryTimeframe === option && <Check className="h-3 w-3 text-[#0E4D41]" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
+                </div>
 
-                  {employees.length === 0 ? (
-                    <div className="h-[210px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-[#E5E6E6] rounded-[12px] gap-1 bg-[#FDFDFD]">
-                      <Award className="h-7 w-7 text-[#63716E]/30 mb-1" />
-                      <p className="text-xs font-bold text-[#203430]">No Categories Recorded</p>
-                      <p className="text-[11px] text-[#63716E] max-w-[240px]">Competency levels will display once staff reviews exist.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
+                {employees.length === 0 ? (
+                  <div className="flex-1 min-h-[240px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-[#E5E6E6] rounded-[12px] gap-1 bg-[#FDFDFD]">
+                    <Award className="h-7 w-7 text-[#63716E]/30 mb-1" />
+                    <p className="text-xs font-bold text-[#203430]">No Categories Recorded</p>
+                    <p className="text-[11px] text-[#63716E] max-w-[240px]">Competency levels will display once staff reviews exist.</p>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col justify-between gap-3">
+                    <div className="flex-1 flex flex-col justify-between gap-2.5">
                       {dynamicCategoryPerformance.map((cat) => (
                         <div
                           key={cat.name}
-                          className="space-y-1.5 relative group p-1.5 -mx-1.5 rounded-xl transition-colors hover:bg-[#F8FAF9] focus:outline-none focus:ring-1 focus:ring-[#35BFA3] cursor-default"
+                          className="space-y-2 relative group px-2.5 py-2 -mx-2.5 rounded-xl transition-colors hover:bg-[#F7F9F8] focus:outline-none focus:ring-1 focus:ring-[#35BFA3] cursor-default"
                           tabIndex={0}
                           role="region"
                           aria-label={`${cat.name}: ${cat.score} out of 5, ${cat.percentage} percent`}
@@ -1243,19 +1298,19 @@ export default function PerformancePage() {
                           }}
                           onBlur={() => setHoveredCategory(null)}
                         >
-                          <div className="flex justify-between items-baseline">
-                            <span className="text-[12px] font-semibold text-[#203430] group-hover:text-[#0E4D41] transition-colors">
+                          <div className="flex justify-between items-baseline gap-2">
+                            <span className="text-[13.5px] font-bold text-[#203430] group-hover:text-[#0E4D41] transition-colors">
                               {cat.name}
                             </span>
-                            <div className="flex items-center gap-1">
-                              <span className="text-[12px] font-bold text-[#203430]">
+                            <div className="flex items-baseline gap-1 tabular-nums shrink-0">
+                              <span className="text-[13.5px] font-bold text-[#203430]">
                                 {cat.score}
                               </span>
-                              <span className="text-[11px] text-[#63716E]">/5</span>
-                              <span className="text-[11px] text-[#E5E6E6] mx-1">
+                              <span className="text-[11.5px] text-[#63716E]">/5</span>
+                              <span className="text-[11.5px] text-[#DCE2E0] mx-1">
                                 |
                               </span>
-                              <span className="text-[12px] font-bold text-[#203430]">
+                              <span className="text-[13.5px] font-bold text-[#0E4D41]">
                                 {cat.percentage}%
                               </span>
                             </div>
@@ -1266,32 +1321,42 @@ export default function PerformancePage() {
                           />
                         </div>
                       ))}
-
-                      {/* Subtle Category Hover Tooltip - Floating Fixed Viewport Overlay */}
-                      {hoveredCategory && (
-                        <div
-                          style={{
-                            position: "fixed",
-                            left: `${Math.min(window.innerWidth - 220, Math.max(12, hoveredCategory.x - 210))}px`,
-                            top: `${Math.max(12, hoveredCategory.y - 36)}px`,
-                            zIndex: 9999,
-                          }}
-                          className="bg-white border border-[#E5E6E6] rounded-xl shadow-lg px-2.5 py-1 text-[11px] text-[#203430] pointer-events-none flex items-center gap-2 animate-in fade-in duration-75"
-                        >
-                          <span className="font-bold text-[#0E4D41]">{hoveredCategory.name}:</span>
-                          <span className="text-[#63716E]">{hoveredCategory.score}/5 ({hoveredCategory.percentage}%)</span>
-                          <span className="text-[#A4ACAB]">·</span>
-                          <span className="text-[#63716E]">{employees.filter((e) => e.score !== undefined).length} reviews</span>
-                        </div>
-                      )}
                     </div>
-                  )}
-                </div>
+
+                    {dynamicCategoryPerformance.length > 0 && (() => {
+                      const topCat = [...dynamicCategoryPerformance].sort((a, b) => b.percentage - a.percentage)[0];
+                      return (
+                        <div className="pt-3 border-t border-[#F0F2F1] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#5E706C]">
+                          <span>Target benchmark: <strong className="text-[#203430] tabular-nums">4.0 / 5 (80%)</strong></span>
+                          <span>Top: <strong className="text-[#0E4D41] tabular-nums">{topCat.name} ({topCat.percentage}%)</strong></span>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Subtle Category Hover Tooltip - Floating Fixed Viewport Overlay */}
+                    {hoveredCategory && (
+                      <div
+                        style={{
+                          position: "fixed",
+                          left: `${Math.min(window.innerWidth - 220, Math.max(12, hoveredCategory.x - 210))}px`,
+                          top: `${Math.max(12, hoveredCategory.y - 36)}px`,
+                          zIndex: 9999,
+                        }}
+                        className="bg-white border border-[#E5E6E6] rounded-xl shadow-lg px-2.5 py-1 text-[11px] text-[#203430] pointer-events-none flex items-center gap-2 animate-in fade-in duration-75"
+                      >
+                        <span className="font-bold text-[#0E4D41]">{hoveredCategory.name}:</span>
+                        <span className="text-[#63716E] tabular-nums">{hoveredCategory.score}/5 ({hoveredCategory.percentage}%)</span>
+                        <span className="text-[#A4ACAB]">·</span>
+                        <span className="text-[#63716E]">{employees.filter((e) => e.score !== undefined).length} reviews</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </Card>
             </div>
 
             {/* Employee Performance Table Card */}
-            <Card className="border-none rounded-[16px] bg-white shadow-sm overflow-hidden p-0 flex flex-col sm:min-h-[568px]">
+            <Card className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[568px]">
               {/* Header bar */}
               <div className="p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 border-b border-[#F5F5F5]">
                 <div>
@@ -1367,8 +1432,8 @@ export default function PerformancePage() {
                 </div>
               </div>
 
-              {/* Mobile Scorecard Cardons (< sm) */}
-              <div className="sm:hidden p-3 space-y-2.5 bg-[#F8FAF9]">
+              {/* Mobile Structured Employee Scorecards (< sm) */}
+              <div className="sm:hidden p-3 space-y-3 bg-[#F8FAF9]">
                 {paginatedEmployees.length === 0 ? (
                   <div className="px-4 py-10 text-center space-y-2 rounded-2xl bg-white border border-[#EBECEB]">
                     <div className="h-10 w-10 bg-slate-50 border border-slate-100 rounded-full flex items-center justify-center shadow-sm text-slate-400 mx-auto">
@@ -1395,41 +1460,42 @@ export default function PerformancePage() {
                 ) : (
                   paginatedEmployees.map((e) => {
                     const state = checkOverdueReviews(e);
-                    const scoreBadge =
-                      e.score !== undefined && e.score !== null ? (
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E4F2D3] text-[#0E4D41] whitespace-nowrap">
-                          {e.score}%
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-[#F7F7F7] text-[10px] text-[#63716E] font-semibold whitespace-nowrap">
-                          Pending
-                        </span>
-                      );
+                    const hasScore = e.score !== undefined && e.score !== null;
+                    const statusLabel = state.hasAny
+                      ? "Review Due"
+                      : hasScore
+                        ? `${e.score}%`
+                        : "Pending";
+                    const statusTone = state.hasAny
+                      ? "amber"
+                      : hasScore
+                        ? "teal"
+                        : "muted";
                     return (
-                      <MobileCardon
+                      <MobileEmployeeCard
                         key={`mob-${e.id}`}
+                        eyebrow={e.role || "Staff"}
+                        status={{ label: statusLabel, tone: statusTone }}
                         title={e.name}
-                        subtitle={`${e.role} · ${e.id}`}
-                        avatar={
-                          <img
-                            src={e.avatar}
-                            className="h-9 w-9 rounded-full object-cover shadow-xs border border-slate-100"
-                            alt={e.name}
-                          />
-                        }
-                        badge={scoreBadge}
-                        summarySlot={
-                          <div className="flex items-center justify-between gap-2 text-[11px] bg-[#F7F9F8] rounded-xl px-2.5 py-1.5">
-                            <span className="text-[#63716E] truncate">
-                              Team <strong className="text-[#203430]">{e.teamwork ?? "—"}</strong> · Quality <strong className="text-[#203430]">{e.quality ?? "—"}</strong>
-                            </span>
-                            {state.hasAny && (
-                              <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                                Review Due
-                              </span>
-                            )}
-                          </div>
-                        }
+                        subtitle={[e.dept, e.subRole].filter(Boolean).join(" · ") || e.id}
+                        metaLine={`Team ${e.teamwork ?? "—"} · Quality ${e.quality ?? "—"} · Problem ${e.problem ?? "—"}`}
+                        chips={[
+                          { label: e.id, tone: "neutral" },
+                          {
+                            label: hasScore ? `Score ${e.score}/100` : "Not Rated",
+                            tone: hasScore ? "sage" : "neutral",
+                          },
+                          ...(state.hasAny ? [{ label: "Appraisal Due", tone: "amber" as const }] : []),
+                        ]}
+                        avatarSrc={e.avatar}
+                        avatarAlt={e.name}
+                        avatarFallback={e.name}
+                        onCardClick={() => {
+                          setSelectedEmployee(e);
+                          setModalStep(1);
+                          setShowModal(true);
+                        }}
+                        expandAriaLabel={`Show performance metrics for ${e.name}`}
                         specs={[
                           { label: "Teamwork", value: e.teamwork ? `${e.teamwork} / 5.0` : "—" },
                           { label: "Work Quality", value: e.quality ? `${e.quality} / 5.0` : "—" },
@@ -1439,22 +1505,17 @@ export default function PerformancePage() {
                           { label: "Review Cycle", value: state.hasAny ? "Appraisal Due" : "Up to Date" },
                         ]}
                         actionsSlot={
-                          <div className="w-full flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-[#63716E] truncate">
-                              Overall Score: <strong className="text-[#0E4D41]">{e.score !== undefined && e.score !== null ? `${e.score}/100` : "Not rated"}</strong>
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedEmployee(e);
-                                setModalStep(1);
-                                setShowModal(true);
-                              }}
-                              className="h-8 px-3 rounded-xl bg-[#0E4D41] text-white text-[11px] font-bold border-none cursor-pointer whitespace-nowrap"
-                            >
-                              View &amp; Review
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedEmployee(e);
+                              setModalStep(1);
+                              setShowModal(true);
+                            }}
+                            className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold border-none cursor-pointer whitespace-nowrap"
+                          >
+                            View &amp; Review
+                          </button>
                         }
                       />
                     );
@@ -1462,77 +1523,77 @@ export default function PerformancePage() {
                 )}
               </div>
 
-              {/* Desktop Table Data */}
-              <div className="hidden sm:block flex-1 overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[700px]">
-                  <thead className="bg-[#F7F7F7]">
+              {/* Desktop Table Data - fits cleanly in view with zero horizontal scroll */}
+              <div className="hidden sm:block flex-1">
+                <table className="w-full table-fixed text-left border-collapse">
+                  <thead className="bg-[#F7F7F7] border-y border-[#EFEFEF]">
                     <tr>
                       <th
                         onClick={() => handleSort("name")}
-                        className="px-6 py-3.5 cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[26%] pl-4 lg:pl-5 pr-2 py-3 cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Name
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "name" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="flex items-center gap-1 text-[10.5px] font-bold text-[#63716E] uppercase tracking-wider">
+                          <span>Name</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "name" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("role")}
-                        className="px-6 py-3.5 cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[22%] px-2 py-3 cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Job Title
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "role" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="flex items-center gap-1 text-[10.5px] font-bold text-[#63716E] uppercase tracking-wider">
+                          <span>Job Title</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "role" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("teamwork")}
-                        className="px-6 py-3.5 text-center cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[10%] px-1.5 py-3 text-center cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Teamwork
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "teamwork" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="inline-flex items-center justify-center gap-1 text-[10px] lg:text-[10.5px] font-bold text-[#63716E] uppercase tracking-wide leading-tight">
+                          <span>Teamwork</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "teamwork" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("quality")}
-                        className="px-6 py-3.5 text-center cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[10.5%] px-1.5 py-3 text-center cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Work Quality
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "quality" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="inline-flex items-center justify-center gap-1 text-[10px] lg:text-[10.5px] font-bold text-[#63716E] uppercase tracking-wide leading-tight">
+                          <span>Work Quality</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "quality" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("problem")}
-                        className="px-6 py-3.5 text-center cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[11.5%] px-1.5 py-3 text-center cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Problem Solving
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "problem" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="inline-flex items-center justify-center gap-1 text-[10px] lg:text-[10.5px] font-bold text-[#63716E] uppercase tracking-wide leading-tight">
+                          <span>Problem Solving</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "problem" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("time")}
-                        className="px-6 py-3.5 text-center cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[10.5%] px-1.5 py-3 text-center cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#63716E] uppercase whitespace-nowrap">
-                          Time Management
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "time" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="inline-flex items-center justify-center gap-1 text-[10px] lg:text-[10.5px] font-bold text-[#63716E] uppercase tracking-wide leading-tight">
+                          <span>Time Mgmt</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "time" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                       <th
                         onClick={() => handleSort("score")}
-                        className="px-6 py-3.5 text-center cursor-pointer hover:bg-slate-100 transition-colors select-none"
+                        className="w-[9.5%] pl-1.5 pr-4 lg:pr-5 py-3 text-center cursor-pointer hover:bg-slate-100/80 transition-colors select-none align-middle"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#0E4D41] uppercase whitespace-nowrap">
-                          Score
-                          <ArrowUpDown className={cn("h-3 w-3", sortField === "score" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
+                        <div className="inline-flex items-center justify-center gap-1 text-[10.5px] font-bold text-[#0E4D41] uppercase tracking-wider">
+                          <span>Score</span>
+                          <ArrowUpDown className={cn("h-3 w-3 shrink-0", sortField === "score" ? "text-[#35BFA3]" : "text-[#A4ACAB]")} />
                         </div>
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E6E6]">
+                  <tbody className="divide-y divide-[#ECEEED]">
                     {paginatedEmployees.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-6 py-16 text-center">
@@ -1569,64 +1630,70 @@ export default function PerformancePage() {
                               setModalStep(1);
                               setShowModal(true);
                             }}
-                            className="hover:bg-[#F7F7F7] active:bg-[#F0F0F0] transition-colors group h-[60px] cursor-pointer"
+                            className="hover:bg-[#F7F9F8] active:bg-[#EFF3F1] transition-colors group h-[60px] cursor-pointer"
                             id={`emrow-${e.id.toLowerCase()}`}
                           >
-                            <td className="px-6 py-2.5 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
+                            <td className="pl-4 lg:pl-5 pr-2 py-2.5 align-middle">
+                              <div className="flex items-center gap-2.5 min-w-0">
                                 <img
                                   src={e.avatar}
-                                  className="h-8.5 w-8.5 rounded-full object-cover shadow-xs border border-slate-100"
+                                  className="h-8 w-8 rounded-full object-cover shadow-2xs border border-[#EBECEB] shrink-0"
                                   alt={e.name}
                                 />
-                                <div className="flex flex-col">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-[13px] font-bold text-[#203430] leading-none whitespace-nowrap group-hover:text-[#0E4D41] transition-colors">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-[12.5px] font-bold text-[#203430] leading-tight truncate group-hover:text-[#0E4D41] transition-colors">
                                       {e.name}
                                     </span>
                                     {state.hasAny && (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-tight shrink-0">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                         Due
                                       </span>
                                     )}
                                   </div>
-                                  <span className="text-[10px] text-[#63716E] mt-1 uppercase font-bold tracking-wider">
+                                  <span className="block text-[10px] text-[#63716E] mt-0.5 uppercase font-semibold tracking-wider tabular-nums truncate">
                                     {e.id}
                                   </span>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-6 py-2.5 whitespace-nowrap">
-                              <div className="flex flex-col">
-                                <span className="text-[12px] font-bold text-[#203430] leading-none whitespace-nowrap">
+                            <td className="px-2 py-2.5 align-middle">
+                              <div className="min-w-0">
+                                <span
+                                  className="block text-[12px] font-semibold text-[#203430] leading-tight truncate"
+                                  title={e.role}
+                                >
                                   {e.role}
                                 </span>
-                                <span className="text-[11px] text-[#63716E] mt-1 font-medium">
+                                <span
+                                  className="block text-[11px] text-[#63716E] mt-0.5 font-medium truncate"
+                                  title={e.subRole}
+                                >
                                   {e.subRole}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-6 py-2.5 text-center text-[12px] font-medium text-[#203430]">
+                            <td className="px-1.5 py-2.5 text-center text-[12px] font-semibold text-[#203430] tabular-nums align-middle">
                               {e.teamwork !== undefined && e.teamwork !== null ? e.teamwork : "—"}
                             </td>
-                            <td className="px-6 py-2.5 text-center text-[12px] font-medium text-[#203430]">
+                            <td className="px-1.5 py-2.5 text-center text-[12px] font-semibold text-[#203430] tabular-nums align-middle">
                               {e.quality !== undefined && e.quality !== null ? e.quality : "—"}
                             </td>
-                            <td className="px-6 py-2.5 text-center text-[12px] font-medium text-[#203430]">
+                            <td className="px-1.5 py-2.5 text-center text-[12px] font-semibold text-[#203430] tabular-nums align-middle">
                               {e.problem !== undefined && e.problem !== null ? e.problem : "—"}
                             </td>
-                            <td className="px-6 py-2.5 text-center text-[12px] font-medium text-[#203430]">
+                            <td className="px-1.5 py-2.5 text-center text-[12px] font-semibold text-[#203430] tabular-nums align-middle">
                               {e.time !== undefined && e.time !== null ? e.time : "—"}
                             </td>
-                            <td className="px-6 py-2.5 text-center whitespace-nowrap">
+                            <td className="pl-1.5 pr-4 lg:pr-5 py-2.5 text-center whitespace-nowrap align-middle">
                               {e.score !== undefined && e.score !== null ? (
-                                <span className="inline-block px-2.5 py-1 rounded-md text-[12px] font-bold bg-[#E4F2D3] text-[#0E4D41]">
+                                <span className="inline-block px-2 py-1 rounded-md text-[11.5px] font-bold bg-[#E4F2D3] text-[#0E4D41] tabular-nums">
                                   {e.score}%
                                 </span>
                               ) : (
                                 <span className="text-[11px] text-[#A4ACAB] font-medium">
-                                  Not Evaluated
+                                  Pending
                                 </span>
                               )}
                             </td>
@@ -1723,13 +1790,13 @@ export default function PerformancePage() {
             </Card>
           </div>
 
-          {/* Right Sidebar Area (approx 26% of desktop dashboard width, 255px-310px) */}
-          <div className="w-full xl:w-[26%] min-w-0 xl:min-w-[255px] shrink-0 space-y-4 sm:space-y-5">
+          {/* Right Sidebar Area */}
+          <div className="w-full xl:w-[270px] 2xl:w-[295px] min-w-0 shrink-0 space-y-4 sm:space-y-5">
             {/* Average Performance Gauge Card */}
-            <Card className="min-h-[220px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+            <Card className="p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between">
               <div>
-                <div className="w-full flex items-center justify-between mb-2">
-                  <h3 className="text-[16px] font-bold text-[#203430]">
+                <div className="w-full flex items-center justify-between mb-1">
+                  <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430]">
                     Average Performance
                   </h3>
                   <CardActionMenu
@@ -1774,9 +1841,9 @@ export default function PerformancePage() {
             </Card>
 
             {/* Top Performers Card */}
-            <Card className="sm:min-h-[380px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col">
+            <Card className="sm:min-h-[380px] p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col">
               <div className="w-full flex items-center justify-between mb-3">
-                <h3 className="text-[16px] font-bold text-[#203430]">
+                <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430]">
                   Top Performers
                 </h3>
                 <CardActionMenu
@@ -1827,7 +1894,7 @@ export default function PerformancePage() {
                           {p.role}
                         </p>
                       </div>
-                      <div className="flex items-baseline shrink-0">
+                      <div className="flex items-baseline shrink-0 tabular-nums">
                         <span className="text-[13px] font-bold text-[#0E4D41]">
                           {p.score}
                         </span>
@@ -1840,10 +1907,10 @@ export default function PerformancePage() {
             </Card>
 
             {/* Time Management Alerts Card */}
-            <Card className="sm:min-h-[250px] p-4 sm:p-5 border-none rounded-[16px] bg-white shadow-sm flex flex-col justify-between">
+            <Card className="sm:min-h-[250px] p-4 sm:p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="w-full flex items-center justify-between mb-3">
-                  <h3 className="text-[16px] font-bold text-[#203430]">
+                  <h3 className="text-[15px] sm:text-[16px] font-bold text-[#203430]">
                     Time Management Alerts
                   </h3>
                   <CardActionMenu

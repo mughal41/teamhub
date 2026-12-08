@@ -9,7 +9,7 @@ import {
   EmployeeCompensationOverride,
 } from "../lib/db";
 import { cn } from "../lib/utils";
-import { Card } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard } from "../components/ui/LayoutAddons";
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,9 +18,7 @@ import {
   ChevronDown,
   ArrowUpDown,
   CircleDollarSign,
-  HandCoins,
   Clock,
-  Banknote,
   CheckCircle,
   FileText,
   Calendar,
@@ -55,7 +53,7 @@ import { isLocked, money, periodKey, periodLabel, recordsForPeriod, upsertPayrol
 import { currentCycleParts } from "../lib/cycle";
 import { getPayableArrears, getPayableClaims } from "../lib/finance";
 import { logAudit } from "../lib/audit";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 
 function SegmentedProgressBar({
   distribution,
@@ -529,71 +527,46 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
         )}
 
         {/* =========================================================================
-            ROW 1: FOUR SUMMARY CARDS (Responsive 2-up on mobile, 4-up on lg)
+            ROW 1: FOUR SUMMARY CARDS (Uniform HR Manager Dashboard pattern)
             ========================================================================= */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
           {[
             {
               label: "Total Salary",
               val: "$" + totalBaseSalary.toLocaleString(),
+              unit: "Base",
               change: trendPct(totalBaseSalary, prevTotals.salary),
               trendPeriod: trendLabel,
-              icon: CircleDollarSign,
-              iconColor: "#35BFA3",
             },
             {
               label: "Total Allowances",
               val: "$" + totalAllowances.toLocaleString(),
+              unit: "Fixed",
               change: trendPct(totalAllowances, prevTotals.allowance),
               trendPeriod: trendLabel,
-              icon: HandCoins,
-              iconColor: "#35BFA3",
             },
             {
               label: "Total Overtime",
               val: "$" + totalOvertime.toLocaleString(),
+              unit: "Extra Hrs",
               change: trendPct(totalOvertime, prevTotals.overtime),
               trendPeriod: trendLabel,
-              icon: Clock,
-              iconColor: "#35BFA3",
             },
             {
               label: "Total Incentives",
               val: "$" + totalIncentives.toLocaleString(),
+              unit: "Bonuses",
               change: trendPct(totalIncentives, prevTotals.incen),
               trendPeriod: trendLabel,
-              icon: Banknote,
-              iconColor: "#35BFA3",
             },
           ].map((stat) => (
-            <Card
+            <StatSummaryCard
               key={stat.label}
-              className="p-3 sm:p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex items-center justify-between gap-2 min-h-[96px] h-auto sm:h-[116px] transition-shadow hover:shadow-xs"
-            >
-              <div className="space-y-1 sm:space-y-1.5 min-w-0">
-                <p className="text-[11px] sm:text-[12px] text-[#63716E] font-normal leading-[130%] truncate">
-                  {stat.label}
-                </p>
-                <p className="text-[19px] sm:text-[28px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%] truncate">
-                  {stat.val}
-                </p>
-                <div className="flex items-center gap-1 flex-wrap">
-                  <div className="bg-[#E4F2D3] px-1.5 py-0.5 rounded-[10px] flex items-center">
-                    <span className="text-[10px] sm:text-[11px] font-medium text-[#0E4D41] leading-[130%]">
-                      {stat.change}
-                    </span>
-                  </div>
-                  {stat.trendPeriod && (
-                    <span className="text-[10px] text-[#63716E] font-normal leading-[130%]">
-                      {stat.trendPeriod}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="h-9 w-9 sm:h-[60px] sm:w-[60px] bg-[#F7F7F7] rounded-[8px] flex items-center justify-center shrink-0">
-                <stat.icon className="h-5 w-5 sm:h-8 sm:w-8" style={{ color: stat.iconColor }} />
-              </div>
-            </Card>
+              label={stat.label}
+              value={stat.val}
+              unit={stat.unit}
+              summary={[stat.change, stat.trendPeriod].filter(Boolean).join(" ") || "Monthly cycle"}
+            />
           ))}
         </div>
 
@@ -1258,97 +1231,90 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 )}
               </div>
             ) : (
-              paginatedPayrolls.map((emp) => (
-                <MobileCardon
-                  key={`mob-${emp.id}`}
-                  defaultExpanded={false}
-                  avatar={
-                    <img
-                      src={emp.avatar}
-                      alt={emp.name}
-                      className="h-9 w-9 rounded-full object-cover border border-[#EBECEB] shrink-0"
-                    />
-                  }
-                  title={emp.name}
-                  subtitle={`${emp.role} · ${emp.id}`}
-                  badge={
-                    emp.status === "Paid" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
-                        <CheckCircle className="h-2.5 w-2.5" />
-                        <span>Paid</span>
-                      </span>
-                    ) : emp.status === "Processed" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
-                        <Check className="h-2.5 w-2.5" />
-                        <span>Processed</span>
-                      </span>
-                    ) : emp.status === "Pending" ? (
-                      <span className="inline-flex items-center gap-1 bg-[#FFF8E7] text-[#8C6400] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
-                        <Clock className="h-2.5 w-2.5" />
-                        <span>Pending</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 bg-[#F2F4F3] text-[#63716E] px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0">
-                        <FileText className="h-2.5 w-2.5" />
-                        <span>{emp.status || "Draft"}</span>
-                      </span>
-                    )
-                  }
-                  summarySlot={
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
-                      <span className="tabular-nums">Base {emp.salary}</span>
-                      <span className="font-bold text-[#0E4D41] tabular-nums">Net {emp.total}</span>
-                    </div>
-                  }
-                  specs={[
-                    { label: "Pay Date", value: emp.date },
-                    { label: "Base Salary", value: emp.salary },
-                    { label: "Allowances", value: emp.allowance },
-                    { label: "Deductions", value: emp.deduct },
-                    { label: "Overtime", value: emp.overtime },
-                    { label: "Net Pay", value: emp.total },
-                  ]}
-                  actionsSlot={
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <span className="text-[10.5px] text-[#63716E] truncate">
-                        {emp.date}
-                      </span>
-                      {emp.status === "Paid" ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPayslip(emp)}
-                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          <FileText className="h-3 w-3 text-[#0E4D41]" />
-                          <span>Payslip</span>
-                        </button>
+              paginatedPayrolls.map((emp) => {
+                const statusLabel = emp.status || "Draft";
+                const statusTone =
+                  emp.status === "Paid"
+                    ? "teal"
+                    : emp.status === "Processed"
+                      ? "forest"
+                      : emp.status === "Pending"
+                        ? "amber"
+                        : "muted";
+                const actionLabel =
+                  emp.status === "Processed"
+                    ? "View Details"
+                    : emp.status === "Draft"
+                      ? canRunPayroll && !periodLocked
+                        ? "Continue"
+                        : "View"
+                      : emp.status === "Pending"
+                        ? canRunPayroll && !periodLocked
+                          ? "Review"
+                          : "View"
+                        : canRunPayroll && !periodLocked
+                          ? "Process"
+                          : "View";
+                return (
+                  <MobileEmployeeCard
+                    key={`mob-${emp.id}`}
+                    eyebrow={emp.role || "Staff"}
+                    status={{ label: statusLabel, tone: statusTone }}
+                    title={emp.name}
+                    subtitle={emp.dept ? `${emp.dept} · Pay Date ${emp.date}` : `Pay Date ${emp.date}`}
+                    metaLine={`Base ${emp.salary} · Net ${emp.total}`}
+                    chips={[
+                      { label: emp.id, tone: "neutral" },
+                      { label: `Net ${emp.total}`, tone: "sage" },
+                      ...(emp.overtime && emp.overtime !== "$0" && emp.overtime !== "$0.00" && emp.overtime !== "—"
+                        ? [{ label: `OT ${emp.overtime}`, tone: "teal" as const }]
+                        : []),
+                    ]}
+                    avatarSrc={emp.avatar}
+                    avatarAlt={emp.name}
+                    avatarFallback={emp.name}
+                    onCardClick={() => handleRowClick(emp)}
+                    expandAriaLabel={`Show payroll details for ${emp.name}`}
+                    specs={[
+                      { label: "Pay Date", value: emp.date },
+                      { label: "Base Salary", value: emp.salary },
+                      { label: "Allowances", value: emp.allowance },
+                      { label: "Deductions", value: emp.deduct },
+                      { label: "Overtime", value: emp.overtime },
+                      { label: "Net Pay", value: emp.total },
+                    ]}
+                    actionsSlot={
+                      emp.status === "Paid" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleRowClick(emp)}
+                            className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Breakdown
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadPayslip(emp)}
+                            className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>Payslip</span>
+                          </button>
+                        </>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleRowClick(emp)}
-                          className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                         >
-                          <span>
-                            {emp.status === "Processed"
-                              ? "View Details"
-                              : emp.status === "Draft"
-                              ? canRunPayroll && !periodLocked
-                                ? "Continue"
-                                : "View"
-                              : emp.status === "Pending"
-                              ? canRunPayroll && !periodLocked
-                                ? "Review"
-                                : "View"
-                              : canRunPayroll && !periodLocked
-                              ? "Process"
-                              : "View"}
-                          </span>
+                          {actionLabel}
                         </button>
-                      )}
-                    </div>
-                  }
-                />
-              ))
+                      )
+                    }
+                  />
+                );
+              })
             )}
           </div>
 

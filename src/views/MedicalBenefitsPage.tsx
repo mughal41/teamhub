@@ -2,21 +2,17 @@ import * as React from "react";
 import { formatDate, formatISODate } from "../lib/dates";
 import {
   HeartPulse,
-  Hourglass,
-  Wallet,
-  BadgeCheck,
   Search,
   Plus,
   Eye,
   Lock,
   Paperclip,
   Info,
-  ShieldPlus,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_IDENTITY } from "../lib/roleScope";
@@ -141,28 +137,28 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
             <FinanceStatCard
               label={`Yearly Limit (${CLAIM_YEAR()})`}
               value={format(getMedicalLimit(me.type))}
+              unit="Annual"
               chip={me.type}
-              icon={ShieldPlus}
               highlight
             />
             <FinanceStatCard
               label="Used So Far"
               value={format(getMedicalUsed(me.id, allClaims))}
+              unit="Claimed"
               chip="Approved + paid"
-              icon={BadgeCheck}
             />
             <FinanceStatCard
               label="Remaining"
               value={format(getMedicalRemaining(me, allClaims))}
-              chip="available to claim"
-              icon={Wallet}
+              unit="Balance"
+              chip="Available to claim"
             />
             <FinanceStatCard
               label="Pending Claims"
               value={String(pending.length)}
+              unit="Claims"
               chip={format(sum(pending))}
               chipNote="under review"
-              icon={Hourglass}
             />
           </div>
         ) : (
@@ -170,29 +166,29 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
             <FinanceStatCard
               label="Pending Claims"
               value={String(pending.length)}
+              unit="Claims"
               chip={format(sum(pending))}
               chipNote="claimed"
-              icon={Hourglass}
               highlight
             />
             <FinanceStatCard
               label="Awaiting Payout"
               value={format(sum(awaitingPayout, true))}
+              unit="Approved"
               chip={`${awaitingPayout.length} approved`}
               chipNote="paid via payroll"
-              icon={Wallet}
             />
             <FinanceStatCard
               label={`Reimbursed ${CLAIM_YEAR()}`}
               value={format(sum(reimbursed, true))}
+              unit="Paid"
               chip={`${reimbursed.length} claims`}
-              icon={BadgeCheck}
             />
             <FinanceStatCard
               label="Budget Utilisation"
               value={`${utilisation.toFixed(1)}%`}
+              unit="Used"
               chip={`${format(totalUsed)} of ${format(totalLimit)}`}
-              icon={HeartPulse}
             />
           </div>
         )}
@@ -260,29 +256,36 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                 rows.map((c) => {
                   const emp = empById.get(c.employeeId);
                   const actionable = c.status === "Pending" && decide(c.employeeId);
+                  const statusTone =
+                    c.status === "Approved"
+                      ? "teal"
+                      : c.status === "Pending"
+                        ? "amber"
+                        : "slate";
                   return (
-                    <MobileCardon
+                    <MobileEmployeeCard
                       key={`mob-${c.id}`}
-                      avatar={
-                        !ownOnly ? (
-                          emp?.avatar ? (
-                            <img src={emp.avatar} alt={emp.name} className="h-9 w-9 rounded-full object-cover" />
-                          ) : (
-                            <div className="h-9 w-9 rounded-full bg-[#D4E7D8]" />
-                          )
-                        ) : undefined
+                      eyebrow={ownOnly ? c.category : emp?.role || c.category}
+                      status={{ label: c.status, tone: statusTone }}
+                      title={ownOnly ? `${c.category} Claim` : emp?.name || c.employeeId}
+                      subtitle={
+                        ownOnly
+                          ? `${c.provider} · ${c.claimDate}`
+                          : [emp?.dept, c.provider].filter(Boolean).join(" · ")
                       }
-                      title={ownOnly ? `${c.category} Claim · ${c.id}` : emp?.name || c.employeeId}
-                      subtitle={ownOnly ? `${c.provider} · ${c.claimDate}` : `${c.category} · ${c.id}`}
-                      badge={<StatusPill status={c.status} />}
-                      summarySlot={
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9F8] px-2.5 py-2 text-[11px]">
-                          <span className="text-[#63716E] truncate">{c.provider}</span>
-                          <span className="font-bold text-[#0E4D41] shrink-0">
-                            {format(c.approvedAmount !== undefined ? c.approvedAmount : c.amount)}
-                          </span>
-                        </div>
-                      }
+                      metaLine={`${c.claimDate} · Claimed ${format(c.amount)}`}
+                      chips={[
+                        { label: c.id, tone: "neutral" },
+                        { label: c.category, tone: "sage" },
+                        {
+                          label: format(c.approvedAmount !== undefined ? c.approvedAmount : c.amount),
+                          tone: c.approvedAmount !== undefined ? "teal" : "neutral",
+                        },
+                      ]}
+                      avatarSrc={!ownOnly ? emp?.avatar : undefined}
+                      avatarAlt={!ownOnly ? emp?.name || c.employeeId : undefined}
+                      avatarFallback={!ownOnly ? emp?.name || c.employeeId : undefined}
+                      onCardClick={() => setReviewing(c)}
                       specs={[
                         { label: "Claimed Amount", value: format(c.amount) },
                         { label: "Approved Amount", value: c.approvedAmount !== undefined ? format(c.approvedAmount) : "Pending" },
@@ -291,29 +294,25 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                       ]}
                       note={c.description}
                       actionsSlot={
-                        <div className="w-full flex items-center justify-between gap-2">
-                          <span className="text-[10.5px] text-[#63716E] truncate">
-                            {c.status === "Approved"
-                              ? c.includedInPayroll
-                                ? `On ${c.includedInPayroll} payslip`
-                                : "Next payroll"
-                              : c.status === "Pending" && c.employeeId === myEmployeeId && !ownOnly
-                              ? "Awaiting HR"
-                              : c.claimDate}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setReviewing(c)}
-                            className={cn(
-                              "h-8 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-white border hover:bg-[#F7F9F8]",
-                              actionable
-                                ? "border-[#35BFA3]/30 text-[#0E4D41]"
-                                : "border-[#DCE2E0] text-[#203430]"
-                            )}
-                          >
-                            {actionable ? "Review Claim" : <><Eye className="h-3 w-3" /> View Receipt</>}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReviewing(c)}
+                          className={cn(
+                            "h-9 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5",
+                            actionable
+                              ? "bg-[#0E4D41] hover:bg-[#0B3C32] text-white"
+                              : "bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430]"
+                          )}
+                        >
+                          {actionable ? (
+                            "Review Claim"
+                          ) : (
+                            <>
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>View Receipt</span>
+                            </>
+                          )}
+                        </button>
                       }
                     />
                   );

@@ -16,6 +16,8 @@ import {
   Users,
   X,
   Plus,
+  MoreHorizontal,
+  ArrowUpRight,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -24,7 +26,16 @@ import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { MobileCardon } from "../components/ui/MobileCardon";
+import { useFeatureFlags } from "../lib/featureFlags";
+import { getCalmOnboardingBadge } from "../lib/onboardingLifecycle";
+import {
+  deleteOnboardingDraft,
+  listOnboardingDrafts,
+  type OnboardingDraftRecord,
+} from "../hooks/useOnboardingForm";
+import { DraftManagerDrawer } from "../components/onboarding/DraftManagerDrawer";
+import { TeamHubSelect } from "../components/ui/TeamHubSelect";
+import { FileClock, MailPlus, UserPlus, UsersRound, FileSpreadsheet } from "lucide-react";
 
 export default function EmployeeListPage() {
   const [view, setView] = React.useState<"table" | "grid">("table");
@@ -33,27 +44,43 @@ export default function EmployeeListPage() {
   const canCreateEmployee = canManage("employees");
   const isSystemAdmin = user?.roleId === "system_admin";
 
+  const flags = useFeatureFlags();
   const [employeeStoreRaw, setEmployeeStoreState] = React.useState<Employee[]>(() => {
     return getCollection<Employee[]>("db_employees", []);
   });
+  const [onboardingDrafts, setOnboardingDrafts] = React.useState<OnboardingDraftRecord[]>(() =>
+    listOnboardingDrafts()
+  );
+  const [isDraftDrawerOpen, setIsDraftDrawerOpen] = React.useState(false);
+  const [isNewLauncherOpen, setIsNewLauncherOpen] = React.useState(false);
+  const launcherRef = React.useRef<HTMLDivElement>(null);
+
+  // Exclude Draft status records from active directory & KPI counts (drafts live in onboarding_drafts_v2)
+  const activeRosterRaw = React.useMemo(
+    () => employeeStoreRaw.filter((e) => e && e.status !== "Draft"),
+    [employeeStoreRaw]
+  );
 
   // Senior/Lead see self+team; HR/Finance/Admin see company; Employee has no page access
   const employeeStore = React.useMemo(
     () =>
       user
-        ? filterByRoleScope(employeeStoreRaw, user.roleId, "employees")
-        : employeeStoreRaw,
-    [employeeStoreRaw, user]
+        ? filterByRoleScope(activeRosterRaw, user.roleId, "employees")
+        : activeRosterRaw,
+    [activeRosterRaw, user]
   );
 
   React.useEffect(() => {
     const handleDbUpdate = () => {
       setEmployeeStoreState(getCollection<Employee[]>("db_employees", []));
+      setOnboardingDrafts(listOnboardingDrafts());
     };
     window.addEventListener("db_updated", handleDbUpdate);
+    window.addEventListener("onboarding_drafts_updated", handleDbUpdate);
     window.addEventListener("storage", handleDbUpdate);
     return () => {
       window.removeEventListener("db_updated", handleDbUpdate);
+      window.removeEventListener("onboarding_drafts_updated", handleDbUpdate);
       window.removeEventListener("storage", handleDbUpdate);
     };
   }, []);
@@ -76,6 +103,14 @@ export default function EmployeeListPage() {
 
   // Multi-select state: initialize with EMP-0178 selected to match exact screenshot
   const [selectedIds, setSelectedIds] = React.useState<string[]>(["EMP-0178"]);
+  const [expandedCardIds, setExpandedCardIds] = React.useState<string[]>([]);
+
+  const toggleCardExpanded = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedCardIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   // Popover & Dropdown states
   const [isFilterOpen, setIsFilterOpen] = React.useState(false);
@@ -94,6 +129,9 @@ export default function EmployeeListPage() {
       }
       if (pageSizeRef.current && !pageSizeRef.current.contains(e.target as Node)) {
         setIsPageSizeOpen(false);
+      }
+      if (launcherRef.current && !launcherRef.current.contains(e.target as Node)) {
+        setIsNewLauncherOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -330,14 +368,27 @@ export default function EmployeeListPage() {
 
         {/* Toolbar Bar: Title + Search + Filter + Sort + New Employee + View Switcher */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          {/* Left Title */}
-          <div className="flex items-center gap-2.5">
+          {/* Left Title + Subtle Unfinished Drafts Trigger */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-bold text-[#1F312E] tracking-tight">
               {isSystemAdmin ? "Staff Directory" : "Employee List"}
             </h1>
-            <span className="bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold px-2.5 py-0.5 rounded-full">
+            <span className="bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums">
               {filteredEmployees.length}
             </span>
+            {canCreateEmployee && onboardingDrafts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsDraftDrawerOpen(true)}
+                className="text-xs font-semibold text-[#0E4D41] hover:underline inline-flex items-center gap-1.5 ml-1 cursor-pointer"
+              >
+                <FileClock className="h-3.5 w-3.5 text-[#35BFA3]" />
+                <span>
+                  {onboardingDrafts.length} unfinished onboarding{" "}
+                  {onboardingDrafts.length === 1 ? "draft" : "drafts"}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Right Toolbar Controls */}
@@ -402,7 +453,7 @@ export default function EmployeeListPage() {
                       Status
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
-                      {["All", "Active", "On Leave", "Absent", "Archived"].map((st) => (
+                      {["All", "Active", "Scheduled", "On Leave", "Absent", "Archived"].map((st) => (
                         <button
                           key={st}
                           type="button"
@@ -422,21 +473,19 @@ export default function EmployeeListPage() {
 
                   {/* Department Filter */}
                   <div className="space-y-1.5 mb-3">
-                    <label className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider block">
+                    <span className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider block">
                       Department
-                    </label>
-                    <select
+                    </span>
+                    <TeamHubSelect
+                      ariaLabel="Department Filter"
+                      size="sm"
                       value={deptFilter}
-                      onChange={(e) => setDeptFilter(e.target.value)}
-                      className="w-full text-xs font-medium text-[#203430] bg-[#F7F7F7] border border-[#E5E6E6] rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-[#28C2A9]"
-                    >
-                      <option value="All">All Departments</option>
-                      {availableDepts.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "All", label: "All Departments" },
+                        ...availableDepts.map((d) => ({ value: d, label: d })),
+                      ]}
+                      onChange={setDeptFilter}
+                    />
                   </div>
 
                   {/* Work Model Filter */}
@@ -523,7 +572,7 @@ export default function EmployeeListPage() {
               </div>
             </div>
 
-            {/* New Employee Primary Button / System Admin Roles Link */}
+            {/* New Employee Split Launcher / System Admin Roles Link */}
             {isSystemAdmin ? (
               <button
                 type="button"
@@ -532,18 +581,148 @@ export default function EmployeeListPage() {
               >
                 Roles & Teams
               </button>
+            ) : canCreateEmployee ? (
+              <div className="hidden sm:flex relative" ref={launcherRef}>
+                <button
+                  type="button"
+                  onClick={() => navigate("/employees/new")}
+                  className="h-10 pl-4 pr-3 rounded-l-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-xs flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>New Employee</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsNewLauncherOpen((o) => !o)}
+                  aria-label="More onboarding options"
+                  aria-expanded={isNewLauncherOpen}
+                  className="h-10 px-2 rounded-r-xl text-white bg-[#0E4D41] hover:bg-[#0B3C32] border-l border-white/20 shadow-xs flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 transition-transform",
+                      isNewLauncherOpen && "rotate-180"
+                    )}
+                  />
+                </button>
+                {isNewLauncherOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-68 bg-white rounded-2xl shadow-xl border border-[#EBECEB] p-1.5 z-50 text-left">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsNewLauncherOpen(false);
+                        navigate("/employees/new");
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#203430] cursor-pointer"
+                    >
+                      <UserPlus className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                      <div>
+                        <p>Add Individual Employee</p>
+                        <p className="text-[10.5px] font-normal text-[#63716E]">
+                          Quick Add or Full Setup
+                        </p>
+                      </div>
+                    </button>
+                    {flags.batchOnboarding && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewLauncherOpen(false);
+                          navigate("/employees/batch");
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#203430] cursor-pointer"
+                      >
+                        <UsersRound className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                        <div>
+                          <p>Add Multiple Employees</p>
+                          <p className="text-[10.5px] font-normal text-[#63716E]">
+                            Batch onboarding workspace
+                          </p>
+                        </div>
+                      </button>
+                    )}
+                    {flags.batchOnboarding && flags.spreadsheetImport && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewLauncherOpen(false);
+                          navigate("/employees/batch?import=csv");
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#203430] cursor-pointer"
+                      >
+                        <FileSpreadsheet className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                        <div>
+                          <p>Import from CSV</p>
+                          <p className="text-[10.5px] font-normal text-[#63716E]">
+                            Guided column mapping
+                          </p>
+                        </div>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsNewLauncherOpen(false);
+                        navigate("/recruitment");
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#203430] cursor-pointer"
+                    >
+                      <Users className="h-4 w-4 text-[#35BFA3] shrink-0" />
+                      <div>
+                        <p>Onboard from Recruitment</p>
+                        <p className="text-[10.5px] font-normal text-[#63716E]">
+                          Transfer hired candidates
+                        </p>
+                      </div>
+                    </button>
+                    {flags.selfServiceInvites && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewLauncherOpen(false);
+                          navigate("/employees/new?mode=invite");
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#203430] cursor-pointer"
+                      >
+                        <MailPlus className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                        <div>
+                          <p>Invite Employee</p>
+                          <p className="text-[10.5px] font-normal text-[#63716E]">
+                            Self-service preview
+                          </p>
+                        </div>
+                      </button>
+                    )}
+                    {onboardingDrafts.length > 0 && (
+                      <>
+                        <div className="my-1 border-t border-[#EBECEB]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsNewLauncherOpen(false);
+                            setIsDraftDrawerOpen(true);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F9F8] flex items-center gap-2.5 text-xs font-semibold text-[#0E4D41] cursor-pointer"
+                        >
+                          <FileClock className="h-4 w-4 text-[#0E4D41] shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p>Resume Unfinished Draft</p>
+                            <p className="text-[10.5px] font-normal text-[#63716E]">
+                              {onboardingDrafts.length} saved locally
+                            </p>
+                          </div>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
-                onClick={() => navigate("/employees/new")}
-                className={cn(
-                  "hidden sm:flex h-10 px-4 rounded-xl text-xs font-bold text-white shadow-xs items-center transition-colors whitespace-nowrap",
-                  canCreateEmployee
-                    ? "bg-[#0E4D41] hover:bg-[#0B3C32] cursor-pointer"
-                    : "bg-slate-300 cursor-not-allowed opacity-60 pointer-events-none"
-                )}
-                disabled={!canCreateEmployee}
-                title={canCreateEmployee ? "Add employee" : "HR manager only — full employee access required"}
+                className="hidden sm:flex h-10 px-4 rounded-xl text-xs font-bold text-white bg-slate-300 cursor-not-allowed opacity-60 pointer-events-none items-center whitespace-nowrap"
+                disabled
+                title="HR manager only — full employee access required"
               >
                 New Employee
               </button>
@@ -586,9 +765,9 @@ export default function EmployeeListPage() {
           /* =========================================================================
              SCREENSHOT 1 & 2: TABULAR EMPLOYEE LIST
              ========================================================================= */
-          <div className="bg-white rounded-2xl border border-[#EBECEB] overflow-hidden shadow-2xs">
-            {/* Mobile Cardon List (< sm) */}
-            <div className="sm:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
+          <div className="sm:bg-white sm:rounded-2xl sm:border sm:border-[#EBECEB] sm:overflow-hidden sm:shadow-2xs">
+            {/* Mobile Structured Employee Cards (< sm) */}
+            <div className="sm:hidden space-y-3">
               {filteredEmployees.length === 0 ? (
                 <div className="py-12 px-4 text-center space-y-2.5 bg-white rounded-2xl border border-dashed border-[#DCE2E0]">
                   <div className="h-10 w-10 rounded-full bg-[#F4F6F5] flex items-center justify-center text-[#63716E] mx-auto">
@@ -610,76 +789,179 @@ export default function EmployeeListPage() {
               ) : (
                 paginatedEmployees.map((emp) => {
                   const isSelected = selectedIds.includes(emp.id);
+                  const isExpanded = expandedCardIds.includes(emp.id);
+                  const calm = getCalmOnboardingBadge(emp);
+                  const locationText = emp.officeLocation || emp.location;
+
+                  const statusDotClass =
+                    calm.tone === "blocked" || emp.status === "Absent"
+                      ? "bg-amber-600"
+                      : emp.status === "On Leave"
+                        ? "bg-[#6B7875]"
+                        : emp.status === "Archived" || calm.tone === "cancelled"
+                          ? "bg-[#8E9B98]"
+                          : calm.tone === "scheduled"
+                            ? "bg-[#7AB850]"
+                            : "bg-[#28C2A9]";
+
+                  const statusTextClass =
+                    calm.tone === "blocked" || emp.status === "Absent"
+                      ? "text-amber-800"
+                      : emp.status === "On Leave"
+                        ? "text-[#4B5855]"
+                        : emp.status === "Archived" || calm.tone === "cancelled"
+                          ? "text-[#63716E]"
+                          : "text-[#0E4D41]";
+
                   return (
-                    <MobileCardon
+                    <article
                       key={`mob-${emp.id}`}
-                      defaultExpanded={false}
-                      className={isSelected ? "border-[#0E4D41]/40 bg-[#F8FCF6]" : undefined}
-                      avatar={
-                        <div className="flex items-center gap-2">
+                      onClick={() => navigate(`/employees/${emp.id}`)}
+                      className={cn(
+                        "rounded-[20px] border p-4 transition-colors cursor-pointer",
+                        isSelected
+                          ? "border-[#0E4D41]/45 bg-[#F8FCF6] shadow-xs"
+                          : "border-[#EBECEB] bg-white shadow-2xs hover:border-[#D6E3D5]"
+                      )}
+                    >
+                      {/* Top Header Row: Role Title + Status Indicator + More Toggle */}
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
                           <button
                             type="button"
                             onClick={(e) => handleToggleSelect(emp.id, e)}
                             aria-label={`Select ${emp.name}`}
                             className={cn(
-                              "h-4 w-4 rounded-md flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+                              "h-4 w-4 rounded-[5px] flex items-center justify-center shrink-0 transition-colors cursor-pointer",
                               isSelected
                                 ? "bg-[#0E4D41] text-white border-none"
-                                : "border border-[#D1D5DB] bg-white"
+                                : "border border-[#CFD6D3] bg-white hover:border-[#0E4D41]/60"
                             )}
                           >
                             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                           </button>
+                          <span className="text-[12px] font-medium text-[#5E706C] truncate">
+                            {emp.role}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 text-[12px] font-semibold",
+                              statusTextClass
+                            )}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={cn("h-1.5 w-1.5 rounded-full shrink-0", statusDotClass)}
+                            />
+                            <span>{calm.primaryLabel}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleCardExpanded(emp.id, e)}
+                            aria-expanded={isExpanded}
+                            aria-label={isExpanded ? `Hide details for ${emp.name}` : `Show details for ${emp.name}`}
+                            className={cn(
+                              "h-7 w-7 -mr-1 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
+                              isExpanded
+                                ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                : "text-[#5E706C] hover:bg-[#F4F6F5] hover:text-[#203430]"
+                            )}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Main Split Body: Left Details & Metadata Chips + Right Framed Portrait */}
+                      <div className="flex items-end justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-[17.5px] font-bold text-[#1F312E] tracking-tight leading-snug truncate">
+                            {emp.name}
+                          </h3>
+                          <p className="text-[12.5px] text-[#5E706C] leading-snug truncate mt-0.5">
+                            {emp.dept}
+                            {locationText ? ` · ${locationText}` : ""}
+                          </p>
+
+                          <p className="text-[11.5px] font-medium text-[#3B4A47] mt-2.5 truncate">
+                            Joined {emp.joinDate}
+                            {calm.secondaryHint ? ` · ${calm.secondaryHint}` : ""}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                            <span className="px-2 py-0.5 rounded-lg border border-[#DCE2E0] bg-[#F6F8F7] text-[10.5px] font-semibold text-[#203430] tabular-nums">
+                              {emp.id}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-lg border border-[#CFE5C6] bg-[#EFF6EA] text-[10.5px] font-semibold text-[#0E4D41]">
+                              {emp.type}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-lg border border-[#DCE2E0] bg-[#F6F8F7] text-[10.5px] font-semibold text-[#203430]">
+                              {emp.model}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="w-[76px] h-[90px] rounded-2xl bg-gradient-to-b from-[#EFF6EA] to-[#DDEEE2] border border-[#DCE6DF] overflow-hidden shrink-0 self-end shadow-2xs">
                           <img
                             src={emp.avatar}
                             alt={emp.name}
-                            className="h-9 w-9 rounded-full object-cover shrink-0 border border-[#EBECEB]"
+                            className="w-full h-full object-cover object-top"
                             referrerPolicy="no-referrer"
                           />
                         </div>
-                      }
-                      title={emp.name}
-                      subtitle={`${emp.id} · ${emp.role}`}
-                      badge={
-                        <span
-                          className={cn(
-                            "inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0",
-                            emp.status === "Active"
-                              ? "bg-[#E4F2D3] text-[#0E4D41]"
-                              : emp.status === "On Leave"
-                              ? "bg-[#FFF8E7] text-[#8C6400]"
-                              : "bg-[#F2F4F3] text-[#63716E]"
-                          )}
+                      </div>
+
+                      {/* Optional Expanded Quick Details & Profile Link */}
+                      {isExpanded && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-3 pt-3 border-t border-[#EEF2EF] space-y-2.5 cursor-default animate-in fade-in duration-150"
                         >
-                          {emp.status === "Archived" ? "Deactivated" : emp.status}
-                        </span>
-                      }
-                      summarySlot={
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#63716E]">
-                          <span className="truncate font-medium text-[#203430]">{emp.dept}</span>
-                          <span className="shrink-0">{emp.type} · {emp.model}</span>
+                          <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#F7F9F8] border border-[#EBECEB] p-2.5 text-[11px]">
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-[#63716E] block">
+                                Department
+                              </span>
+                              <span className="font-semibold text-[#203430] truncate block mt-0.5">
+                                {emp.dept}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-[#63716E] block">
+                                Record Status
+                              </span>
+                              <span className="font-semibold text-[#203430] truncate block mt-0.5">
+                                {emp.status === "Archived" ? "Deactivated" : emp.status}
+                              </span>
+                            </div>
+                            {emp.email && (
+                              <div className="min-w-0 col-span-2">
+                                <span className="text-[10px] font-semibold uppercase tracking-wide text-[#63716E] block">
+                                  Work Email
+                                </span>
+                                <span className="font-semibold text-[#203430] truncate block mt-0.5">
+                                  {emp.email}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/employees/${emp.id}`)}
+                              className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <span>View Profile</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      }
-                      specs={[
-                        { label: "Employee ID", value: emp.id },
-                        { label: "Department", value: emp.dept },
-                        { label: "Employment Type", value: emp.type },
-                        { label: "Work Model", value: emp.model },
-                        { label: "Join Date", value: emp.joinDate },
-                        { label: "Status", value: emp.status === "Archived" ? "Deactivated" : emp.status },
-                      ]}
-                      actionsSlot={
-                        <div className="flex items-center justify-end w-full">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/employees/${emp.id}`)}
-                            className="h-8 px-3 rounded-lg bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
-                          >
-                            View Profile
-                          </button>
-                        </div>
-                      }
-                    />
+                      )}
+                    </article>
                   );
                 })
               )}
@@ -909,18 +1191,34 @@ export default function EmployeeListPage() {
 
                           {/* Status Badge */}
                           <td className="py-3 pl-3 pr-6 whitespace-nowrap">
-                            <span
-                              className={cn(
-                                "inline-flex px-3 py-0.5 rounded-full text-xs font-semibold text-white",
-                                emp.status === "Active"
-                                  ? "bg-[#28C2A9]"
-                                  : emp.status === "On Leave"
-                                  ? "bg-[#6B7875]"
-                                  : "bg-[#0E4D41]"
-                              )}
-                            >
-                              {emp.status === "Archived" ? "Deactivated" : emp.status}
-                            </span>
+                            {(() => {
+                              const calm = getCalmOnboardingBadge(emp);
+                              return (
+                                <div className="flex flex-col items-start gap-0.5">
+                                  <span
+                                    className={cn(
+                                      "inline-flex px-3 py-0.5 rounded-full text-xs font-semibold",
+                                      calm.tone === "ready"
+                                        ? "bg-[#28C2A9] text-white"
+                                        : calm.tone === "blocked"
+                                          ? "bg-amber-100 text-amber-900 border border-amber-300"
+                                          : calm.tone === "scheduled"
+                                            ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                            : emp.status === "On Leave"
+                                              ? "bg-[#6B7875] text-white"
+                                              : "bg-[#0E4D41] text-white"
+                                    )}
+                                  >
+                                    {calm.primaryLabel}
+                                  </span>
+                                  {calm.secondaryHint && (
+                                    <span className="text-[10px] font-medium text-[#63716E]">
+                                      {calm.secondaryHint}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                         </tr>
                       );
@@ -1012,18 +1310,28 @@ export default function EmployeeListPage() {
                     </span>
 
                     {/* Status */}
-                    <span
-                      className={cn(
-                        "flex-1 py-1.5 text-center rounded-xl text-xs font-semibold text-white truncate",
-                        emp.status === "Active"
-                          ? "bg-[#28C2A9]"
-                          : emp.status === "On Leave"
-                          ? "bg-[#526360]"
-                          : "bg-[#0E4D41]"
-                      )}
-                    >
-                      {emp.status === "Archived" ? "Deactivated" : emp.status}
-                    </span>
+                    {(() => {
+                      const calm = getCalmOnboardingBadge(emp);
+                      return (
+                        <span
+                          className={cn(
+                            "flex-1 py-1.5 text-center rounded-xl text-xs font-semibold truncate",
+                            calm.tone === "ready"
+                              ? "bg-[#28C2A9] text-white"
+                              : calm.tone === "blocked"
+                                ? "bg-amber-100 text-amber-900"
+                                : calm.tone === "scheduled"
+                                  ? "bg-[#E4F2D3] text-[#0E4D41]"
+                                  : emp.status === "On Leave"
+                                    ? "bg-[#526360] text-white"
+                                    : "bg-[#0E4D41] text-white"
+                          )}
+                          title={calm.secondaryHint || calm.primaryLabel}
+                        >
+                          {calm.primaryLabel}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
@@ -1185,6 +1493,17 @@ export default function EmployeeListPage() {
             onClick: () => setView((v) => (v === "table" ? "grid" : "table")),
           },
         ]}
+      />
+      <DraftManagerDrawer
+        isOpen={isDraftDrawerOpen}
+        drafts={onboardingDrafts}
+        onClose={() => setIsDraftDrawerOpen(false)}
+        onResume={(draft) => {
+          navigate(`/employees/new?draftId=${encodeURIComponent(draft.draftId)}`);
+        }}
+        onDelete={(draftId) => {
+          setOnboardingDrafts(deleteOnboardingDraft(draftId));
+        }}
       />
     </AppLayout>
   );
