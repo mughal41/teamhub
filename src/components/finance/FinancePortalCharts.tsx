@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "motion/react";
+import { motion } from "motion/react";
 import * as React from "react";
 import {
   Area,
@@ -54,7 +54,9 @@ function ChartCard({
   chip,
   children,
   delay = 0,
+  className,
 }: {
+  className?: string;
   title: string;
   subtitle?: string;
   href: string;
@@ -65,13 +67,13 @@ function ChartCard({
   const reduced = usePrefersReducedMotion();
   return (
     <motion.div
-      className="min-w-0 h-full"
+      className={["min-w-0 h-full", className].filter(Boolean).join(" ")}
       initial={reduced ? false : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      animate={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Card className="p-5 sm:p-6 border border-[#EBECEB] shadow-none rounded-[16px] bg-white h-full flex flex-col">
+      <Card className="p-5 sm:p-6 border-none shadow-sm rounded-[16px] bg-white h-full flex flex-col">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
             <Link
@@ -99,17 +101,9 @@ function EmptyChart({ label }: { label: string }) {
   );
 }
 
-/** Remount charts when they enter view so Recharts draw animation plays */
+/** Fixed-height chart slot; charts render on mount like the other portal dashboards */
 function AnimatedChartMount({ children, height }: { children: ReactNode; height: number }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
-  const reduced = usePrefersReducedMotion();
-
-  return (
-    <div ref={ref} style={{ height }}>
-      {inView || reduced ? children : null}
-    </div>
-  );
+  return <div style={{ height }}>{children}</div>;
 }
 
 function ProgressBar({
@@ -240,7 +234,7 @@ export function FinancePortalCharts({
         </AnimatedChartMount>
       </ChartCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <ChartCard
           title="By department"
           subtitle={chartPeriodNote}
@@ -343,6 +337,7 @@ export function FinancePortalCharts({
 
         <ChartCard
           title="Increments & loans"
+          className="md:col-span-2"
           subtitle={`Budget ${format(budgetUsed)} · loans ${loansOutstandingLabel}`}
           href="/compensation/increments"
           delay={0.22}

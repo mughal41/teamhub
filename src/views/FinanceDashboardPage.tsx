@@ -10,17 +10,16 @@ import {
   Circle,
   HandCoins,
   FileBarChart,
-  type LucideIcon,
+  ArrowUpRight,
+  Download,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
-import { Card, TopStatScope } from "../components/ui/LayoutAddons";
+import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
+import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
+import { ROLE_IDENTITY } from "../lib/roleScope";
 import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
-import {
-  staggerContainer,
-  staggerItem,
-  usePrefersReducedMotion,
-} from "../components/dashboard/motion";
+import { usePrefersReducedMotion } from "../components/dashboard/motion";
 import { FinancePortalCharts } from "../components/finance/FinancePortalCharts";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../lib/utils";
@@ -46,11 +45,9 @@ import { getLoans, isActive, outstanding } from "../lib/loans";
 import { getCollection } from "../lib/db";
 import type { PayStructure } from "../lib/db";
 import { getMonthlyPayrollAnalytics } from "../lib/payrollResolver";
-import { getVisibleCompensationTabs } from "../lib/compensationTabs";
 import { canAccessNav } from "../lib/rbac";
 import {
   EmployeeCell,
-  FinanceStatCard,
   StatusPill,
   useDbRefresh,
 } from "../components/finance/FinanceUI";
@@ -62,6 +59,9 @@ export default function FinanceDashboardPage() {
   const mine = (employeeId: string, module: "compensation" | "benefits") =>
     canDecideFor(user?.roleId, canManage(module), employeeId);
   const { format } = useCurrency();
+  const identity = ROLE_IDENTITY.finance_manager;
+  const selfName = user?.name || identity.employeeName;
+  const selfId = identity.employeeId || "EMP-0320";
 
   const payroll = useDbRefresh(getPayrollSummary);
   const lastPaid = lastPaidPeriodKey();
@@ -229,132 +229,129 @@ export default function FinanceDashboardPage() {
     .sort((a, b) => new Date(b.on).getTime() - new Date(a.on).getTime())
     .slice(0, 5);
 
-  const workspaceLinks = React.useMemo(() => {
-    if (!user?.roleId) return [];
-    type WorkspaceLink = {
-      id: string;
-      label: string;
-      hint: string;
-      path: string;
-      icon: LucideIcon;
-      badge: number;
-    };
-    const links: WorkspaceLink[] = getVisibleCompensationTabs(user.roleId).map((t) => ({
-      id: t.id,
-      label: t.shortLabel,
-      hint: t.description,
-      path: t.path,
-      icon: t.icon,
-      badge:
-        t.id === "increments"
-          ? pendingInc.length
-          : t.id === "benefits"
-          ? pendingClaims.length
-          : t.id === "loans"
-          ? activeLoans.length
-          : t.id === "payroll" && !payrollDone
-          ? payroll.notProcessed + payroll.pending
-          : 0,
-    }));
-    if (canAccessNav(user.roleId, "reports")) {
-      links.push({
-        id: "reports",
-        label: "Reports",
-        hint: "Cost, tax & utilisation",
-        path: "/reports",
-        icon: FileBarChart,
-        badge: 0,
-      });
-    }
-    return links;
-  }, [
-    user?.roleId,
-    pendingInc.length,
-    pendingClaims.length,
-    activeLoans.length,
-    payrollDone,
-    payroll.notProcessed,
-    payroll.pending,
-  ]);
-
   const chartPeriodNote =
     chartPeriod === CURRENT_CYCLE()
       ? "Net pay from processed payslips"
       : `Last paid · ${chartPeriod}`;
 
   return (
-    <AppLayout title="Dashboard" breadcrumbs={[{ label: "Finance overview" }]}>
-      <motion.div
-        className="space-y-8 pb-16 sm:pb-2"
-        variants={prefersReducedMotion ? undefined : staggerContainer}
-        initial={prefersReducedMotion ? false : "hidden"}
-        animate="show"
-      >
-        {/* KPIs */}
-        <TopStatScope pageId="financeDashboard">
-          <motion.div variants={staggerItem} className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            {(
-              [
-                {
-                  label: "Net payroll",
-                  value: format(payroll.totalNet),
-                  chip: CURRENT_CYCLE(),
-                  chipNote: `${payroll.paid}/${payroll.headcount} paid`,
-                  icon: CircleDollarSign,
-                  highlight: true,
-                },
-                {
-                  label: "Waiting on you",
-                  value: String(queue.length),
-                  chip: `${pendingInc.length} increments`,
-                  chipNote: `${pendingClaims.length} claims`,
-                  icon: TrendingUp,
-                },
-                {
-                  label: "Medical used",
-                  value: `${medUtilPct.toFixed(1)}%`,
-                  chip: `${format(medUsed)} spent`,
-                  icon: HeartPulse,
-                },
-                {
-                  label: "Loans out",
-                  value: format(loansOutstanding),
-                  chip: `${activeLoans.length} active`,
-                  chipNote: `${((budgetUsed / ANNUAL_INCREMENT_BUDGET) * 100).toFixed(0)}% raise budget`,
-                  icon: HandCoins,
-                },
-              ] as const
-            ).map((kpi, i) => (
-              <motion.div
-                key={kpi.label}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.45, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <FinanceStatCard
-                  tone={TOP_STAT_TONE_SEQUENCE[i % TOP_STAT_TONE_SEQUENCE.length]}
-                  label={kpi.label}
-                  value={kpi.value}
-                  chip={kpi.chip}
-                  chipNote={"chipNote" in kpi ? kpi.chipNote : undefined}
-                  icon={kpi.icon}
-                  highlight={"highlight" in kpi ? kpi.highlight : false}
-                  borderless
-                />
-              </motion.div>
-            ))}
-          </motion.div>
-        </TopStatScope>
-
-        {/* Charts */}
-        <motion.div variants={staggerItem} className="space-y-3">
-          <div className="flex items-end justify-between px-0.5">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#203430]">Portal overview</h2>
-              <p className="text-[12px] text-[#63716E] mt-0.5">Live picture across compensation</p>
+    <AppLayout title="Finance Dashboard" breadcrumbs={[]}>
+      <div className="space-y-4 sm:space-y-5 pb-16 sm:pb-2">
+        {/* Greeting + Finance quick controls */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <p className="text-[13px] sm:text-[14px] text-[#63716E]">
+              Hello {selfName.split(" ")[0]}!
+            </p>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[20px] sm:text-[24px] font-bold text-[#203430] tracking-tight">
+                Payroll & Compensation Hub
+              </h1>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-[7px] tabular-nums">
+                {CURRENT_CYCLE()} · {run.status}
+              </span>
             </div>
+            <p className="text-[11.5px] sm:text-[12px] text-[#63716E] mt-0.5">
+              Viewing as <span className="font-bold text-[#0E4D41]">Finance Manager</span> ·{" "}
+              {identity.deptHint} ({selfId}) · {payroll.headcount} Employees on payroll
+            </p>
           </div>
+
+          <div className="hidden sm:flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => navigate("/compensation/payroll")}
+              className="h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-colors whitespace-nowrap"
+            >
+              <CircleDollarSign className="h-3.5 w-3.5" />
+              <span>{payrollDone ? "View Payroll" : "Run Payroll"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/compensation/increments")}
+              className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <TrendingUp className="h-3.5 w-3.5 text-[#0E4D41]" />
+              <span>Increments{pendingInc.length ? ` (${pendingInc.length})` : ""}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/compensation/benefits")}
+              className="h-9 px-3.5 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <HeartPulse className="h-3.5 w-3.5 text-[#0E4D41]" />
+              <span>Medical Claims{pendingClaims.length ? ` (${pendingClaims.length})` : ""}</span>
+            </button>
+            {canAccessNav(user?.roleId, "reports") && (
+              <button
+                type="button"
+                onClick={() => navigate("/reports")}
+                className="h-9 px-3 rounded-xl bg-white hover:bg-[#F7F9F8] text-[#203430] border border-[#DCE2E0] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5 text-[#0E4D41]" />
+                <span>Reports</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <RoleScopeBanner module="payroll" />
+
+        {/* 4 actionable finance KPIs */}
+        <StatSummaryGrid pageId="financeDashboard">
+          {[
+            {
+              id: "net",
+              label: "Net Payroll",
+              val: format(payroll.totalNet),
+              unit: CURRENT_CYCLE(),
+              sub: `${payroll.paid}/${payroll.headcount} paid · ${payroll.notProcessed + payroll.pending} to finalize`,
+              onClick: () => navigate("/compensation/payroll"),
+            },
+            {
+              id: "queue",
+              label: "Waiting On You",
+              val: String(queue.length),
+              unit: queue.length === 1 ? "Item" : "Items",
+              sub: `${pendingInc.length} Increment · ${pendingClaims.length} Medical`,
+              onClick: () =>
+                document.getElementById("finance-approvals-card")?.scrollIntoView({ behavior: "smooth" }),
+            },
+            {
+              id: "medical",
+              label: "Medical Used",
+              val: `${medUtilPct.toFixed(1)}%`,
+              unit: "of limit",
+              sub: `${format(medUsed)} of ${format(medLimit)} · ${toPay.length} to pay`,
+              onClick: () => navigate("/compensation/benefits"),
+            },
+            {
+              id: "loans",
+              label: "Loans Outstanding",
+              val: format(loansOutstanding),
+              unit: `${activeLoans.length} active`,
+              sub: `${((budgetUsed / ANNUAL_INCREMENT_BUDGET) * 100).toFixed(0)}% of ${year} raise budget used`,
+              onClick: () => navigate("/compensation/loans"),
+            },
+          ].map((kpi, idx) => (
+            <StatSummaryCard
+              key={kpi.id}
+              tone={TOP_STAT_TONE_SEQUENCE[idx % TOP_STAT_TONE_SEQUENCE.length]}
+              label={kpi.label}
+              value={kpi.val}
+              unit={kpi.unit}
+              summary={kpi.sub}
+              onClick={kpi.onClick}
+              className="border-none shadow-sm hover:shadow-md"
+              summaryClassName="bg-[#E4F2D3] border-transparent"
+              actionSlot={<ArrowUpRight className="h-4 w-4 text-[#35BFA3] shrink-0" />}
+            />
+          ))}
+        </StatSummaryGrid>
+
+        {/* Main 12-col bento grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-8 min-w-0">
           <FinancePortalCharts
             chartPeriod={chartPeriod}
             chartPeriodNote={chartPeriodNote}
@@ -372,17 +369,17 @@ export default function FinanceDashboardPage() {
             loansOutstandingLabel={format(loansOutstanding)}
             format={format}
           />
-        </motion.div>
+          </div>
 
-        {/* Queue + checklist */}
-        <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Right rail: approvals + cycle checklist */}
+        <div id="finance-approvals-card" className="lg:col-span-4 flex flex-col gap-5 min-w-0">
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            animate={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Card className="p-5 sm:p-6 border border-[#EBECEB] shadow-none rounded-[16px] bg-white h-full">
+            <Card className="p-5 sm:p-6 border-none shadow-sm rounded-[16px] bg-white h-full">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-[16px] font-bold text-[#203430]">Approval queue</h3>
@@ -429,11 +426,11 @@ export default function FinanceDashboardPage() {
 
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            animate={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Card className="p-5 sm:p-6 border border-[#EBECEB] shadow-none rounded-[16px] bg-white flex flex-col h-full">
+            <Card className="p-5 sm:p-6 border-none shadow-sm rounded-[16px] bg-white flex flex-col h-full">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-[16px] font-bold text-[#203430]">This cycle</h3>
@@ -488,58 +485,25 @@ export default function FinanceDashboardPage() {
               )}
             </Card>
           </motion.div>
-        </motion.div>
+        </div>
+        </div>
+      </div>
 
-        {/* Workspace */}
-        <motion.div
-          variants={staggerItem}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="flex items-end justify-between gap-3 px-0.5 mb-3">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#203430]">Compensation workspace</h2>
-              <p className="text-[12px] text-[#63716E] mt-0.5">Jump into any finance module</p>
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-[0.08em] text-[#A4ACAB] shrink-0">
-              {workspaceLinks.length} areas
-            </span>
-          </div>
-          <div className="bg-white border border-[#EBECEB] rounded-[16px] overflow-hidden">
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 divide-x divide-y xl:divide-y-0 divide-[#E5E6E6]">
-              {workspaceLinks.map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <Link
-                    key={mod.id}
-                    to={mod.path}
-                    className="group relative flex flex-col items-start gap-3 p-4 sm:p-5 hover:bg-[#F8FCF3] transition-colors min-h-[128px]"
-                  >
-                    <div className="flex w-full items-start justify-between gap-2">
-                      <div className="w-10 h-10 rounded-xl bg-[#E4F2D3] text-[#006B5F] flex items-center justify-center group-hover:bg-[#35BFA3] group-hover:text-white transition-colors">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      {mod.badge > 0 ? (
-                        <span className="h-5 min-w-5 px-1.5 rounded-full bg-[#F8C947] text-[#203430] text-[10px] font-bold tabular-nums flex items-center justify-center">
-                          {mod.badge}
-                        </span>
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-[#A4ACAB] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                      )}
-                    </div>
-                    <div className="min-w-0 mt-auto">
-                      <p className="text-[13px] font-bold text-[#203430]">{mod.label}</p>
-                      <p className="text-[11px] text-[#63716E] mt-0.5 leading-snug line-clamp-2">{mod.hint}</p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </motion.div>
-      </motion.div>
+      {/* Footer */}
+      <footer className="mt-8 py-4 border-t border-[#E5E6E6] flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p className="text-[12px] font-bold text-[#203430]">Copyright © 2025 Peterdraw</p>
+        <div className="flex gap-6">
+          <a href="#" className="text-[12px] text-[#63716E] hover:text-[#35BFA3] transition-colors">
+            Privacy Policy
+          </a>
+          <a href="#" className="text-[12px] text-[#63716E] hover:text-[#35BFA3] transition-colors">
+            Term and conditions
+          </a>
+          <a href="#" className="text-[12px] text-[#63716E] hover:text-[#35BFA3] transition-colors">
+            Contact
+          </a>
+        </div>
+      </footer>
 
       <MobileQuickActionBar
         actions={[
