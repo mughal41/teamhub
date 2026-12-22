@@ -1,4 +1,16 @@
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../context/AuthContext";
+import { queryKeys } from "../api/queryKeys";
+import {
+  createInboxThread,
+  fetchInboxThreadDetail,
+  fetchInboxThreads,
+  fetchRecipients,
+  markInboxThreadRead,
+  replyInboxThread,
+} from "../api/timeCollab";
+import { ApiError } from "../api/client";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Card, Badge as UIButton } from "../components/ui/LayoutAddons";
 import { 
@@ -65,6 +77,19 @@ const labels = [
 ];
 
 export default function InboxPage() {
+  const { isApiMode, activeOrgId, user } = useAuth();
+  const queryClient = useQueryClient();
+  const apiEnabled = Boolean(isApiMode && activeOrgId && user?.id);
+  const threadsQuery = useQuery({
+    queryKey: apiEnabled ? queryKeys.inboxThreads(activeOrgId!, user!.id) : ["inbox-p", "none"],
+    queryFn: () => fetchInboxThreads(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const recipientsQuery = useQuery({
+    queryKey: apiEnabled ? queryKeys.recipients(activeOrgId!, user!.id) : ["inbox-r", "none"],
+    queryFn: () => fetchRecipients(activeOrgId!),
+    enabled: apiEnabled,
+  });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const [currentCategory, setCurrentCategory] = React.useState("Inbox");
@@ -233,18 +258,32 @@ export default function InboxPage() {
     showToast(`Added ${fileList.length} image(s)`);
   };
 
-  const availableCandidates = [
-    { type: "individual", name: "Olivia Mason", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "olivia.mason@company.com" },
-    { type: "individual", name: "Ethan Ray", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "ethan.ray@company.com" },
-    { type: "individual", name: "Mia Torres", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "mia.torres@company.com" },
-    { type: "individual", name: "Lina Armand", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "lina.armand@company.com" },
-    { type: "individual", name: "Daniel Cheung", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "daniel.cheung@company.com" },
-    { type: "individual", name: "Farah Nabila", avatar: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "farah.nabila@company.com" },
-    { type: "department", name: "Marketing Team", email: "marketing-list@company.com" },
-    { type: "department", name: "HR Operations", email: "hr-list@company.com" },
-    { type: "department", name: "Engineering Team", email: "engineering-list@company.com" },
-    { type: "department", name: "Product Design", email: "design-list@company.com" },
-  ];
+  const availableCandidates = React.useMemo(() => {
+    if (isApiMode) {
+      return (recipientsQuery.data?.items ?? [])
+        .filter((r) => !r.is_self)
+        .map((r) => ({
+          type: "individual",
+          membershipId: r.membership_id,
+          name: r.full_name,
+          avatar:
+            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
+          email: r.email,
+        }));
+    }
+    return [
+      { type: "individual", name: "Olivia Mason", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "olivia.mason@company.com" },
+      { type: "individual", name: "Ethan Ray", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "ethan.ray@company.com" },
+      { type: "individual", name: "Mia Torres", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "mia.torres@company.com" },
+      { type: "individual", name: "Lina Armand", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "lina.armand@company.com" },
+      { type: "individual", name: "Daniel Cheung", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "daniel.cheung@company.com" },
+      { type: "individual", name: "Farah Nabila", avatar: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80", email: "farah.nabila@company.com" },
+      { type: "department", name: "Marketing Team", email: "marketing-list@company.com" },
+      { type: "department", name: "HR Operations", email: "hr-list@company.com" },
+      { type: "department", name: "Engineering Team", email: "engineering-list@company.com" },
+      { type: "department", name: "Product Design", email: "design-list@company.com" },
+    ];
+  }, [isApiMode, recipientsQuery.data?.items]);
 
   const filteredSuggestions = availableCandidates.filter(c => {
     const alreadyAdded = composeTo.some(added => added.name?.toLowerCase() === c.name.toLowerCase());
@@ -282,7 +321,7 @@ export default function InboxPage() {
     window.dispatchEvent(new Event("db_updated"));
   };
 
-  const handleComposeSend = () => {
+  const handleComposeSend = async () => {
     if (composeTo.length === 0) {
       showToast("Please add at least one recipient.");
       return;
@@ -292,6 +331,45 @@ export default function InboxPage() {
       return;
     }
     setComposeSendStatus("sending");
+
+    if (isApiMode && activeOrgId) {
+      const ids = composeTo
+        .map(
+          (r) =>
+            r.membershipId ||
+            (recipientsQuery.data?.items ?? []).find(
+              (cand) => cand.email === r.email || cand.full_name === r.name
+            )?.membership_id
+        )
+        .filter(Boolean) as string[];
+      if (ids.length === 0) {
+        setComposeSendStatus("idle");
+        showToast("Select valid workspace recipients.");
+        return;
+      }
+      try {
+        const res = await createInboxThread(activeOrgId, {
+          subject: composeSubject.trim() || "(No Subject)",
+          body: composeBody.trim() || "Attachment included.",
+          recipient_membership_ids: ids,
+        });
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+        setComposeSendStatus("sent");
+        showToast("Message sent successfully!");
+        setIsComposeOpen(false);
+        resetComposeModalState();
+        setCurrentCategory("Inbox");
+        setActiveEmailId(res.id as unknown as number);
+      } catch (err) {
+        setComposeSendStatus("idle");
+        showToast(err instanceof ApiError ? err.message : "Could not send message.");
+      }
+      return;
+    }
     
     setTimeout(() => {
       // Build sent email
@@ -327,23 +405,24 @@ export default function InboxPage() {
   };
 
   const [emailsStore, setEmailsStoreState] = React.useState<any[]>(() => {
-    return getCollection<any[]>("db_emails", []);
+    return isApiMode ? [] : getCollection<any[]>("db_emails", []);
   });
 
   const setEmailsStore = (update: any[] | ((prev: any[]) => any[])) => {
     if (typeof update === "function") {
       setEmailsStoreState((prev) => {
         const next = update(prev);
-        saveCollection("db_emails", next);
+        if (!isApiMode) saveCollection("db_emails", next);
         return next;
       });
     } else {
-      saveCollection("db_emails", update);
+      if (!isApiMode) saveCollection("db_emails", update);
       setEmailsStoreState(update);
     }
   };
 
   React.useEffect(() => {
+    if (isApiMode) return;
     const handleDbUpdate = () => {
       setEmailsStoreState(getCollection<any[]>("db_emails", []));
     };
@@ -353,7 +432,7 @@ export default function InboxPage() {
       window.removeEventListener("storage", handleDbUpdate);
       window.removeEventListener("db_updated", handleDbUpdate);
     };
-  }, []);
+  }, [isApiMode]);
 
   const handleSeedDemo = () => {
     const demoEmails = [
@@ -451,9 +530,81 @@ export default function InboxPage() {
     return matchesSearch && matchesCategory && matchesLabel && matchesReadStatus;
   });
 
-  const [activeEmailId, setActiveEmailId] = React.useState<number | null>(() =>
-    typeof window !== "undefined" && window.innerWidth >= 1024 ? 1 : null
+  const [activeEmailId, setActiveEmailId] = React.useState<any>(() =>
+    isApiMode ? null : typeof window !== "undefined" && window.innerWidth >= 1024 ? 1 : null
   );
+
+  const threadDetailQuery = useQuery({
+    queryKey:
+      apiEnabled && typeof activeEmailId === "string"
+        ? queryKeys.inboxThreadDetail(activeOrgId!, user!.id, activeEmailId)
+        : ["inbox-detail", "none"],
+    queryFn: () => fetchInboxThreadDetail(activeOrgId!, String(activeEmailId)),
+    enabled: Boolean(apiEnabled && typeof activeEmailId === "string"),
+  });
+
+  React.useEffect(() => {
+    if (!isApiMode || !threadsQuery.data) return;
+    const mapped = threadsQuery.data.items.map((t) => {
+      const detail =
+        threadDetailQuery.data && threadDetailQuery.data.id === t.id
+          ? threadDetailQuery.data
+          : null;
+      const firstMsg = detail?.messages?.[0];
+      const extraMsgs = (detail?.messages ?? []).slice(1);
+      return {
+        id: t.id,
+        sender: firstMsg?.sender_name || "TeamHub Member",
+        initials: (firstMsg?.sender_name || "TM").slice(0, 2).toUpperCase(),
+        avatar:
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23E4F2D3'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%230E4D41'/%3E%3Cpath d='M14 54c3-10 11-15 18-15s15 5 18 15' fill='%230E4D41'/%3E%3C/svg%3E",
+        label: "bg-[#35BFA3]",
+        tagName: "TeamHub",
+        time: new Date(t.last_message_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        title: t.subject,
+        snippet: t.latest_snippet,
+        body: firstMsg?.body || t.latest_snippet,
+        category: "Inbox",
+        starred: t.starred,
+        unread: t.unread,
+        date: new Date(t.last_message_at).toLocaleDateString(),
+        replies: extraMsgs.map((m) => ({
+          id: m.id,
+          sender: m.sender_name,
+          time: new Date(m.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          date: new Date(m.created_at).toLocaleDateString(),
+          text: m.body,
+        })),
+      };
+    });
+    setEmailsStoreState(mapped);
+    if (mapped.length > 0 && !activeEmailId && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      setActiveEmailId(mapped[0].id);
+    }
+  }, [isApiMode, threadsQuery.data, threadDetailQuery.data]);
+
+  React.useEffect(() => {
+    if (!isApiMode || !activeOrgId || typeof activeEmailId !== "string") return;
+    const current = emailsStore.find((e) => e.id === activeEmailId);
+    if (current?.unread) {
+      void markInboxThreadRead(activeOrgId, activeEmailId).then(() => {
+        if (user?.id) {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.inboxThreads(activeOrgId, user.id),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.notifications(activeOrgId, user.id),
+          });
+        }
+      });
+    }
+  }, [isApiMode, activeOrgId, activeEmailId, emailsStore, user?.id, queryClient]);
   const activeEmail =
     activeEmailId !== null
       ? filteredEmails.find(e => e.id === activeEmailId) || null
@@ -658,7 +809,7 @@ export default function InboxPage() {
     }
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!replyText.trim() && replyAttachments.length === 0) {
       showToast("Please enter a response before sending.");
       return;
@@ -666,6 +817,25 @@ export default function InboxPage() {
     if (!activeEmail) return;
 
     setReplySendStatus("sending");
+
+    if (isApiMode && activeOrgId) {
+      try {
+        await replyInboxThread(activeOrgId, String(activeEmail.id), replyText.trim());
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+        setReplySendStatus("sent");
+        setReplyText("");
+        setReplyAttachments([]);
+        showToast("Reply sent!");
+      } catch (err) {
+        setReplySendStatus("idle");
+        showToast(err instanceof ApiError ? err.message : "Could not send reply.");
+      }
+      return;
+    }
 
     setTimeout(() => {
       const newReply = {

@@ -282,7 +282,7 @@ export default function FinanceDashboardPage() {
               <HeartPulse className="h-3.5 w-3.5 text-[#0E4D41]" />
               <span>Medical Claims{pendingClaims.length ? ` (${pendingClaims.length})` : ""}</span>
             </button>
-            {canAccessNav(user?.roleId, "reports") && (
+            {user?.roleId && canAccessNav(user.roleId, "reports") && (
               <button
                 type="button"
                 onClick={() => navigate("/reports")}

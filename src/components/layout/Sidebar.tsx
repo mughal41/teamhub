@@ -6,7 +6,6 @@ import {
   Users,
   UserCheck,
   LineChart,
-  CircleDollarSign,
   CalendarX,
   UserPlus2,
   ShieldCheck,
@@ -24,11 +23,12 @@ import * as React from "react";
 import { TeamHubIcon } from "../ui/TeamHubLogo";
 import { useAuth } from "../../context/AuthContext";
 import type { NavModule } from "../../lib/rbac";
+import { getVisibleCompensationTabs } from "../../lib/compensationTabs";
 
 type NavItemDef = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
-  id: NavModule;
+  id: NavModule | string;
   path: string;
   section: string;
 };
@@ -43,7 +43,6 @@ const navItems: NavItemDef[] = [
   { icon: CalendarX, label: "Leave Management", id: "leave", path: "/leave", section: "People & Time" },
   { icon: LineChart, label: "Performance", id: "performance", path: "/performance", section: "People & Time" },
 
-  { icon: CircleDollarSign, label: "Compensation", id: "compensation", path: "/compensation", section: "Compensation" },
   { icon: Wallet, label: "My Pay", id: "my_pay", path: "/my-pay", section: "Compensation" },
 
   { icon: FileBarChart, label: "Finance Reports", id: "reports", path: "/reports", section: "Reports & Audit" },
@@ -107,9 +106,26 @@ export function Sidebar({
     return () => window.cancelAnimationFrame(id);
   }, [location.pathname, mobileOpen, user?.roleId]);
 
-  const visibleItems = (isSystemAdmin ? adminNavItems : navItems).filter((item) =>
-    canAccessNav(item.id)
-  );
+  const visibleItems = React.useMemo(() => {
+    if (isSystemAdmin) {
+      return adminNavItems.filter((item) => canAccessNav(item.id as NavModule));
+    }
+    const compItems: NavItemDef[] = user?.roleId
+      ? getVisibleCompensationTabs(user.roleId).map((t) => ({
+          icon: t.icon,
+          label: t.label,
+          id: `comp-${t.id}`,
+          path: t.path,
+          section: "Compensation",
+        }))
+      : [];
+    const base = navItems.filter((item) => canAccessNav(item.id as NavModule));
+    const myPayIdx = base.findIndex((i) => i.id === "my_pay");
+    if (myPayIdx >= 0) {
+      return [...base.slice(0, myPayIdx), ...compItems, ...base.slice(myPayIdx)];
+    }
+    return [...base, ...compItems];
+  }, [isSystemAdmin, user?.roleId, canAccessNav]);
 
   const groupedSections = React.useMemo(() => {
     const groups: { section: string; items: NavItemDef[] }[] = [];

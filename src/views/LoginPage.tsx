@@ -4,11 +4,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, AlertCircle, X, Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth, DEMO_USERS } from "../context/AuthContext";
 import type { RoleId } from "../lib/rbac";
-import { DEMO_MODE } from "../lib/appConfig";
+import { API_MODE, DEMO_MODE } from "../lib/appConfig";
+import { apiRequest, ApiError } from "../api/client";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, loginAsRole } = useAuth();
+  const { login, loginAsRole, loginWithCredentials } = useAuth();
 
   // Form input states (clean authentic initial values per policy — zero hardcoded credentials)
   const [email, setEmail] = React.useState<string>("");
@@ -33,7 +34,7 @@ export default function LoginPage() {
   }, [selectedRole]);
 
   // Handle Login submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -47,11 +48,13 @@ export default function LoginPage() {
     }
 
     setIsLoading(true);
+    try {
+      if (API_MODE) {
+        await loginWithCredentials(email.trim(), password);
+        navigate("/");
+        return;
+      }
 
-    // Static auth: the email decides the account. An unknown email used to sign in as
-    // the selected role (e.g. HR manager) — now only allowed in demo mode.
-    setTimeout(() => {
-      setIsLoading(false);
       const matched = DEMO_USERS.find(
         (u) => u.email.toLowerCase() === email.trim().toLowerCase()
       );
@@ -64,7 +67,17 @@ export default function LoginPage() {
         return;
       }
       navigate("/");
-    }, 600);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage("Unable to sign in.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const quickLogin = (roleId: RoleId) => {
@@ -287,14 +300,21 @@ export default function LoginPage() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (!forgotEmail) return;
                   setForgotLoading(true);
-                  setTimeout(() => {
-                    setForgotLoading(false);
+                  try {
+                    if (API_MODE) {
+                      await apiRequest("/auth/password-reset-requests", {
+                        method: "POST",
+                        body: { email: forgotEmail.trim() },
+                      });
+                    }
                     setForgotSent(true);
-                  }, 800);
+                  } finally {
+                    setForgotLoading(false);
+                  }
                 }}
                 className="space-y-4"
               >

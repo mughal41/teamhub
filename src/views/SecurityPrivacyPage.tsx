@@ -19,6 +19,14 @@ import {
   Globe
 } from "lucide-react"
 import { MobileCardon } from "../components/ui/MobileCardon"
+import { useAuth } from "../context/AuthContext"
+import { LiveSecuritySettingsView } from "./people/LiveSecuritySettingsView"
+
+export default function SecurityPrivacyPage() {
+  const { isApiMode } = useAuth()
+  if (isApiMode) return <LiveSecuritySettingsView />
+  return <DemoSecurityPrivacyPage />
+}
 
 /*
 Security & Privacy JSON Data Format Requirement:
@@ -83,7 +91,7 @@ export interface LoginHistoryItem {
   status: "SUCCESS" | "FAILED ATTEMPT"
 }
 
-export default function SecurityPrivacyPage() {
+function DemoSecurityPrivacyPage() {
   // Read saved data or fall back to empty states
   const [securityData, setSecurityData] = useState(() => {
     const saved = localStorage.getItem("db_security_parameters")

@@ -28,6 +28,7 @@ import {
   X,
   Layers,
   Sliders,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
@@ -43,6 +44,7 @@ import {
 } from "recharts";
 import { EmployeePayrollModal } from "../components/payroll/EmployeePayrollModal";
 import { PayslipModal } from "../components/payroll/PayslipModal";
+import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
 import {
   getEmployeePayStructure,
   getEmployeeOverride,
@@ -186,6 +188,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   // Payslip inspection modal states
   const [payslipEmployee, setPayslipEmployee] = React.useState<any | null>(null);
   const [isPayslipModalOpen, setIsPayslipModalOpen] = React.useState(false);
+  const [isPoliciesModalOpen, setIsPoliciesModalOpen] = React.useState(false);
 
   // Chart reporting period & interactive series states
   const [chartYear, setChartYear] = React.useState("2035");
@@ -1053,6 +1056,16 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
 
             {/* Right Action Tools: Search, Filter, Sort */}
             <div className="flex flex-wrap items-center gap-2.5">
+              {(canRunPayroll || user?.roleId === "hr_manager") && (
+                <button
+                  type="button"
+                  onClick={() => setIsPoliciesModalOpen(true)}
+                  className="flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-semibold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E4D41]" />
+                  <span>Late &amp; Medical Rules</span>
+                </button>
+              )}
               {/* Search Field */}
               <div className="relative w-full sm:w-auto">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#203430]" />
@@ -1724,6 +1737,10 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
         employee={payslipEmployee}
         period={activePeriodLabel}
       />
+
+      {isPoliciesModalOpen && (
+        <PolicyRulesModal initialTab="late" onClose={() => setIsPoliciesModalOpen(false)} />
+      )}
 
       <MobileQuickActionBar
         actions={(() => {

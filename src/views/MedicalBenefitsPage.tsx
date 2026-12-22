@@ -8,6 +8,7 @@ import {
   Lock,
   Paperclip,
   Info,
+  SlidersHorizontal,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
@@ -27,14 +28,18 @@ import {
   approveClaim,
   canDecideFor,
   findEmployee,
+  forwardClaimToFinance,
   getEmployees,
   getMedicalClaims,
   getMedicalLimit,
+  getMedicalQuotaSummary,
   getMedicalRemaining,
   getMedicalUsed,
+  isClaimPending,
   rejectClaim,
   submitClaim,
 } from "../lib/finance";
+import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
 import { currentPeriodEnd } from "../lib/cycle";
 import {
   EmployeeCell,
@@ -79,24 +84,28 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
   const [query, setQuery] = React.useState("");
   const [reviewing, setReviewing] = React.useState<MedicalClaim | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [managingQuotas, setManagingQuotas] = React.useState(false);
 
   const sum = (list: MedicalClaim[], approved = false) =>
     list.reduce((s, c) => s + (approved ? c.approvedAmount ?? c.amount : c.amount), 0);
 
-  const pending = claims.filter((c) => c.status === "Pending");
+  const pending = claims.filter((c) => isClaimPending(c.status));
   const awaitingPayout = claims.filter((c) => c.status === "Approved");
   const reimbursed = claims.filter((c) => c.status === "Reimbursed" && c.claimDate.endsWith(CLAIM_YEAR()));
-  const totalLimit = employees.reduce((s, e) => s + getMedicalLimit(e.type), 0);
+  const totalLimit = employees.reduce((s, e) => s + getMedicalLimit(e), 0);
   const totalUsed = employees.reduce((s, e) => s + getMedicalUsed(e.id, allClaims), 0);
   const utilisation = totalLimit ? (totalUsed / totalLimit) * 100 : 0;
 
+  const matchesTab = (c: MedicalClaim, t: Tab) =>
+    t === "All" ? true : t === "Pending" ? isClaimPending(c.status) : c.status === t;
+
   const counts = TABS.reduce(
-    (acc, t) => ({ ...acc, [t]: t === "All" ? claims.length : claims.filter((c) => c.status === t).length }),
+    (acc, t) => ({ ...acc, [t]: claims.filter((c) => matchesTab(c, t)).length }),
     {} as Record<Tab, number>
   );
 
   const rows = claims.filter((c) => {
-    if (tab !== "All" && c.status !== tab) return false;
+    if (!matchesTab(c, tab)) return false;
     if (!query.trim()) return true;
     const q = query.toLowerCase();
     const emp = empById.get(c.employeeId);
@@ -111,8 +120,11 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
   const limitRows = React.useMemo(
     () =>
       employees
-        .map((e) => ({ emp: e, used: getMedicalUsed(e.id, allClaims), limit: getMedicalLimit(e.type) }))
-        .sort((a, b) => b.used / b.limit - a.used / a.limit),
+        .map((e) => {
+          const q = getMedicalQuotaSummary(e, allClaims);
+          return { emp: e, used: q.used, limit: q.limit, period: q.period };
+        })
+        .sort((a, b) => (b.limit > 0 ? b.used / b.limit : 0) - (a.limit > 0 ? a.used / a.limit : 0)),
     [employees, allClaims]
   );
 
@@ -126,33 +138,36 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
           <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2 text-[11px] sm:text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             <span>
-              View only — claims are approved by the Finance manager.
-              {user?.roleId === "hr_manager" && " You sign off on Finance's own claims."}
+              {user?.roleId === "hr_manager"
+                ? "Multi-stage review: HR performs Stage 1 verification and forwards claims to Finance for payout."
+                : "View only — claims are approved by the Finance manager."}
             </span>
           </div>
         )}
 
-        {ownOnly && me ? (
+        {ownOnly && me ? (() => {
+          const myQuota = getMedicalQuotaSummary(me, allClaims);
+          return (
           <StatSummaryGrid pageId="medicalBenefits">
             <FinanceStatCard
               tone="sage"
-              label={`Yearly Limit (${CLAIM_YEAR()})`}
-              value={format(getMedicalLimit(me.type))}
-              unit="Annual"
-              chip={me.type}
+              label={`${myQuota.period.charAt(0).toUpperCase() + myQuota.period.slice(1)} Quota`}
+              value={format(myQuota.limit)}
+              unit={myQuota.period}
+              chip={myQuota.ruleName}
               highlight
             />
             <FinanceStatCard
               tone="teal"
               label="Used So Far"
-              value={format(getMedicalUsed(me.id, allClaims))}
+              value={format(myQuota.used)}
               unit="Claimed"
               chip="Approved + paid"
             />
             <FinanceStatCard
               tone="forest"
               label="Remaining"
-              value={format(getMedicalRemaining(me, allClaims))}
+              value={format(myQuota.remaining)}
               unit="Balance"
               chip="Available to claim"
             />
@@ -165,7 +180,8 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
               chipNote="under review"
             />
           </StatSummaryGrid>
-        ) : (
+          );
+        })() : (
           <StatSummaryGrid pageId="medicalBenefits">
             <FinanceStatCard
               tone="sage"
@@ -215,12 +231,24 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                       : "Check receipts against the yearly limit, then approve and pay out with payroll."}
                   </p>
                 </div>
-                {canSubmitOwn && me && (
-                  <button type="button" className={cn(primaryBtn, "hidden sm:inline-flex")} onClick={() => setSubmitting(true)}>
-                    <Plus className="h-3.5 w-3.5" />
-                    Submit Claim
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(canDecide || user?.roleId === "hr_manager") && (
+                    <button
+                      type="button"
+                      className={secondaryBtn}
+                      onClick={() => setManagingQuotas(true)}
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      Quota Rules
+                    </button>
+                  )}
+                  {canSubmitOwn && me && (
+                    <button type="button" className={cn(primaryBtn, "hidden sm:inline-flex")} onClick={() => setSubmitting(true)}>
+                      <Plus className="h-3.5 w-3.5" />
+                      Submit Claim
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <FilterTabs<Tab> tabs={TABS} value={tab} onChange={setTab} counts={counts} />
@@ -263,11 +291,14 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
               ) : (
                 rows.map((c) => {
                   const emp = empById.get(c.employeeId);
-                  const actionable = c.status === "Pending" && decide(c.employeeId);
+                  const isHR = user?.roleId === "hr_manager";
+                  const actionable =
+                    (c.status === "Pending HR" && isHR && c.employeeId !== myEmployeeId) ||
+                    ((c.status === "Pending Finance" || c.status === "Pending") && decide(c.employeeId));
                   const statusTone =
-                    c.status === "Approved"
+                    c.status === "Approved" || c.status === "Reimbursed"
                       ? "teal"
-                      : c.status === "Pending"
+                      : isClaimPending(c.status)
                         ? "amber"
                         : "slate";
                   return (
@@ -372,8 +403,11 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                   ) : (
                     rows.map((c) => {
                       const emp = empById.get(c.employeeId);
+                      const isHR = user?.roleId === "hr_manager";
                       // Payout happens through Payroll, so only pending claims need action here
-                      const actionable = c.status === "Pending" && decide(c.employeeId);
+                      const actionable =
+                        (c.status === "Pending HR" && isHR && c.employeeId !== myEmployeeId) ||
+                        ((c.status === "Pending Finance" || c.status === "Pending") && decide(c.employeeId));
                       return (
                         <tr key={c.id} className="hover:bg-[#F8FAF9] transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap">
@@ -437,17 +471,30 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
 
           {!ownOnly && (
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
-              <h3 className="font-display text-[16px] font-bold text-[#203430]">Employee Limits</h3>
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-display text-[16px] font-bold text-[#203430]">Employee Quotas</h3>
+                {(canDecide || user?.roleId === "hr_manager") && (
+                  <button
+                    type="button"
+                    onClick={() => setManagingQuotas(true)}
+                    className="text-[11px] font-bold text-[#0E4D41] hover:underline cursor-pointer"
+                  >
+                    Configure
+                  </button>
+                )}
+              </div>
               <p className="text-[11px] text-[#63716E] mb-3">
-                {CLAIM_YEAR()} yearly cover: Full-Time {format(2000)}, Part-Time {format(1000)}, Intern {format(500)}, Freelance {format(300)}.
+                Active monthly, quarterly, or annual cover per policy rule.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-1 gap-x-6 gap-y-3">
-                {limitRows.map(({ emp, used, limit }) => {
-                  const pct = Math.min(100, (used / limit) * 100);
+                {limitRows.map(({ emp, used, limit, period }) => {
+                  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
                   return (
                     <div key={emp.id}>
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="font-semibold text-[#203430] truncate">{emp.name}</span>
+                        <span className="font-semibold text-[#203430] truncate">
+                          {emp.name} <span className="text-[9.5px] text-[#A4ACAB] capitalize">({period})</span>
+                        </span>
                         <span className="text-[#63716E] whitespace-nowrap">
                           {format(used)} / {format(limit)}
                         </span>
@@ -473,8 +520,14 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
           employee={empById.get(reviewing.employeeId)}
           claims={allClaims}
           canDecide={decide(reviewing.employeeId)}
+          isHR={user?.roleId === "hr_manager"}
           isOwn={reviewing.employeeId === myEmployeeId}
           onClose={() => setReviewing(null)}
+          onForward={(amount, comment) => {
+            forwardClaimToFinance(reviewing.id, user?.name || "HR Manager", amount, comment);
+            setReviewing(null);
+            showToast(`${reviewing.id} verified and forwarded to Finance for ${format(amount)}`);
+          }}
           onApprove={(amount, comment) => {
             if (!decide(reviewing.employeeId)) return;
             approveClaim(reviewing.id, amount, user?.name || "Finance", comment);
@@ -482,12 +535,17 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
             showToast(`${reviewing.id} approved for ${format(amount)} — added to the next payroll`);
           }}
           onReject={(comment) => {
-            if (!decide(reviewing.employeeId)) return;
-            rejectClaim(reviewing.id, user?.name || "Finance", comment);
+            const canHRReject = user?.roleId === "hr_manager" && reviewing.status === "Pending HR" && reviewing.employeeId !== myEmployeeId;
+            if (!canHRReject && !decide(reviewing.employeeId)) return;
+            rejectClaim(reviewing.id, user?.name || "Reviewer", comment);
             setReviewing(null);
             showToast(`${reviewing.id} rejected`);
           }}
         />
+      )}
+
+      {managingQuotas && (
+        <PolicyRulesModal initialTab="medical" onClose={() => setManagingQuotas(false)} />
       )}
 
       {submitting && me && (
@@ -496,10 +554,14 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
           claims={allClaims}
           onClose={() => setSubmitting(false)}
           onSubmit={(input) => {
-            const claim = submitClaim({ ...input, employeeId: me.id });
+            const claim = submitClaim({
+              ...input,
+              employeeId: me.id,
+              initialStage: user?.roleId === "hr_manager" ? "Pending Finance" : "Pending HR",
+            });
             setSubmitting(false);
             setTab("Pending");
-            showToast(`${claim.id} submitted for Finance review`);
+            showToast(`${claim.id} submitted (${claim.status})`);
           }}
         />
       )}
@@ -549,8 +611,10 @@ function ClaimReviewModal({
   employee,
   claims,
   canDecide,
+  isHR,
   isOwn,
   onClose,
+  onForward,
   onApprove,
   onReject,
 }: {
@@ -558,14 +622,20 @@ function ClaimReviewModal({
   employee?: Employee;
   claims: MedicalClaim[];
   canDecide: boolean;
+  isHR: boolean;
   isOwn: boolean;
   onClose: () => void;
+  onForward: (amount: number, comment: string) => void;
   onApprove: (amount: number, comment: string) => void;
   onReject: (comment: string) => void;
 }) {
   const { format } = useCurrency();
-  const limit = getMedicalLimit(employee?.type);
-  const isPending = claim.status === "Pending";
+  const quota = employee ? getMedicalQuotaSummary(employee, claims) : null;
+  const limit = quota ? quota.limit : getMedicalLimit(employee?.type);
+  const isPending = isClaimPending(claim.status);
+  const canHRStage = isHR && claim.status === "Pending HR" && !isOwn;
+  const canFinalStage = canDecide && (claim.status === "Pending Finance" || claim.status === "Pending");
+  const canAct = canHRStage || canFinalStage;
   // For a pending claim, show what is left before this claim; otherwise show the current position
   const remaining = employee ? getMedicalRemaining(employee, claims, isPending ? claim.id : undefined) : 0;
   const [amount, setAmount] = React.useState(String(Math.min(claim.amount, remaining)));
@@ -573,13 +643,13 @@ function ClaimReviewModal({
   const [error, setError] = React.useState<string | null>(null);
   const exceeds = claim.amount > remaining;
 
-  const approve = () => {
+  const validateAndAct = (cb: (amt: number, note: string) => void) => {
     const n = parseFloat(amount);
     if (isNaN(n) || n <= 0) return setError("Enter the amount to approve.");
     if (n > claim.amount) return setError(`Cannot approve more than the claimed ${format(claim.amount)}.`);
-    if (n > remaining) return setError(`Only ${format(remaining)} of this employee's yearly limit is left.`);
-    if (n < claim.amount && !comment.trim()) return setError("Explain the partial approval in the comment.");
-    onApprove(n, comment.trim());
+    if (n > remaining) return setError(`Only ${format(remaining)} of this employee's ${quota?.period || "yearly"} quota is left.`);
+    if (n < claim.amount && !comment.trim() && canFinalStage) return setError("Explain the partial approval in the comment.");
+    cb(n, comment.trim());
   };
 
   return (
@@ -588,7 +658,7 @@ function ClaimReviewModal({
       subtitle={`${claim.category} · treatment on ${claim.claimDate} · submitted ${claim.submittedOn}`}
       onClose={onClose}
       footer={
-        isPending && canDecide ? (
+        canAct ? (
           <>
             <button
               type="button"
@@ -597,9 +667,15 @@ function ClaimReviewModal({
             >
               Reject
             </button>
-            <button type="button" className={primaryBtn} onClick={approve}>
-              Approve
-            </button>
+            {canHRStage ? (
+              <button type="button" className={primaryBtn} onClick={() => validateAndAct(onForward)}>
+                Forward to Finance
+              </button>
+            ) : (
+              <button type="button" className={primaryBtn} onClick={() => validateAndAct(onApprove)}>
+                Approve
+              </button>
+            )}
           </>
         ) : (
           <button type="button" className={secondaryBtn} onClick={onClose}>
@@ -616,7 +692,7 @@ function ClaimReviewModal({
       {isPending && isOwn && (
         <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
           <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-          <span>This is your own claim. To keep duties separate it is approved by the HR manager, not by you.</span>
+          <span>This is your own claim. To keep duties separate it is reviewed by HR/Finance, not by you.</span>
         </div>
       )}
 
@@ -626,13 +702,28 @@ function ClaimReviewModal({
           <p className="font-semibold text-[#203430]">{claim.provider}</p>
         </div>
         <div>
-          <p className="text-[#63716E]">Claimed amount</p>
-          <p className="font-bold text-[#203430] text-[14px]">{format(claim.amount)}</p>
+          <p className="text-[#63716E]">
+            Claimed amount {claim.coverageMode ? `(${claim.coverageMode === "full" ? "100% Full" : claim.coverageMode === "half" ? "50% Half" : "Partial"})` : ""}
+          </p>
+          <p className="font-bold text-[#203430] text-[14px]">
+            {format(claim.amount)}
+            {claim.receiptAmount && claim.receiptAmount !== claim.amount && (
+              <span className="text-[10.5px] font-normal text-[#63716E] ml-1.5">
+                of {format(claim.receiptAmount)} bill
+              </span>
+            )}
+          </p>
         </div>
         <div className="col-span-2">
           <p className="text-[#63716E]">Description</p>
           <p className="text-[#203430] leading-relaxed">{claim.description}</p>
         </div>
+        {claim.hrReviewedBy && (
+          <div className="col-span-2 rounded-lg bg-[#F8FAF9] border border-[#EBECEB] px-3 py-2">
+            <span className="font-semibold text-[#0E4D41]">HR Initial Review ({claim.hrReviewedBy}, {claim.hrReviewedOn}): </span>
+            <span className="text-[#63716E]">{claim.hrComment || "Forwarded to Finance Officer."}</span>
+          </div>
+        )}
         {claim.receiptName && (
           <div className="col-span-2 rounded-lg border border-[#EBECEB] overflow-hidden">
             <div className="flex items-center gap-2 p-2.5">
@@ -665,8 +756,8 @@ function ClaimReviewModal({
 
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
-          { label: "Yearly limit", val: format(limit) },
-          { label: "Already used", val: format(limit - remaining) },
+          { label: `${quota ? quota.period.charAt(0).toUpperCase() + quota.period.slice(1) : "Yearly"} limit`, val: format(limit) },
+          { label: "Already used", val: format(Math.max(0, limit - remaining)) },
           { label: "Remaining", val: format(remaining) },
         ].map((b) => (
           <div key={b.label} className="rounded-xl bg-[#F8FCF3] border border-[#EBECEB] py-2">
@@ -676,7 +767,7 @@ function ClaimReviewModal({
         ))}
       </div>
 
-      {isPending && canDecide && (
+      {canAct && (
         <>
           {exceeds && (
             <div className="flex items-start gap-2 rounded-xl bg-red-50 text-[#E63D4B] px-3 py-2.5 text-[11px]">
@@ -686,7 +777,7 @@ function ClaimReviewModal({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-3">
             <div>
-              <label className={fieldLabel} htmlFor="claim-amt">Approve amount</label>
+              <label className={fieldLabel} htmlFor="claim-amt">{canHRStage ? "Forward amount" : "Approve amount"}</label>
               <input
                 id="claim-amt"
                 type="number"
@@ -754,34 +845,49 @@ function SubmitClaimModal({
     claimDate: string;
     provider: string;
     description: string;
+    receiptAmount: number;
+    coverageMode: "full" | "half" | "partial";
     amount: number;
     receiptName?: string;
     receiptDataUrl?: string;
   }) => void;
 }) {
   const { format } = useCurrency();
-  const remaining = getMedicalRemaining(employee, claims);
+  const quota = getMedicalQuotaSummary(employee, claims);
+  const remaining = quota.remaining;
   const [category, setCategory] = React.useState<ClaimCategory>("OPD");
   const [date, setDate] = React.useState("");
   const [provider, setProvider] = React.useState("");
-  const [amount, setAmount] = React.useState("");
+  const [receiptAmount, setReceiptAmount] = React.useState("");
+  const [coverageMode, setCoverageMode] = React.useState<"full" | "half" | "partial">("full");
+  const [customAmount, setCustomAmount] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [receipt, setReceipt] = React.useState<string>("");
   const [receiptData, setReceiptData] = React.useState<string>("");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
+  const billTotal = parseFloat(receiptAmount) || 0;
+  const computedAmount =
+    coverageMode === "full"
+      ? billTotal
+      : coverageMode === "half"
+        ? Math.round(billTotal * 0.5 * 100) / 100
+        : parseFloat(customAmount) || 0;
+
   const submit = () => {
-    const n = parseFloat(amount);
+    const n = computedAmount;
     const next: Record<string, string> = {};
     // Dates are checked against the payroll calendar (current cycle / benefit year), not the PC clock
     const cycleEnd = currentPeriodEnd();
     if (!date) next.date = "Pick the treatment date.";
     else if (new Date(`${date}T00:00:00`) > cycleEnd)
       next.date = `Treatment date cannot be after ${formatDate(cycleEnd)}.`;
-    else if (!date.startsWith(CLAIM_YEAR())) next.date = `Only ${CLAIM_YEAR()} treatments can be claimed against this year's limit.`;
+    else if (!date.startsWith(CLAIM_YEAR())) next.date = `Only ${CLAIM_YEAR()} treatments can be claimed against this quota.`;
     if (!provider.trim()) next.provider = "Enter the hospital, clinic or pharmacy.";
-    if (isNaN(n) || n <= 0) next.amount = "Enter the amount on the receipt.";
-    else if (n > remaining) next.amount = `Only ${format(remaining)} of your yearly limit is left.`;
+    if (billTotal <= 0) next.receiptAmount = "Enter the total receipt amount.";
+    if (isNaN(n) || n <= 0) next.amount = "Enter a valid reimbursement amount.";
+    else if (n > billTotal) next.amount = "Claim cannot exceed the receipt bill total.";
+    else if (n > remaining) next.amount = `Only ${format(remaining)} of your ${quota.period} quota is left.`;
     if (!receipt) next.receipt = "Attach the receipt.";
     if (description.trim().length < 5) next.description = "Describe the treatment briefly.";
     setErrors(next);
@@ -791,6 +897,8 @@ function SubmitClaimModal({
       claimDate: formatISODate(date),
       provider: provider.trim(),
       description: description.trim(),
+      receiptAmount: billTotal,
+      coverageMode,
       amount: n,
       receiptName: receipt,
       receiptDataUrl: receiptData || undefined,
@@ -822,7 +930,12 @@ function SubmitClaimModal({
   return (
     <FinanceModal
       title="Submit Medical Claim"
-      subtitle={`You can claim up to ${format(remaining)} more this year`}
+      subtitle={`${quota.ruleName} · ${format(remaining)} left in ${quota.period} quota`}
+      footerNote={
+        <span>
+          Routes to <strong className="text-[#203430]">HR Manager → Finance Officer</strong>
+        </span>
+      }
       onClose={onClose}
       footer={
         <>
@@ -835,6 +948,33 @@ function SubmitClaimModal({
         </>
       }
     >
+      <div className="p-3 bg-[#F8FAF9] border border-[#EBECEB] rounded-xl flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {employee.avatar ? (
+            <img
+              src={employee.avatar}
+              alt={employee.name}
+              className="h-9 w-9 rounded-full object-cover shrink-0 border border-[#DCE2E0]"
+            />
+          ) : (
+            <div className="h-9 w-9 rounded-full bg-[#D4E7D8] shrink-0" />
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[13px] font-bold text-[#203430] truncate">{employee.name}</span>
+              <span className="px-1.5 py-0.5 rounded bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold">{employee.id}</span>
+              <span className="px-2 py-0.5 rounded-full bg-white border border-[#DCE2E0] text-[#63716E] text-[10px] font-semibold">Own Profile</span>
+            </div>
+            <p className="text-[11px] text-[#63716E] truncate mt-0.5">
+              {quota.ruleName} (<span className="capitalize">{quota.period}</span> cap {format(quota.limit)})
+            </p>
+          </div>
+        </div>
+        <span className="text-[12px] font-bold text-[#0E4D41] tabular-nums shrink-0">
+          {format(remaining)} left
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className={fieldLabel} htmlFor="sc-cat">Category</label>
@@ -872,16 +1012,65 @@ function SubmitClaimModal({
           {err("provider")}
         </div>
         <div>
-          <label className={fieldLabel} htmlFor="sc-amt">Amount</label>
+          <label className={fieldLabel} htmlFor="sc-bill">Receipt Bill Total ($)</label>
           <input
-            id="sc-amt"
+            id="sc-bill"
             type="number"
             min={0}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            value={receiptAmount}
+            onChange={(e) => setReceiptAmount(e.target.value)}
             placeholder="0"
-            className={cn(fieldInput, errors.amount && "border-[#E63D4B]")}
+            className={cn(fieldInput, errors.receiptAmount && "border-[#E63D4B]")}
           />
+          {err("receiptAmount")}
+        </div>
+        <div className="sm:col-span-2">
+          <span className={fieldLabel}>Reimbursement Coverage Option</span>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: "full", label: "Full (100%)", sub: billTotal > 0 ? format(billTotal) : "100% of bill" },
+                { id: "half", label: "Half (50%)", sub: billTotal > 0 ? format(Math.round(billTotal * 50) / 100) : "50% of bill" },
+                { id: "partial", label: "Partial (Custom)", sub: "Enter custom amount" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCoverageMode(opt.id)}
+                className={cn(
+                  "rounded-xl border px-3 py-2 text-left transition-all cursor-pointer",
+                  coverageMode === opt.id
+                    ? "border-[#0E4D41] bg-[#E4F2D3]/60 text-[#0E4D41]"
+                    : "border-[#EBECEB] bg-[#F7F9F8] text-[#63716E] hover:border-[#DCE2E0]"
+                )}
+              >
+                <p className="text-[11px] font-bold text-[#203430]">{opt.label}</p>
+                <p className="text-[10px] tabular-nums">{opt.sub}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+        {coverageMode === "partial" && (
+          <div className="sm:col-span-2">
+            <label className={fieldLabel} htmlFor="sc-amt">Custom Requested Amount ($)</label>
+            <input
+              id="sc-amt"
+              type="number"
+              min={0}
+              max={billTotal || undefined}
+              value={customAmount}
+              onChange={(e) => setCustomAmount(e.target.value)}
+              placeholder="Enter partial amount to claim"
+              className={cn(fieldInput, errors.amount && "border-[#E63D4B]")}
+            />
+          </div>
+        )}
+        <div className="sm:col-span-2">
+          <div className="flex items-center justify-between text-[11px] bg-[#F7F9F8] border border-[#EBECEB] rounded-lg px-3 py-1.5">
+            <span className="text-[#63716E]">Requested Reimbursement</span>
+            <strong className="text-[#0E4D41] tabular-nums">{format(computedAmount)}</strong>
+          </div>
           {err("amount")}
         </div>
       </div>

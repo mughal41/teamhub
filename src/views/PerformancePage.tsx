@@ -1,9 +1,18 @@
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { Card } from "../components/ui/LayoutAddons";
-import { getCollection, saveCollection } from "../lib/db";
+import { generateInitialsAvatarDataUri, getCollection, saveCollection } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
+import {
+  fetchPerformanceReviews,
+  fetchReviewAssignments,
+  fetchReviewCycles,
+  type ReviewRecordDTO,
+} from "../api/hiringReviews";
+import { queryKeys } from "../api/queryKeys";
+import { queryClient } from "../api/queryClient";
 import { filterByRoleScope } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import {
@@ -569,7 +578,40 @@ function AveragePerformanceGauge({
 }
 
 export default function PerformancePage() {
-  const { user } = useAuth();
+  const { user, activeOrgId, isApiMode, hasCapability, orgContext } = useAuth();
+  const orgId = activeOrgId ?? "";
+  const actorId = user?.id ?? "";
+  const canStartReview = isApiMode
+    ? hasCapability("performance.review") || hasCapability("performance.cycle.manage")
+    : true;
+  const perfCapScope = orgContext?.capabilities?.["performance.read"];
+  const perfBannerScope = isApiMode
+    ? perfCapScope === "org"
+      ? "company"
+      : perfCapScope === "team" || perfCapScope === "assigned_juniors"
+        ? "team"
+        : perfCapScope === "self"
+          ? "own"
+          : "none"
+    : undefined;
+
+  const cyclesQuery = useQuery({
+    queryKey: queryKeys.performanceCycles(orgId, actorId),
+    queryFn: () => fetchReviewCycles(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId),
+  });
+
+  const reviewsQuery = useQuery({
+    queryKey: queryKeys.performanceReviews(orgId, actorId),
+    queryFn: () => fetchPerformanceReviews(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId),
+  });
+
+  const assignmentsQuery = useQuery({
+    queryKey: queryKeys.performanceAssignments(orgId, actorId),
+    queryFn: () => fetchReviewAssignments(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId && canStartReview),
+  });
 
   const mapPerf = React.useCallback((raw: any[]) => {
     const nonDraft = raw.filter((e) => e.status !== "Draft");
@@ -593,13 +635,96 @@ export default function PerformancePage() {
     });
   }, [user]);
 
-  const [employees, setEmployees] = React.useState<any[]>(() => {
-    return mapPerf(getCollection<any[]>("db_employees", []));
+  const [demoEmployees, setDemoEmployees] = React.useState<any[]>(() => {
+    return isApiMode ? [] : mapPerf(getCollection<any[]>("db_employees", []));
   });
 
+  const liveEmployees = React.useMemo<any[]>(() => {
+    const records = reviewsQuery.data?.items ?? [];
+    const cyclesById = new Map((cyclesQuery.data?.items ?? []).map((c) => [c.id, c]));
+    const assignments = (assignmentsQuery.data?.items ?? []).filter(
+      (a) => a.status !== "revoked"
+    );
+    const byEmp = new Map<string, ReviewRecordDTO[]>();
+    for (const r of records) {
+      const key = r.employee_id || r.employee_number || r.id;
+      const arr = byEmp.get(key) ?? [];
+      arr.push(r);
+      byEmp.set(key, arr);
+    }
+    const rows: any[] = [];
+    for (const [empKey, empRecords] of byEmp.entries()) {
+      const activeRec =
+        empRecords.find((r) => cyclesById.get(r.cycle_id ?? "")?.status === "active") ||
+        empRecords[0];
+      const scoredRec =
+        empRecords.find((r) => r.overall_score !== null && r.overall_score !== undefined) ||
+        activeRec;
+      const publishedRec =
+        empRecords.find((r) => r.status === "published") || scoredRec;
+      const assign = assignments.find(
+        (a) => a.subject_employee_id === empKey && a.cycle_id === activeRec.cycle_id
+      ) || assignments.find((a) => a.subject_employee_id === empKey);
+      const name = activeRec.employee_name || "Employee";
+      const pubDate = publishedRec?.published_at ? publishedRec.published_at.slice(0, 10) : undefined;
+      rows.push({
+        id: activeRec.employee_number || empKey,
+        employeeUuid: empKey,
+        name,
+        role: activeRec.job_title || "Team Member",
+        subRole: activeRec.department_name || "General",
+        dept: activeRec.department_name || "General",
+        avatar: generateInitialsAvatarDataUri(name),
+        score:
+          scoredRec?.overall_score !== undefined && scoredRec?.overall_score !== null
+            ? Math.round(Number(scoredRec.overall_score))
+            : undefined,
+        teamwork:
+          scoredRec?.teamwork_score !== undefined && scoredRec?.teamwork_score !== null
+            ? Number(scoredRec.teamwork_score)
+            : undefined,
+        quality:
+          scoredRec?.quality_score !== undefined && scoredRec?.quality_score !== null
+            ? Number(scoredRec.quality_score)
+            : undefined,
+        problem:
+          scoredRec?.problem_solving_score !== undefined && scoredRec?.problem_solving_score !== null
+            ? Number(scoredRec.problem_solving_score)
+            : undefined,
+        time:
+          scoredRec?.time_management_score !== undefined && scoredRec?.time_management_score !== null
+            ? Number(scoredRec.time_management_score)
+            : undefined,
+        lastMonthly: scoredRec?.period_kind === "monthly" ? pubDate : undefined,
+        lastQuarterly: scoredRec?.period_kind === "quarterly" ? pubDate : undefined,
+        lastAnnual: scoredRec?.period_kind === "annual" ? pubDate : undefined,
+        reviewId: activeRec.id,
+        profileReviewId: publishedRec?.id || activeRec.id,
+        assignmentId: assign?.id,
+        reviewVersion: activeRec.version,
+        reviewStatus: activeRec.status,
+      });
+    }
+    return rows;
+  }, [reviewsQuery.data, cyclesQuery.data, assignmentsQuery.data]);
+
+  const employees = isApiMode ? liveEmployees : demoEmployees;
+  const setEmployees = React.useCallback(
+    (updater: any[] | ((prev: any[]) => any[])) => {
+      if (isApiMode) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.performanceReviews(orgId, actorId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.performanceAssignments(orgId, actorId) });
+        return;
+      }
+      setDemoEmployees(updater);
+    },
+    [isApiMode, orgId, actorId]
+  );
+
   React.useEffect(() => {
-    setEmployees(mapPerf(getCollection<any[]>("db_employees", [])));
-  }, [mapPerf]);
+    if (isApiMode) return;
+    setDemoEmployees(mapPerf(getCollection<any[]>("db_employees", [])));
+  }, [isApiMode, mapPerf]);
 
   const topPerformers = React.useMemo(() => {
     return [...employees]
@@ -620,12 +745,13 @@ export default function PerformancePage() {
       }));
   }, [employees]);
 
-  // Live synchronizing engine across tab frames
+  // Live synchronizing engine across tab frames (demo mode only)
   React.useEffect(() => {
+    if (isApiMode) return;
     const handleDbUpdate = () => {
       const raw = getCollection<any[]>("db_employees", []);
       const nonDraft = raw.filter((e) => e.status !== "Draft");
-      setEmployees(nonDraft.map((e) => {
+      setDemoEmployees(nonDraft.map((e) => {
         const isSeeded = ["EMP-0234", "EMP-0178", "EMP-0289", "EMP-0312"].includes(e.id);
         return {
           ...e,
@@ -1023,6 +1149,19 @@ export default function PerformancePage() {
   };
 
   const getHistoryList = (empId: string) => {
+    if (isApiMode) {
+      const matching = (reviewsQuery.data?.items ?? []).filter(
+        (r) => (r.employee_number || r.employee_id) === empId || r.employee_id === empId
+      );
+      return matching.map((r) => ({
+        id: r.id,
+        period: r.cycle_name || r.period_label || "Review Cycle",
+        date: r.published_at ? r.published_at.slice(0, 10) : r.period_label || "Active",
+        score: r.overall_score ? `${Math.round(Number(r.overall_score))}%` : "—",
+        status: r.status === "published" ? "Published" : r.status === "submitted" ? "Submitted" : "Draft",
+        lead: r.rating_label || "Scoped Review",
+      }));
+    }
     return (
       mockHistoryData[empId] || [
         {
@@ -1074,7 +1213,7 @@ export default function PerformancePage() {
 
       {currentView === "dashboard" && (
         <div className="mb-5">
-          <RoleScopeBanner module="employees" />
+          <RoleScopeBanner module="employees" scopeOverride={perfBannerScope} />
         </div>
       )}
 
@@ -2081,23 +2220,25 @@ export default function PerformancePage() {
 
                     {/* Action Cards */}
                     <div className="px-3.5 sm:px-6 pb-3.5 sm:pb-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                      <button
-                        type="button"
-                        className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#0E4D41] hover:bg-[#F7F9F8] transition-all text-left rounded-xl cursor-pointer"
-                        onClick={() => setModalStep(2)}
-                      >
-                        <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#0E4D41] group-hover:text-white transition-colors shrink-0">
-                          <ClipboardSignature className="h-4.5 w-4.5" />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-[13px] font-bold text-[#203430] mb-0.5 sm:mb-1">
-                            Start New Review
-                          </h4>
-                          <p className="text-[11px] text-[#63716E] leading-normal font-medium">
-                            Initiate a new evaluation cycle across Lead, Manager, and HR stages.
-                          </p>
-                        </div>
-                      </button>
+                      {canStartReview && (
+                        <button
+                          type="button"
+                          className="group flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 p-3 sm:p-4 bg-white border border-[#E5E6E6] hover:border-[#0E4D41] hover:bg-[#F7F9F8] transition-all text-left rounded-xl cursor-pointer"
+                          onClick={() => setModalStep(2)}
+                        >
+                          <div className="w-9 h-9 sm:mb-3 rounded-xl bg-[#F2F4F3] text-[#0E4D41] flex items-center justify-center group-hover:bg-[#0E4D41] group-hover:text-white transition-colors shrink-0">
+                            <ClipboardSignature className="h-4.5 w-4.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="text-[13px] font-bold text-[#203430] mb-0.5 sm:mb-1">
+                              Start New Review
+                            </h4>
+                            <p className="text-[11px] text-[#63716E] leading-normal font-medium">
+                              Initiate a new evaluation cycle across Lead, Manager, and HR stages.
+                            </p>
+                          </div>
+                        </button>
+                      )}
 
                       <button
                         type="button"

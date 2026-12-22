@@ -66,8 +66,15 @@ import {
 } from "../components/ui/TeamHubSelect";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { cn } from "@/src/lib/utils";
+import { LiveBatchOnboardingView } from "./people/LiveBatchOnboardingView";
 
 export default function BatchOnboardingPage() {
+  const { isApiMode } = useAuth();
+  if (isApiMode) return <LiveBatchOnboardingView />;
+  return <DemoBatchOnboardingPage />;
+}
+
+function DemoBatchOnboardingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, canManage } = useAuth();

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useState, useMemo } from "react"
 import { AppLayout } from "../components/layout/AppLayout"
+import { DocumentRequestsSection } from "../components/documents/DocumentRequestsSection"
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar"
 import { 
   FileText, 
@@ -25,6 +26,14 @@ import {
   PlusCircle,
   HelpCircle
 } from "lucide-react"
+import { useAuth } from "../context/AuthContext"
+import { LivePersonalDocumentsView } from "./people/LivePersonalDocumentsView"
+
+export default function PersonalDocumentsPage() {
+  const { isApiMode } = useAuth()
+  if (isApiMode) return <LivePersonalDocumentsView />
+  return <DemoPersonalDocumentsPage />
+}
 
 interface DocumentItem {
   id: string
@@ -54,7 +63,7 @@ interface QueuedFile {
   category: "Contracts" | "Tax & Financial" | "Certifications"
 }
 
-export default function PersonalDocumentsPage() {
+function DemoPersonalDocumentsPage() {
   // Hardcoded initial data synced to local storage
   const [documents, setDocuments] = useState<DocumentItem[]>(() => {
     const saved = localStorage.getItem("db_personal_documents")
@@ -202,6 +211,23 @@ export default function PersonalDocumentsPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<"All" | "Verified" | "Pending Verification" | "Expiring Soon">("All")
   const [showFiltersDropdown, setShowFiltersDropdown] = useState(false)
+  const [requestModalSignal, setRequestModalSignal] = useState(0)
+
+  React.useEffect(() => {
+    const syncDocs = () => {
+      try {
+        const raw = localStorage.getItem("db_personal_documents")
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (Array.isArray(parsed)) setDocuments(parsed)
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    window.addEventListener("db_updated", syncDocs)
+    return () => window.removeEventListener("db_updated", syncDocs)
+  }, [])
 
   // Toast alert parameters
   const [toastMessage, setToastMessage] = useState("")
@@ -878,6 +904,15 @@ export default function PersonalDocumentsPage() {
                   )}
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => setRequestModalSignal((n) => n + 1)}
+                  className="inline-flex h-9 items-center justify-center gap-2 px-3.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-xl font-bold text-xs shadow-2xs transition-all select-none cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#0E4D41] shrink-0" />
+                  <span>Request Document</span>
+                </button>
+
                 {/* Launch Upload View screen button page controller (hidden on mobile since MobileQuickActionBar provides Upload Doc) */}
                 <button 
                   type="button"
@@ -889,6 +924,11 @@ export default function PersonalDocumentsPage() {
                 </button>
               </div>
             </div>
+
+            <DocumentRequestsSection
+              openRequestModalSignal={requestModalSignal}
+              onDocumentDownloaded={handleDownload}
+            />
 
             {/* Bento Grid layout */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

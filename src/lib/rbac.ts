@@ -107,7 +107,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "own",
       timesheet: "own",
       payroll: "own",
-      compensation: "none",
+      compensation: "own",
       benefits: "own",
       employees: "none",
       reports: "none",
@@ -130,7 +130,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
       leave: "view",
       timesheet: "approve",
       payroll: "none",
-      compensation: "none",
+      compensation: "own",
       benefits: "own",
       employees: "view",
       reports: "view",
@@ -294,7 +294,7 @@ export const DEFAULT_ORG_ROLES: OrgRoleDefinition[] = [
       leave: "approve",
       timesheet: "approve",
       payroll: "none",
-      compensation: "none",
+      compensation: "own",
       benefits: "own",
       employees: "view",
       reports: "full",
@@ -625,9 +625,9 @@ export type NavModule =
   | "security"
   | "billing";
 
-/** HR manager and team leads may raise increment requests; Finance decides them. */
+/** Active roles (except system_admin) can submit increment requests/recommendations; HR forwards to Finance. */
 export function canProposeIncrement(roleId: RoleId): boolean {
-  return roleId === "hr_manager" || roleId === "team_lead";
+  return roleId !== "system_admin";
 }
 
 /**
@@ -650,7 +650,7 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
         (canView(roleId, "employees") || canView(roleId, "reports"))
       );
     case "payroll":
-      return canView(roleId, "payroll");
+      return can(roleId, "payroll", "view");
     case "compensation":
       // Hub entry: any of the merged compensation modules
       return (
@@ -667,14 +667,14 @@ export function canAccessNav(roleId: RoleId, nav: NavModule): boolean {
       // Everyone sees their own payslips, loans and salary history
       return true;
     case "loans":
-      // Company loan register: payroll managers and viewers, not "own payslip" roles
-      return can(roleId, "payroll", "view");
+      // All non-admin staff can apply for loans & track own requests; HR forwards, Finance approves/issues
+      return roleId !== "system_admin";
     case "reports":
       // Finance reports contain salary data
       return can(roleId, "payroll", "view") && canView(roleId, "reports");
     case "audit":
-      // Finance reviews its own trail; system admin owns audit logs
-      return canManage(roleId, "payroll") || canManage(roleId, "roles");
+      // Finance audit requires explicit finance audit capability (denied to System Admin).
+      return canManage(roleId, "payroll");
     case "leave":
       return canView(roleId, "leave");
     case "recruitment":
@@ -696,9 +696,14 @@ export const ROUTE_ACCESS: {
   module: ModuleKey | null;
   minLevel?: AccessLevel;
   nav?: NavModule;
+  allowedRoles?: RoleId[];
 }[] = [
   { pattern: /^\/$/, module: null, nav: "dashboard" },
-  { pattern: /^\/dashboard\/admin/, module: "roles", minLevel: "full" },
+  { pattern: /^\/legacy-dashboard/, module: null, nav: "dashboard" },
+  { pattern: /^\/dashboard\/employee/, module: null, allowedRoles: ["employee"] },
+  { pattern: /^\/dashboard\/senior/, module: null, allowedRoles: ["senior"] },
+  { pattern: /^\/dashboard\/team-lead/, module: null, allowedRoles: ["team_lead"] },
+  { pattern: /^\/dashboard\/admin/, module: "roles", minLevel: "full", allowedRoles: ["system_admin"] },
   { pattern: /^\/inbox/, module: null, nav: "inbox" },
   { pattern: /^\/calendar/, module: null, nav: "calendar" },
   { pattern: /^\/employees\/new/, module: "employees", minLevel: "full" },
@@ -709,14 +714,14 @@ export const ROUTE_ACCESS: {
   { pattern: /^\/compensation\/payroll/, module: "payroll", nav: "payroll" },
   { pattern: /^\/compensation\/increments/, module: "compensation", nav: "increments" },
   { pattern: /^\/compensation\/benefits/, module: "benefits", nav: "benefits" },
-  { pattern: /^\/compensation\/loans/, module: "payroll", nav: "loans" },
+  { pattern: /^\/compensation\/loans/, module: null, nav: "loans" },
   { pattern: /^\/compensation/, module: null, nav: "compensation" },
   { pattern: /^\/payroll\/pay-structures/, module: "payroll", minLevel: "full" },
   { pattern: /^\/payroll/, module: "payroll", nav: "payroll" },
   { pattern: /^\/increments/, module: "compensation", nav: "increments" },
   { pattern: /^\/benefits/, module: "benefits", nav: "benefits" },
   { pattern: /^\/leave/, module: "leave", nav: "leave" },
-  { pattern: /^\/loans/, module: "payroll", nav: "loans" },
+  { pattern: /^\/loans/, module: null, nav: "loans" },
   { pattern: /^\/my-pay/, module: null, nav: "my_pay" },
   { pattern: /^\/reports/, module: "reports", nav: "reports" },
   // Exact /audit only — must not swallow the admin page /audit-logs
@@ -733,8 +738,9 @@ export const ROUTE_ACCESS: {
 
 export function canAccessPath(roleId: RoleId, pathname: string): boolean {
   const match = ROUTE_ACCESS.find((r) => r.pattern.test(pathname));
-  if (!match) return true;
+  if (!match) return false;
 
+  if (match.allowedRoles && !match.allowedRoles.includes(roleId)) return false;
   if (match.nav && !canAccessNav(roleId, match.nav)) return false;
   if (match.module) {
     if (match.minLevel) {

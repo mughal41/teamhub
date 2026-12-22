@@ -36,6 +36,20 @@ import {
 } from "../components/attendance/AttendanceOverviewChart";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../api/queryKeys";
+import {
+  decideAttendanceCorrection,
+  fetchAttendanceCorrections,
+  fetchAttendanceDays,
+  fetchLeaveRequests,
+} from "../api/timeCollab";
+import {
+  isoDateToDisplay,
+  mapApiAttendanceToUi,
+  mapApiLeaveRequestToUi,
+} from "../lib/timeCollabMappers";
+import { ApiError } from "../api/client";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar, MobileQuickAction } from "../components/layout/MobileQuickActionBar";
@@ -78,32 +92,99 @@ const managersList = [
 
 export default function AttendancePage() {
   const navigate = useNavigate();
-  const { canView, canApprove, canManage, isOwnOnly, user } = useAuth();
+  const { canView, canApprove, canManage, isOwnOnly, user, isApiMode, activeOrgId } = useAuth();
+  const queryClient = useQueryClient();
   const canManageAttendance = canManage("attendance");
   const canApproveAttendance = canApprove("attendance");
   const canRequestOwnFix = canView("attendance");
   const attendanceOwnOnly = isOwnOnly("attendance");
   const selfIdentity = ROLE_IDENTITY[user?.roleId ?? "employee"];
   const isOwnRecord = React.useCallback(
-    (rec: { id?: string; name?: string }) =>
-      rec.id === selfIdentity.employeeId ||
-      (rec.name || "").trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
-    [selfIdentity.employeeId, selfIdentity.employeeName]
+    (rec: { id?: string; name?: string; isSelf?: boolean }) =>
+      isApiMode
+        ? Boolean(rec.isSelf)
+        : rec.id === selfIdentity.employeeId ||
+          (rec.name || "").trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
+    [isApiMode, selfIdentity.employeeId, selfIdentity.employeeName]
   );
+
+  const apiEnabled = Boolean(isApiMode && activeOrgId && user?.id);
+  const apiDaysQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.attendanceDays(activeOrgId!, user!.id, {})
+      : ["att-page-days", "none"],
+    queryFn: () => fetchAttendanceDays(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiCorrsQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.attendanceCorrections(activeOrgId!, user!.id)
+      : ["att-page-corrs", "none"],
+    queryFn: () => fetchAttendanceCorrections(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiLeavesQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.leaveRequests(activeOrgId!, user!.id, {})
+      : ["att-page-leaves", "none"],
+    queryFn: () => fetchLeaveRequests(activeOrgId!),
+    enabled: Boolean(apiEnabled && canView("leave")),
+  });
 
   // Load records from db_attendance, defaulting to initialAttendance from Figma design
   const [recordsRaw, setRecordsState] = React.useState<AttendanceRecord[]>(() => {
+    if (isApiMode) return [];
     const stored = getCollection<AttendanceRecord[]>("db_attendance", []);
     return stored.length > 0 ? stored : initialAttendance;
   });
 
+  React.useEffect(() => {
+    if (!isApiMode || !apiDaysQuery.data) return;
+    const corrs = apiCorrsQuery.data?.items ?? [];
+    const byDayId = new Map<string, (typeof corrs)[number]>();
+    const matchedCorrIds = new Set<string>();
+    for (const c of corrs) {
+      byDayId.set(c.attendance_day_id, c);
+    }
+    const mapped = apiDaysQuery.data.items.map((day) => {
+      const corr = byDayId.get(day.id);
+      if (corr) matchedCorrIds.add(corr.id);
+      return mapApiAttendanceToUi(day, corr);
+    });
+    for (const c of corrs) {
+      if (matchedCorrIds.has(c.id)) continue;
+      mapped.push(
+        mapApiAttendanceToUi(
+          {
+            id: c.attendance_day_id,
+            employee_id: c.employee_id,
+            employee_name: c.employee_name,
+            employee_number: c.employee_number,
+            is_self: c.is_self,
+            work_date: c.work_date,
+            timezone: "UTC",
+            worked_minutes: 0,
+            status: "absent",
+            late_minutes: 0,
+            overtime_minutes: 0,
+            version: 1,
+          },
+          c
+        )
+      );
+    }
+    setRecordsState(mapped);
+  }, [isApiMode, apiDaysQuery.data, apiCorrsQuery.data]);
+
   // Role-scoped attendance rows (own / team / company)
   const records = React.useMemo(
     () =>
-      user
-        ? filterByRoleScope(recordsRaw, user.roleId, "attendance")
-        : recordsRaw,
-    [recordsRaw, user]
+      isApiMode
+        ? recordsRaw
+        : user
+          ? filterByRoleScope(recordsRaw, user.roleId, "attendance")
+          : recordsRaw,
+    [isApiMode, recordsRaw, user]
   );
 
   const setRecords = (
@@ -112,16 +193,17 @@ export default function AttendancePage() {
     if (typeof update === "function") {
       setRecordsState((prev) => {
         const next = update(prev);
-        saveCollection("db_attendance", next);
+        if (!isApiMode) saveCollection("db_attendance", next);
         return next;
       });
     } else {
       setRecordsState(update);
-      saveCollection("db_attendance", update);
+      if (!isApiMode) saveCollection("db_attendance", update);
     }
   };
 
   React.useEffect(() => {
+    if (isApiMode) return;
     const handleDbUpdate = () => {
       const stored = getCollection<AttendanceRecord[]>("db_attendance", []);
       setRecordsState(stored.length > 0 ? stored : initialAttendance);
@@ -132,7 +214,7 @@ export default function AttendancePage() {
       window.removeEventListener("db_updated", handleDbUpdate);
       window.removeEventListener("storage", handleDbUpdate);
     };
-  }, []);
+  }, [isApiMode]);
 
   // Toast feedback (with optional Undo action)
   const [toastState, setToastState] = React.useState<{
@@ -185,10 +267,13 @@ export default function AttendancePage() {
   const [editIn, setEditIn] = React.useState("");
   const [editOut, setEditOut] = React.useState("");
 
-  // Active daily date scope for KPI cards (defaults to canonical operational date June 19, 2035)
+  // Active daily date scope for KPI cards
   const activeDailyDate = React.useMemo(() => {
-    return records[0]?.date || "19 Jun 2035";
-  }, [records]);
+    return (
+      records[0]?.date ||
+      (isApiMode ? isoDateToDisplay(new Date().toISOString().slice(0, 10)) : "19 Jun 2035")
+    );
+  }, [records, isApiMode]);
 
   // Yesterday date calculation (e.g. "19 Jun 2035" -> "18 Jun 2035")
   const yesterdayDateStr = React.useMemo(() => {
@@ -208,11 +293,14 @@ export default function AttendancePage() {
     return "18 Jun 2035";
   }, [activeDailyDate]);
 
-  // Read leaves collection from db_leaves / initialLeaves
+  // Read leaves collection from API in API mode, or db_leaves in demo mode
   const leaves = React.useMemo(() => {
+    if (isApiMode) {
+      return (apiLeavesQuery.data?.items ?? []).map((r) => mapApiLeaveRequestToUi(r));
+    }
     const stored = getCollection<LeaveActivityItem[]>("db_leaves", []);
     return stored.length > 0 ? stored : initialLeaves;
-  }, []);
+  }, [isApiMode, apiLeavesQuery.data?.items]);
 
   // Filter records for active date & yesterday
   const recordsToday = React.useMemo(() => {
@@ -2028,7 +2116,34 @@ export default function AttendancePage() {
           isOpen={isDetailModalOpen}
           onClose={() => setIsDetailModalOpen(false)}
           record={selectedRequest}
-          onApproveBySupervisor={(recordId, remark) => {
+          onApproveBySupervisor={async (recordId, remark) => {
+            if (isApiMode && activeOrgId) {
+              const meta = selectedRequest as (AttendanceRecord & {
+                apiCorrId?: string;
+                apiCorrVersion?: number;
+              }) | null;
+              if (meta?.apiCorrId && meta.apiCorrVersion !== undefined) {
+                try {
+                  await decideAttendanceCorrection(
+                    activeOrgId,
+                    meta.apiCorrId,
+                    meta.apiCorrVersion,
+                    { stage: "lead", decision: "approve", note: remark }
+                  );
+                  if (user?.id) {
+                    await queryClient.invalidateQueries({
+                      queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                    });
+                  }
+                  setToastMessage("Supervisor approval recorded with remarks.");
+                } catch (err) {
+                  setToastMessage(
+                    err instanceof ApiError ? err.message : "Could not approve correction."
+                  );
+                }
+                return;
+              }
+            }
             const timestamp =
               new Date().toLocaleDateString("en-GB", {
                 day: "2-digit",
@@ -2063,7 +2178,34 @@ export default function AttendancePage() {
             );
             setToastMessage("Supervisor approval recorded with remarks.");
           }}
-          onRejectBySupervisor={(recordId, remark) => {
+          onRejectBySupervisor={async (recordId, remark) => {
+            if (isApiMode && activeOrgId) {
+              const meta = selectedRequest as (AttendanceRecord & {
+                apiCorrId?: string;
+                apiCorrVersion?: number;
+              }) | null;
+              if (meta?.apiCorrId && meta.apiCorrVersion !== undefined) {
+                try {
+                  await decideAttendanceCorrection(
+                    activeOrgId,
+                    meta.apiCorrId,
+                    meta.apiCorrVersion,
+                    { stage: "lead", decision: "reject", note: remark }
+                  );
+                  if (user?.id) {
+                    await queryClient.invalidateQueries({
+                      queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                    });
+                  }
+                  setToastMessage("Supervisor rejection recorded with remarks.");
+                } catch (err) {
+                  setToastMessage(
+                    err instanceof ApiError ? err.message : "Could not reject correction."
+                  );
+                }
+                return;
+              }
+            }
             const timestamp =
               new Date().toLocaleDateString("en-GB", {
                 day: "2-digit",
@@ -2098,7 +2240,34 @@ export default function AttendancePage() {
             );
             setToastMessage("Supervisor rejection recorded with remarks.");
           }}
-          onFinalApproveByAdmin={(recordId, adminRemark) => {
+          onFinalApproveByAdmin={async (recordId, adminRemark) => {
+            if (isApiMode && activeOrgId) {
+              const meta = selectedRequest as (AttendanceRecord & {
+                apiCorrId?: string;
+                apiCorrVersion?: number;
+              }) | null;
+              if (meta?.apiCorrId && meta.apiCorrVersion !== undefined) {
+                try {
+                  await decideAttendanceCorrection(
+                    activeOrgId,
+                    meta.apiCorrId,
+                    meta.apiCorrVersion,
+                    { stage: "hr", decision: "approve", note: adminRemark || "HR approved" }
+                  );
+                  if (user?.id) {
+                    await queryClient.invalidateQueries({
+                      queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                    });
+                  }
+                  setToastMessage("Final HR/Admin approval granted! Timesheet reconciled.");
+                } catch (err) {
+                  setToastMessage(
+                    err instanceof ApiError ? err.message : "Could not approve correction."
+                  );
+                }
+                return;
+              }
+            }
             const timestamp =
               new Date().toLocaleDateString("en-GB", {
                 day: "2-digit",
@@ -2139,7 +2308,34 @@ export default function AttendancePage() {
             );
             setToastMessage("Final HR/Admin approval granted! Timesheet reconciled.");
           }}
-          onFinalRejectByAdmin={(recordId, adminRemark) => {
+          onFinalRejectByAdmin={async (recordId, adminRemark) => {
+            if (isApiMode && activeOrgId) {
+              const meta = selectedRequest as (AttendanceRecord & {
+                apiCorrId?: string;
+                apiCorrVersion?: number;
+              }) | null;
+              if (meta?.apiCorrId && meta.apiCorrVersion !== undefined) {
+                try {
+                  await decideAttendanceCorrection(
+                    activeOrgId,
+                    meta.apiCorrId,
+                    meta.apiCorrVersion,
+                    { stage: "hr", decision: "reject", note: adminRemark || "HR rejected" }
+                  );
+                  if (user?.id) {
+                    await queryClient.invalidateQueries({
+                      queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                    });
+                  }
+                  setToastMessage("Attendance correction final rejected by HR/Admin.");
+                } catch (err) {
+                  setToastMessage(
+                    err instanceof ApiError ? err.message : "Could not reject correction."
+                  );
+                }
+                return;
+              }
+            }
             const timestamp =
               new Date().toLocaleDateString("en-GB", {
                 day: "2-digit",

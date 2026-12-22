@@ -10,6 +10,7 @@ import { useCurrency } from "../lib/utils";
 import { cn } from "@/src/lib/utils";
 import type { Employee } from "../lib/db";
 import { getCurrentBaseSalary, getEmployees, getOwnEmployeeId } from "../lib/finance";
+import { LoanRequestsSection } from "../components/finance/LoanRequestsSection";
 import {
   type EmployeeLoan,
   type LoanType,
@@ -51,11 +52,16 @@ const MAX_ADVANCE_MULTIPLE = 1; // × monthly base
 export default function LoansPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, canManage } = useAuth();
   const canIssue = canManage("payroll");
+  const isReviewer = canIssue || user?.roleId === "hr_manager";
   const ownId = getOwnEmployeeId(user?.roleId);
   const { format } = useCurrency();
   const { showToast, toastNode } = useToast();
 
-  const loans = useDbRefresh(getLoans);
+  const allLoans = useDbRefresh(getLoans);
+  const loans = React.useMemo(
+    () => (isReviewer || !ownId ? allLoans : allLoans.filter((l) => l.employeeId === ownId)),
+    [allLoans, isReviewer, ownId]
+  );
   const employees = useDbRefresh(getEmployees);
   const empById = React.useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
 
@@ -91,7 +97,9 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
         {!canIssue && (
           <div className="flex items-center gap-2 rounded-xl border border-[#EBECEB] bg-white px-3.5 py-2 text-[11px] sm:text-xs text-[#63716E]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            View only — loans and advances are issued by the Finance manager.
+            {user?.roleId === "hr_manager"
+              ? "Stage 1 reviewer — verify applications and forward to Finance Officer for issuance."
+              : "Apply for a new loan or advance above; active personal repayment ledgers appear below."}
           </div>
         )}
 
@@ -101,6 +109,8 @@ export default function LoansPage({ embedded = false }: { embedded?: boolean } =
           <FinanceStatCard tone="forest" label="Monthly Recovery" value={format(monthly)} unit="Per Month" chip="Via payroll" />
           <FinanceStatCard tone="slate" label={`Recovered ${year}`} value={format(recoveredThisYear)} unit="Recovered" chip="Paid payslips" />
         </StatSummaryGrid>
+
+        <LoanRequestsSection />
 
         <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
           <div className="flex flex-col gap-3 mb-4">

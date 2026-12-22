@@ -23,6 +23,7 @@ import { cn } from "../lib/utils";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useLiveTimeCollabData } from "../hooks/useLiveTimeCollabData";
 import { ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
@@ -228,10 +229,23 @@ export default function TeamLeadDashboardPage() {
   const identity = ROLE_IDENTITY.team_lead;
   const selfName = user?.name || identity.employeeName;
   const selfId = identity.employeeId || "EMP-0356";
-  const teamNames = React.useMemo(
-    () => Array.from(new Set([selfName, ...identity.teamNames])),
-    [selfName, identity.teamNames]
-  );
+  const liveData = useLiveTimeCollabData();
+  const teamNames = React.useMemo(() => {
+    if (liveData.isApiMode) {
+      const apiNames = new Set<string>([selfName]);
+      liveData.employees.forEach((e) => {
+        if (e.name) apiNames.add(e.name);
+      });
+      liveData.attendance.forEach((a) => {
+        if (a.name) apiNames.add(a.name);
+      });
+      liveData.leaves.forEach((l) => {
+        if (l.name) apiNames.add(l.name);
+      });
+      return Array.from(apiNames);
+    }
+    return Array.from(new Set([selfName, ...identity.teamNames]));
+  }, [liveData.isApiMode, liveData.employees, liveData.attendance, liveData.leaves, selfName, identity.teamNames]);
 
   // Toast state
   const [toastState, setToastState] = React.useState<{
@@ -346,10 +360,17 @@ export default function TeamLeadDashboardPage() {
   });
 
   // UI states
-  const [calendarYear, setCalendarYear] = React.useState(2035);
-  const [calendarMonth, setCalendarMonth] = React.useState(5);
+  const nowDate = React.useMemo(() => new Date(), []);
+  const [calendarYear, setCalendarYear] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getFullYear() : 2035
+  );
+  const [calendarMonth, setCalendarMonth] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getMonth() : 5
+  );
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState(20);
+  const [selectedDay, setSelectedDay] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getDate() : 20
+  );
   const [scheduleTab, setScheduleTab] = React.useState<"schedule" | "upcoming">("schedule");
   const [showAddEvent, setShowAddEvent] = React.useState(false);
   const [newEventTitle, setNewEventTitle] = React.useState("");
@@ -379,6 +400,7 @@ export default function TeamLeadDashboardPage() {
   ];
 
   const loadData = React.useCallback(() => {
+    if (liveData.isApiMode) return;
     const emps = getCollection<Employee[]>("db_employees", []);
     const resolvedEmps = emps.length > 0 ? emps : initialEmployees;
 
@@ -460,7 +482,27 @@ export default function TeamLeadDashboardPage() {
     setTasks(leadTasks);
     setTeamTimesheets(timesheets);
     setRecentActions(storedActions);
-  }, [selfId, selfName]);
+  }, [liveData.isApiMode, selfId, selfName]);
+
+  React.useEffect(() => {
+    if (!liveData.isApiMode) return;
+    setEmployeesRaw(liveData.employees as Employee[]);
+    setAttendanceRaw(liveData.attendance);
+    setLeavesRaw(liveData.leaves);
+    setSchedulesList(liveData.schedules);
+    setTasks(
+      liveData.tasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        category: t.category || "Operations",
+        date: t.date || "Today",
+        priority: t.priority === "High" ? "High" : "Normal",
+        completed: Boolean(t.completed),
+      }))
+    );
+    setTeamTimesheets([]);
+    setRecentActions([]);
+  }, [liveData.isApiMode, liveData.employees, liveData.attendance, liveData.leaves, liveData.schedules, liveData.tasks]);
 
   React.useEffect(() => {
     loadData();
@@ -474,15 +516,19 @@ export default function TeamLeadDashboardPage() {
 
   const isTeamMember = React.useCallback(
     (name?: string) =>
-      Boolean(name && teamNames.some((t) => t.toLowerCase() === name.trim().toLowerCase())),
-    [teamNames]
+      liveData.isApiMode
+        ? true
+        : Boolean(name && teamNames.some((t) => t.toLowerCase() === name.trim().toLowerCase())),
+    [liveData.isApiMode, teamNames]
   );
 
   const isOwnRecord = React.useCallback(
-    (rec: { id?: string; name?: string }) =>
-      rec.id === selfId ||
-      (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
-    [selfId, selfName]
+    (rec: { id?: string; name?: string; isSelf?: boolean }) =>
+      liveData.isApiMode
+        ? Boolean(rec.isSelf)
+        : rec.id === selfId ||
+          (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
+    [liveData.isApiMode, selfId, selfName]
   );
 
   // Team-scoped attendance, leaves & ranked members
@@ -587,6 +633,22 @@ export default function TeamLeadDashboardPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
+    if (liveData.isApiMode) {
+      const nextKind = !livePunch.isClockedIn ? "check_in" : "check_out";
+      liveData
+        .recordLivePunch(nextKind)
+        .then(() => {
+          const next = !livePunch.isClockedIn
+            ? { isClockedIn: true, clockInTime: nowTime, clockOutTime: null }
+            : { isClockedIn: false, clockInTime: livePunch.clockInTime, clockOutTime: nowTime };
+          setLivePunch(next);
+          showToast(
+            !livePunch.isClockedIn ? `Clocked in at ${nowTime}` : `Clocked out at ${nowTime}`
+          );
+        })
+        .catch(() => showToast("Failed to record punch"));
+      return;
+    }
     const todayStr = "20 Jun 2035";
     const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
 
@@ -675,6 +737,18 @@ export default function TeamLeadDashboardPage() {
   };
 
   const handleQuickApproveLeave = (lv: LeaveActivityItem) => {
+    if (liveData.isApiMode && (lv as any).apiId) {
+      liveData
+        .decideLiveLeave(
+          (lv as any).apiId,
+          (lv as any).apiVersion ?? (lv as any).version ?? 1,
+          "approve",
+          "Approved by Team Lead from Squad Queue."
+        )
+        .then(() => showToast(`Lead approval recorded for ${lv.name}'s ${lv.type}`))
+        .catch(() => showToast(`Failed to approve ${lv.name}'s leave request`));
+      return;
+    }
     const prev = getCollection<LeaveActivityItem[]>("db_leaves", initialLeaves);
     const next = prev.map((item) =>
       item.id === lv.id && item.submit === lv.submit
@@ -700,6 +774,15 @@ export default function TeamLeadDashboardPage() {
 
   const handleToggleTask = (id: string) => {
     const target = tasks.find((t) => t.id === id);
+    if (liveData.isApiMode) {
+      const liveTask = liveData.tasks.find((t) => t.id === id);
+      if (target && liveTask) {
+        liveData
+          .toggleLiveTask(target.id, liveTask.version, !target.completed)
+          .catch(() => showToast("Failed to update task"));
+      }
+      return;
+    }
     const next = tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
     setTasks(next);
     localStorage.setItem(`db_lead_tasks_${selfId}`, JSON.stringify(next));
@@ -711,6 +794,21 @@ export default function TeamLeadDashboardPage() {
   const handleAddScheduleEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+    if (liveData.isApiMode) {
+      const mm = String(calendarMonth + 1).padStart(2, "0");
+      const dd = String(selectedDay).padStart(2, "0");
+      const startIso = `${calendarYear}-${mm}-${dd}T09:00:00Z`;
+      const endIso = `${calendarYear}-${mm}-${dd}T10:00:00Z`;
+      liveData
+        .addLiveEvent(newEventTitle.trim(), newEventLocation, startIso, endIso)
+        .then(() => {
+          setNewEventTitle("");
+          setShowAddEvent(false);
+          showToast(`Scheduled squad event for ${selectedDay} ${MONTH_NAMES[calendarMonth]}`);
+        })
+        .catch(() => showToast("Failed to schedule event"));
+      return;
+    }
     const next: ScheduleEventItem[] = [
       ...schedulesList,
       {
@@ -800,6 +898,18 @@ export default function TeamLeadDashboardPage() {
   };
 
   const handleWithdrawMyLeave = (lv: LeaveActivityItem) => {
+    if (liveData.isApiMode && (lv as any).apiId) {
+      liveData
+        .decideLiveLeave(
+          (lv as any).apiId,
+          (lv as any).apiVersion ?? (lv as any).version ?? 1,
+          "cancel",
+          "Withdrawn by Team Lead prior to HR approval."
+        )
+        .then(() => showToast(`Leave request (${lv.period}) withdrawn`))
+        .catch(() => showToast("Failed to withdraw leave request"));
+      return;
+    }
     const matchesTarget = (item: LeaveActivityItem) =>
       item.id === lv.id &&
       item.submit === lv.submit &&
@@ -886,9 +996,9 @@ export default function TeamLeadDashboardPage() {
         });
       }
     });
-    pendingFixes.forEach((fx) => {
+    pendingFixes.forEach((fx, idx) => {
       items.push({
-        id: `alert-fix-${fx.id}-${fx.date}`,
+        id: `alert-fix-${(fx as any).apiCorrId || fx.id}-${fx.date}-${idx}`,
         title: `${fx.name} requested a punch fix`,
         detail: `${fx.date} · ${fx.reasonCategory || "Time adjustment"}`,
         actionLabel: "Review",
@@ -3184,14 +3294,39 @@ export default function TeamLeadDashboardPage() {
         isOpen={isLeaveReviewOpen}
         onClose={() => setIsLeaveReviewOpen(false)}
         record={selectedLeaveReview}
-        onApprove={(updated) => {
+        onApprove={(updated, remark) => {
+          if (liveData.isApiMode && (updated as any).apiId) {
+            liveData
+              .decideLiveLeave(
+                (updated as any).apiId,
+                (updated as any).apiVersion ?? (updated as any).version ?? 1,
+                "approve",
+                remark || ""
+              )
+              .then(() => showToast(`Approved leave review for ${updated.name}`))
+              .catch(() => showToast(`Failed to approve leave for ${updated.name}`));
+            return;
+          }
           pushLeadAction(`approved leave review for ${updated.name}`, "team");
           showToast(`Approved leave review for ${updated.name}`);
         }}
-        onReject={(updated) => {
+        onReject={(updated, remark) => {
+          if (liveData.isApiMode && (updated as any).apiId) {
+            liveData
+              .decideLiveLeave(
+                (updated as any).apiId,
+                (updated as any).apiVersion ?? (updated as any).version ?? 1,
+                "reject",
+                remark || ""
+              )
+              .then(() => showToast(`Rejected leave for ${updated.name}`))
+              .catch(() => showToast(`Failed to reject leave for ${updated.name}`));
+            return;
+          }
           pushLeadAction(`rejected leave request for ${updated.name}`, "team");
           showToast(`Rejected leave for ${updated.name}`);
         }}
+        onWithdraw={handleWithdrawMyLeave}
       />
 
       <AttendanceCorrectionModal
@@ -3199,6 +3334,24 @@ export default function TeamLeadDashboardPage() {
         onClose={() => setIsTeamFixOpen(false)}
         record={selectedTeamFixRecord}
         onApproveBySupervisor={(recordId, remark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "lead",
+                "approve",
+                remark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, forwardedStatus: "Approved", supervisorRemark: remark } : null
+                );
+                showToast("Team Lead punch approval recorded.");
+              })
+              .catch(() => showToast("Failed to approve punch correction."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "short",
@@ -3230,6 +3383,24 @@ export default function TeamLeadDashboardPage() {
           showToast("Team Lead punch approval recorded.");
         }}
         onRejectBySupervisor={(recordId, remark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "lead",
+                "reject",
+                remark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, forwardedStatus: "Rejected", supervisorRemark: remark } : null
+                );
+                showToast("Team Lead punch rejection recorded.");
+              })
+              .catch(() => showToast("Failed to reject punch correction."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "short",

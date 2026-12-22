@@ -7,12 +7,34 @@
 import { getCollection, saveCollection } from "./db";
 import { formatDate } from "./dates";
 import { logAudit } from "./audit";
-import { notifyEmployee } from "./notify";
+import { notify, notifyEmployee } from "./notify";
 
 export const LOANS_KEY = "db_loans";
+export const LOAN_REQUESTS_KEY = "db_loan_requests_v1";
 const LOANS_SEED_FLAG = "db_loans_v1";
+const LOAN_REQ_SEED_FLAG = "db_loan_reqs_seeded_v1";
 
 export type LoanType = "Loan" | "Salary Advance";
+export type LoanRequestStatus = "Pending HR" | "Pending Finance" | "Approved" | "Rejected";
+
+export interface LoanRequest {
+  id: string;
+  employeeId: string;
+  type: LoanType;
+  principal: number;
+  installment: number;
+  startPeriod: string;
+  reason: string;
+  submittedOn: string;
+  status: LoanRequestStatus;
+  hrReviewedBy?: string;
+  hrReviewedOn?: string;
+  hrComment?: string;
+  financeReviewedBy?: string;
+  financeReviewedOn?: string;
+  financeComment?: string;
+  issuedLoanId?: string;
+}
 
 export interface LoanRepayment {
   /** Payroll period key, e.g. "2035-06" */
@@ -171,4 +193,188 @@ export function createLoan(input: Omit<EmployeeLoan, "id" | "repayments" | "issu
     actionText: "View loan",
   });
   return loan;
+}
+
+const SEED_LOAN_REQUESTS: LoanRequest[] = [
+  {
+    id: "LNREQ-310",
+    employeeId: "EMP-0178",
+    type: "Loan",
+    principal: 1200,
+    installment: 200,
+    startPeriod: "2035-07",
+    reason: "Home workstation upgrade & relocation deposit.",
+    submittedOn: "18 Jun 2035",
+    status: "Pending HR",
+  },
+  {
+    id: "LNREQ-311",
+    employeeId: "EMP-0289",
+    type: "Salary Advance",
+    principal: 500,
+    installment: 250,
+    startPeriod: "2035-07",
+    reason: "Emergency family travel expenses.",
+    submittedOn: "16 Jun 2035",
+    status: "Pending Finance",
+    hrReviewedBy: "Olivia Mason",
+    hrReviewedOn: "17 Jun 2035",
+    hrComment: "Tenure verified — forwarding to Finance Officer for payout approval.",
+  },
+];
+
+function ensureLoanRequestSeeds() {
+  if (typeof window === "undefined") return;
+  if (localStorage.getItem(LOAN_REQ_SEED_FLAG)) return;
+  localStorage.setItem(LOAN_REQUESTS_KEY, JSON.stringify(SEED_LOAN_REQUESTS));
+  localStorage.setItem(LOAN_REQ_SEED_FLAG, "true");
+}
+
+export function getLoanRequests(): LoanRequest[] {
+  ensureLoanRequestSeeds();
+  return getCollection<LoanRequest[]>(LOAN_REQUESTS_KEY, []);
+}
+
+export function submitLoanRequest(input: {
+  employeeId: string;
+  type: LoanType;
+  principal: number;
+  installment: number;
+  startPeriod: string;
+  reason: string;
+  initialStage?: "Pending HR" | "Pending Finance";
+}): LoanRequest {
+  const list = getLoanRequests();
+  const next =
+    list.reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ""), 10) || 0), 310) + 1;
+  const req: LoanRequest = {
+    id: `LNREQ-${next}`,
+    employeeId: input.employeeId,
+    type: input.type,
+    principal: input.principal,
+    installment: input.installment,
+    startPeriod: input.startPeriod,
+    reason: input.reason.trim(),
+    submittedOn: formatDate(new Date()),
+    status: input.initialStage ?? "Pending HR",
+  };
+  saveCollection(LOAN_REQUESTS_KEY, [req, ...list]);
+  logAudit({
+    module: "Loans",
+    action: "Submitted loan request",
+    target: `${req.id} · ${req.employeeId}`,
+    amount: req.principal,
+    note: `${req.type} · ${req.installment}/mo starting ${periodLabel(req.startPeriod)}`,
+  });
+  notify({
+    title: `New ${req.type.toLowerCase()} application`,
+    description: `${req.id} (${req.principal}) awaits ${req.status === "Pending Finance" ? "Finance review" : "HR initial review"}.`,
+    link: "/compensation/loans",
+    actionText: "Review",
+    category: "requests",
+    recipientRole: req.status === "Pending Finance" ? "finance_manager" : "hr_manager",
+  });
+  return req;
+}
+
+export function forwardLoanRequestToFinance(
+  id: string,
+  reviewer: string,
+  comment: string
+): LoanRequest | null {
+  const list = getLoanRequests();
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx < 0) return null;
+  const updated: LoanRequest = {
+    ...list[idx],
+    status: "Pending Finance",
+    hrReviewedBy: reviewer,
+    hrReviewedOn: formatDate(new Date()),
+    hrComment: comment.trim() || "Eligibility checked by HR — forwarded to Finance Officer.",
+  };
+  list[idx] = updated;
+  saveCollection(LOAN_REQUESTS_KEY, list);
+  logAudit({
+    module: "Loans",
+    action: "Forwarded loan request to Finance",
+    target: `${updated.id} · ${updated.employeeId}`,
+    amount: updated.principal,
+    note: updated.hrComment,
+  });
+  notify({
+    title: `Loan application ${updated.id} forwarded`,
+    description: `HR forwarded ${updated.employeeId}'s request to Finance Officer.`,
+    link: "/compensation/loans",
+    actionText: "Decide",
+    category: "requests",
+    recipientRole: "finance_manager",
+  });
+  return updated;
+}
+
+export function approveLoanRequest(
+  id: string,
+  reviewer: string,
+  comment: string
+): { request: LoanRequest; loan: EmployeeLoan } | null {
+  const list = getLoanRequests();
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx < 0) return null;
+  const req = list[idx];
+  const loan = createLoan({
+    employeeId: req.employeeId,
+    type: req.type,
+    principal: req.principal,
+    installment: req.installment,
+    startPeriod: req.startPeriod,
+    reason: req.reason,
+    approvedBy: reviewer,
+  });
+  const updated: LoanRequest = {
+    ...req,
+    status: "Approved",
+    financeReviewedBy: reviewer,
+    financeReviewedOn: formatDate(new Date()),
+    financeComment: comment.trim() || "Approved and scheduled for payroll recovery.",
+    issuedLoanId: loan.id,
+  };
+  list[idx] = updated;
+  saveCollection(LOAN_REQUESTS_KEY, list);
+  return { request: updated, loan };
+}
+
+export function rejectLoanRequest(
+  id: string,
+  reviewer: string,
+  comment: string,
+  stage: "HR" | "Finance"
+): LoanRequest | null {
+  const list = getLoanRequests();
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx < 0) return null;
+  const today = formatDate(new Date());
+  const req = list[idx];
+  const updated: LoanRequest = {
+    ...req,
+    status: "Rejected",
+    ...(stage === "HR"
+      ? { hrReviewedBy: reviewer, hrReviewedOn: today, hrComment: comment }
+      : { financeReviewedBy: reviewer, financeReviewedOn: today, financeComment: comment }),
+  };
+  list[idx] = updated;
+  saveCollection(LOAN_REQUESTS_KEY, list);
+  logAudit({
+    module: "Loans",
+    action: `Rejected loan request (${stage})`,
+    target: `${updated.id} · ${updated.employeeId}`,
+    amount: updated.principal,
+    note: comment,
+  });
+  notifyEmployee(updated.employeeId, {
+    title: `Loan request ${updated.id} rejected`,
+    description: `Reason: ${comment}`,
+    link: "/compensation/loans",
+    category: "requests",
+  });
+  return updated;
 }

@@ -43,6 +43,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { getCollection, saveCollection } from "../lib/db";
+import { useAuth } from "../context/AuthContext";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../api/queryKeys";
+import {
+  createCalendarEvent,
+  fetchCalendarEvents,
+  fetchHolidays,
+  fetchRecipients,
+} from "../api/timeCollab";
+import { ApiError } from "../api/client";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 
 export interface Attendee {
@@ -1170,11 +1180,37 @@ function KeyPointsEditor({ keyPoints, onChange }: KeyPointsEditorProps) {
    MAIN CALENDAR PAGE COMPONENT (MATCHING SCREENSHOT 1 PIXEL-FOR-PIXEL)
    ========================================================================= */
 export default function CalendarPage() {
-  // Calendar Month & Year State (Defaults to June 2035 from Screenshot 1)
-  const [calendarYear, setCalendarYear] = React.useState(2035);
-  const [calendarMonth, setCalendarMonth] = React.useState(5); // 0 = Jan, 5 = June
+  const { isApiMode, activeOrgId, user, canApprove } = useAuth();
+  const queryClient = useQueryClient();
+  const apiEnabled = Boolean(isApiMode && activeOrgId && user?.id);
+  const eventsQuery = useQuery({
+    queryKey: apiEnabled ? queryKeys.calendarEvents(activeOrgId!, user!.id) : ["cal-ev", "none"],
+    queryFn: () => fetchCalendarEvents(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const holidaysQuery = useQuery({
+    queryKey: apiEnabled ? queryKeys.holidays(activeOrgId!, user!.id) : ["cal-hol", "none"],
+    queryFn: () => fetchHolidays(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const recipientsQuery = useQuery({
+    queryKey: apiEnabled ? queryKeys.recipients(activeOrgId!, user!.id) : ["cal-rec", "none"],
+    queryFn: () => fetchRecipients(activeOrgId!),
+    enabled: apiEnabled,
+  });
+
+  // Calendar Month & Year State
+  const todayReal = React.useMemo(() => new Date(), []);
+  const [calendarYear, setCalendarYear] = React.useState(() =>
+    isApiMode ? todayReal.getFullYear() : 2035
+  );
+  const [calendarMonth, setCalendarMonth] = React.useState(() =>
+    isApiMode ? todayReal.getMonth() : 5
+  );
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState<number>(21);
+  const [selectedDay, setSelectedDay] = React.useState<number>(() =>
+    isApiMode ? todayReal.getDate() : 21
+  );
 
   // Filter column collapsible state (collapsed by default on mobile so grid stays primary)
   const [isFilterCollapsed, setIsFilterCollapsed] = React.useState(() =>
@@ -1241,6 +1277,7 @@ export default function CalendarPage() {
 
   // Load calendar database records
   const loadCalendarData = React.useCallback(() => {
+    if (isApiMode) return;
     const stored = getCollection<any[]>("db_schedules_v2", []);
     const emps = getCollection<any[]>("db_employees", []);
     setEmployees(emps);
@@ -1267,6 +1304,7 @@ export default function CalendarPage() {
   }, []);
 
   React.useEffect(() => {
+    if (isApiMode) return;
     loadCalendarData();
     window.addEventListener("db_updated", loadCalendarData);
     window.addEventListener("storage", loadCalendarData);
@@ -1274,7 +1312,64 @@ export default function CalendarPage() {
       window.removeEventListener("db_updated", loadCalendarData);
       window.removeEventListener("storage", loadCalendarData);
     };
-  }, [loadCalendarData]);
+  }, [isApiMode, loadCalendarData]);
+
+  React.useEffect(() => {
+    if (!isApiMode || !eventsQuery.data) return;
+    const mappedEvents: CalendarEvent[] = eventsQuery.data.items.map((ev) => {
+      const start = new Date(ev.starts_at);
+      const end = new Date(ev.ends_at);
+      const cat =
+        ev.visibility === "org"
+          ? "Workplace Engagement"
+          : ev.event_kind === "interview"
+            ? "Talent Acquisition"
+            : "Employee Development";
+      return {
+        id: ev.id,
+        day: start.getDate(),
+        month: start.getMonth(),
+        year: start.getFullYear(),
+        title: ev.title,
+        category: cat,
+        time: start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        endTime: end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        loc: ev.location || "TeamHub",
+        note: ev.description || `${ev.visibility} · RSVP: ${ev.my_rsvp}`,
+        priority: "Medium",
+        status: ev.status === "cancelled" ? "Cancelled" : "Scheduled",
+        attendees: [],
+      };
+    });
+    const holidayEvents: CalendarEvent[] = (holidaysQuery.data?.items ?? []).map((h) => {
+      const [hy, hm, hd] = h.holiday_date.split("-").map(Number);
+      return {
+        id: `hol-${h.id}`,
+        day: hd,
+        month: (hm || 1) - 1,
+        year: hy,
+        title: `Holiday: ${h.name}`,
+        category: "Workplace Engagement",
+        time: "All Day",
+        loc: h.location_code || "Company-wide",
+        note: `${h.holiday_kind} holiday`,
+        priority: "Low",
+        status: "Scheduled",
+        attendees: [],
+      };
+    });
+    setEvents([...mappedEvents, ...holidayEvents]);
+    setEmployees(
+      (recipientsQuery.data?.items ?? []).map((r) => ({
+        name: r.full_name,
+        email: r.email,
+        role: "Member",
+        avatar:
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23E4F2D3'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%230E4D41'/%3E%3Cpath d='M14 54c3-10 11-15 18-15s15 5 18 15' fill='%230E4D41'/%3E%3C/svg%3E",
+        membershipId: r.membership_id,
+      }))
+    );
+  }, [isApiMode, eventsQuery.data, holidaysQuery.data, recipientsQuery.data]);
 
   const isAnyModalOpen = isNewAgendaOpen || isEditAgendaOpen || !!detailEvent;
 
@@ -1360,13 +1455,53 @@ export default function CalendarPage() {
   // Persist helper
   const persistEvents = (updated: CalendarEvent[]) => {
     setEvents(updated);
-    saveCollection("db_schedules_v2", updated);
+    if (!isApiMode) saveCollection("db_schedules_v2", updated);
   };
 
   // Create New Agenda
-  const handleCreateAgenda = (e: React.FormEvent) => {
+  const handleCreateAgenda = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
+
+    if (isApiMode && activeOrgId) {
+      const ymd = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(newDay).padStart(2, "0")}`;
+      const startDt = new Date(`${ymd} 09:00:00`);
+      const endDt = new Date(`${ymd} 10:00:00`);
+      const participantIds = newAttendees
+        .map(
+          (a) =>
+            (recipientsQuery.data?.items ?? []).find(
+              (r) => r.email === a.email || r.full_name === a.name
+            )?.membership_id
+        )
+        .filter(Boolean) as string[];
+      try {
+        await createCalendarEvent(activeOrgId, {
+          title: newTitle.trim(),
+          event_kind: "meeting",
+          visibility:
+            canApprove("leave") && newCategory === "Workplace Engagement" ? "org" : "team",
+          starts_at: startDt.toISOString(),
+          ends_at: endDt.toISOString(),
+          location: newLocation.trim() || "TeamHub",
+          description: newNote.trim(),
+          participant_membership_ids: participantIds,
+        });
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+        setSelectedDay(newDay);
+        setIsNewAgendaOpen(false);
+        setNewTitle("");
+        setNewNote("");
+        showToast("Calendar event created!");
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : "Could not create event.");
+      }
+      return;
+    }
 
     const chosenCategory = isCustomCategoryMode && customCatName.trim() ? customCatName.trim() : newCategory;
 

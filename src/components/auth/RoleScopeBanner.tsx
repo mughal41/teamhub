@@ -19,23 +19,28 @@ const ICONS: Record<DataScope, React.ComponentType<{ className?: string }>> = {
 
 export function RoleScopeBanner({
   module,
+  scopeOverride,
   className,
 }: {
   module: ModuleKey;
+  scopeOverride?: DataScope;
   className?: string;
 }) {
-  const { user } = useAuth();
+  const { user, isApiMode } = useAuth();
   if (!user) return null;
 
-  const scope = resolveDataScope(user.roleId, module);
+  const scope = scopeOverride ?? resolveDataScope(user.roleId, module);
   const identity = ROLE_IDENTITY[user.roleId];
   const Icon = ICONS[scope];
+  const actorName = isApiMode ? user.name : identity.employeeName;
 
   const detail =
     scope === "own"
-      ? `Showing records for ${identity.employeeName}`
+      ? `Showing records for ${actorName}`
       : scope === "team"
-        ? `Showing ${identity.employeeName} + ${identity.teamNames.length} team member(s)`
+        ? isApiMode
+          ? `Showing ${actorName} and team-scoped members`
+          : `Showing ${identity.employeeName} + ${identity.teamNames.length} team member(s)`
         : scope === "company"
           ? "Showing company-wide data"
           : "No records available for this role";

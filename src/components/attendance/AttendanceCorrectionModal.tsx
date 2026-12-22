@@ -33,12 +33,13 @@ export function AttendanceCorrectionModal({
   onFinalRejectByAdmin,
   onUpdateRecord,
 }: AttendanceCorrectionModalProps) {
-  const { canApprove, canManage, user } = useAuth();
+  const { canApprove, canManage, isApiMode, user } = useAuth();
   const currentUserRole = React.useMemo<"supervisor" | "admin" | "viewer">(() => {
+    if ((record as any)?.isSelf) return "viewer";
     if (canManage("attendance")) return "admin";
     if (canApprove("attendance")) return "supervisor";
     return "viewer";
-  }, [canApprove, canManage, user?.roleId]);
+  }, [canApprove, canManage, record, user?.roleId]);
 
   // System punch mode (2-punch vs 4-punch system configuration)
   const punchMode = React.useMemo<"2-punch" | "4-punch">(() => {
@@ -66,7 +67,7 @@ export function AttendanceCorrectionModal({
   if (!isOpen || !record) return null;
 
   // Resolve Assigned Supervisor from existing employee directory data
-  const allEmployees = getCollection<Employee[]>("db_employees", []);
+  const allEmployees = isApiMode ? [] : getCollection<Employee[]>("db_employees", []);
   
   const resolveSupervisor = () => {
     if (record.supervisorName || record.forwardedTo) {

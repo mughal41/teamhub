@@ -19,6 +19,7 @@ export type AuditModule =
   | "Loans"
   | "Reports"
   | "Compensation"
+  | "Documents"
   | "Access";
 
 export interface AuditEntry {

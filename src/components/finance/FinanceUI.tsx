@@ -56,8 +56,11 @@ export function FinanceStatCard({
 
 const STATUS_STYLES: Record<string, string> = {
   Approved: "bg-[#35BFA3] text-white",
+  Issued: "bg-[#35BFA3] text-white",
   Reimbursed: "bg-[#35BFA3] text-white",
   Pending: "bg-[#F8C947] text-[#203430]",
+  "Pending HR": "bg-[#F8C947] text-[#203430]",
+  "Pending Finance": "bg-[#E4F2D3] text-[#0E4D41] border border-[#28C2A9]/40",
   Rejected: "bg-[#E63D4B] text-white",
   Active: "bg-[#35BFA3] text-white",
   Closed: "bg-[#E5E6E6] text-[#203430]",
@@ -120,7 +123,7 @@ export function FilterTabs<T extends string>({
           className={cn(
             "h-7 px-3 rounded-[8px] text-[11px] whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5",
             value === t
-              ? "bg-white text-[#35BFA3] font-bold shadow-xs"
+              ? "bg-white text-[#0E4D41] font-bold shadow-xs"
               : "text-[#63716E] font-medium hover:text-[#203430]"
           )}
         >
@@ -147,6 +150,7 @@ export function FinanceModal({
   onClose,
   children,
   footer,
+  footerNote,
   maxWidth = "max-w-xl",
 }: {
   title: string;
@@ -154,6 +158,7 @@ export function FinanceModal({
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  footerNote?: React.ReactNode;
   maxWidth?: string;
 }) {
   React.useEffect(() => {
@@ -193,8 +198,9 @@ export function FinanceModal({
         </div>
         <div className="p-5 overflow-y-auto space-y-4 flex-1 min-h-0">{children}</div>
         {footer && (
-          <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-white flex items-center justify-end gap-2 shrink-0">
-            {footer}
+          <div className="px-5 py-3.5 border-t border-[#EBECEB] bg-white flex items-center justify-between gap-3 shrink-0">
+            <div className="text-[11px] text-[#63716E] min-w-0 truncate">{footerNote}</div>
+            <div className="flex items-center gap-2 shrink-0">{footer}</div>
           </div>
         )}
       </div>
@@ -234,13 +240,13 @@ export function useDbRefresh<T>(read: () => T): T {
   return value;
 }
 
-export const fieldLabel = "block text-[11px] font-semibold text-[#63716E] mb-1.5";
+export const fieldLabel = "block text-[10.5px] font-bold uppercase tracking-wider text-[#63716E] mb-1.5";
 export const fieldInput =
-  "w-full h-[38px] px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3] transition-colors";
+  "w-full h-[38px] px-3 bg-white border border-[#DCE2E0] rounded-xl text-[12px] text-[#203430] outline-none focus:border-[#0E4D41] focus:ring-1 focus:ring-[#0E4D41] transition-colors";
 export const primaryBtn =
-  "h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5";
+  "h-9.5 px-5 rounded-xl text-xs font-bold text-white bg-[#0E4D41] hover:bg-[#0B3C32] shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5";
 export const secondaryBtn =
-  "h-9 px-4 rounded-xl text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5";
+  "h-9.5 px-4 rounded-xl text-xs font-semibold text-[#203430] bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5";
 export const dangerBtn =
   "h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#E63D4B] hover:opacity-90 shadow-2xs transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5";
 export const tableHead = "bg-[#F7F7F7] select-none";

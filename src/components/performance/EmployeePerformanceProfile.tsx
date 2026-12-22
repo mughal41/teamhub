@@ -14,6 +14,10 @@ import {
   MessageSquare,
   Bookmark
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "../../context/AuthContext";
+import { fetchPerformanceReviewDetail } from "../../api/hiringReviews";
+import { queryKeys } from "../../api/queryKeys";
 
 interface EmployeePerformanceProfileProps {
   employee: {
@@ -22,20 +26,60 @@ interface EmployeePerformanceProfileProps {
     role: string;
     subRole: string;
     avatar: string;
-    score: number;
-    teamwork: number;
-    quality: number;
-    problem: number;
-    time: number;
+    score?: number | null;
+    teamwork?: number | null;
+    quality?: number | null;
+    problem?: number | null;
+    time?: number | null;
+    profileReviewId?: string;
+    reviewId?: string;
+    location?: string;
   };
   onBack: () => void;
 }
 
 export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerformanceProfileProps) {
+  const { user, activeOrgId, isApiMode } = useAuth();
+  const orgId = activeOrgId ?? "";
+  const actorId = user?.id ?? "";
+  const targetReviewId = employee.profileReviewId || employee.reviewId || "";
+
+  const detailQuery = useQuery({
+    queryKey: queryKeys.performanceReviewDetail(orgId, actorId, targetReviewId),
+    queryFn: () => fetchPerformanceReviewDetail(orgId, targetReviewId),
+    enabled: Boolean(isApiMode && orgId && actorId && targetReviewId),
+  });
+
+  const detail = detailQuery.data;
+  const numericScore =
+    detail?.overall_score !== undefined && detail?.overall_score !== null
+      ? Number(detail.overall_score)
+      : Number(employee.score ?? 0);
+  const teamworkVal =
+    detail?.teamwork_score !== undefined && detail?.teamwork_score !== null
+      ? Number(detail.teamwork_score)
+      : Number(employee.teamwork ?? 0);
+  const qualityVal =
+    detail?.quality_score !== undefined && detail?.quality_score !== null
+      ? Number(detail.quality_score)
+      : Number(employee.quality ?? 0);
+  const problemVal =
+    detail?.problem_solving_score !== undefined && detail?.problem_solving_score !== null
+      ? Number(detail.problem_solving_score)
+      : Number(employee.problem ?? 0);
+  const timeVal =
+    detail?.time_management_score !== undefined && detail?.time_management_score !== null
+      ? Number(detail.time_management_score)
+      : Number(employee.time ?? 0);
+
   // Dynamically compute rating out of 5 based on their 100 pt score scale
-  const overallRating = (employee.score / 20).toFixed(1);
-  const percentileText = employee.score >= 90 ? "Top 5%" : employee.score >= 80 ? "Top 15%" : "Top 30%";
-  const statusBadge = employee.score >= 90 ? "Exceeds Expectations" : employee.score >= 80 ? "Meets All Expectations" : "Fully Achieving";
+  const overallRating = (numericScore / 20).toFixed(1);
+  const percentileText = numericScore >= 90 ? "Top 5%" : numericScore >= 80 ? "Top 15%" : "Top 30%";
+  const statusBadge =
+    detail?.rating_label ||
+    (numericScore >= 90 ? "Exceeds Expectations" : numericScore >= 80 ? "Meets All Expectations" : "Fully Achieving");
+  const cycleDisplay = detail?.cycle_name || "H1 2026";
+  const locationDisplay = employee.location || "Remote / HQ";
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fadeIn p-0 sm:p-4 max-w-7xl mx-auto" id="previous-reports-screen">
@@ -80,11 +124,11 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
               </div>
               <div>
                 <p className="text-[10px] text-[#63716E] font-semibold uppercase tracking-widest mb-1">Location</p>
-                <p className="text-[13px] font-bold text-[#203430] whitespace-nowrap">London • UK</p>
+                <p className="text-[13px] font-bold text-[#203430] whitespace-nowrap">{locationDisplay}</p>
               </div>
               <div>
                 <p className="text-[10px] text-[#63716E] font-semibold uppercase tracking-widest mb-1">Cycle</p>
-                <p className="text-[13px] font-bold text-[#203430]">H1 2026</p>
+                <p className="text-[13px] font-bold text-[#203430]">{cycleDisplay}</p>
               </div>
             </div>
           </div>
@@ -165,10 +209,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Technical Expertise</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{employee.quality} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{qualityVal} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${employee.quality * 20}%` }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${qualityVal * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10 hover:scale-x-150 transition-transform" 
                   style={{ left: "82%" }} 
@@ -181,10 +225,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Strategic Leadership</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{((employee.problem + employee.quality) / 2).toFixed(1)} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{((problemVal + qualityVal) / 2).toFixed(1)} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: "84%" }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${((problemVal + qualityVal) / 2) * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10" 
                   style={{ left: "78%" }} 
@@ -197,10 +241,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Stakeholder Management</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{employee.teamwork} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{teamworkVal} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${employee.teamwork * 20}%` }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${teamworkVal * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10" 
                   style={{ left: "85%" }} 
@@ -213,10 +257,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Analytical Thinking</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{employee.problem} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{problemVal} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${employee.problem * 20}%` }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${problemVal * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10" 
                   style={{ left: "88%" }} 
@@ -229,10 +273,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Adaptability</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{employee.time} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{timeVal} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${employee.time * 20}%` }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${timeVal * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10" 
                   style={{ left: "80%" }} 
@@ -245,10 +289,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold items-baseline">
                 <span className="text-[#203430] uppercase tracking-wide text-[10px]">Project Execution</span>
-                <span className="text-[#0E4D41] font-bold tabular-nums">{((employee.quality + employee.time) / 2).toFixed(1)} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
+                <span className="text-[#0E4D41] font-bold tabular-nums">{((qualityVal + timeVal) / 2).toFixed(1)} <span className="text-[#63716E] font-normal">/ 5.0</span></span>
               </div>
               <div className="relative h-2 bg-slate-100 rounded-full w-full overflow-visible">
-                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: "92%" }} />
+                <div className="h-full bg-[#0E4D41] rounded-full" style={{ width: `${((qualityVal + timeVal) / 2) * 20}%` }} />
                 <div 
                   className="absolute top-1/2 -translate-y-1/2 w-[2px] h-4 bg-[#63716E] z-10" 
                   style={{ left: "84%" }} 
@@ -262,7 +306,10 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
           <div className="mt-8 p-4 bg-[#F7F9F8] rounded-xl border border-[#EBECEB] flex items-start gap-3">
             <Info className="h-5 w-5 text-[#0E4D41] shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm text-[#203430] leading-relaxed">
-              <span className="font-bold text-[#0E4D41]">Analyst Insight:</span> {employee.name}'s performance remains significantly above the peer benchmark in cross-functional coordination. Strategic expansion of direct responsibilities is recommended.
+              <span className="font-bold text-[#0E4D41]">Analyst Insight:</span>{" "}
+              {detail?.public_summary
+                ? detail.public_summary
+                : `${employee.name}'s performance remains significantly above the peer benchmark in cross-functional coordination. Strategic expansion of direct responsibilities is recommended.`}
             </p>
           </div>
         </div>
@@ -300,37 +347,71 @@ export function EmployeePerformanceProfile({ employee, onBack }: EmployeePerform
 
         {/* Detailed peer feedbacks columns */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-100/70 border-l-4 border-l-[#0E4D41]">
-            <div className="flex items-center gap-3 mb-2.5">
-              <img 
-                alt="Marcus Thorne" 
-                className="w-8 h-8 rounded-full object-cover shadow-sm" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfJRwzCOJgUt0vGOS59-6YQfDjHrrxbXh9euyvIYmhT1-qD8YceeW6zzhhSX86Qk54T0RZSTF6L5EoBIxNrl34pWLDdDtxLulxktGQDZQx02jDgpcL_hOVn8ZWn_hxm3WDfBegEmrH6SASHM4hRVJGo1EwfOhiTUNOhGfrn7PsHd4XN384-yJ4r0JOsZdl1ae01WJbBn4K6wvhvWblh9zzXeQvQA_1Ck9BQUgPoxMiaTWZ82TwkX9b1CTUgWRh8EMVriHhsoSuhF8" 
-              />
-              <div>
-                <p className="text-xs font-bold text-[#203430]">Marcus Thorne</p>
-                <p className="text-[10px] text-[#63716E] font-medium leading-none mt-1">Marketing Director</p>
+          {isApiMode ? (
+            (detail?.answers ?? []).length === 0 ? (
+              <div className="col-span-full bg-slate-50/40 p-4 rounded-xl border border-slate-100 text-xs text-[#63716E]">
+                {detailQuery.isLoading
+                  ? "Loading scoped performance feedback..."
+                  : "No released feedback comments for this review record."}
               </div>
-            </div>
-            <p className="text-xs sm:text-sm text-[#63716E] italic leading-relaxed">
-              "{employee.name} consistently delivers excellent product outputs ahead of standard sprint cycles. Her user-centered execution was a key driver of our Q2 accomplishments."
-            </p>
-          </div>
+            ) : (
+              (detail?.answers ?? []).map((ans, idx) => (
+                <div
+                  key={ans.id}
+                  className={`bg-slate-50/40 p-4 rounded-xl border border-slate-100/70 border-l-4 ${
+                    idx % 2 === 0 ? "border-l-[#0E4D41]" : "border-l-[#A4ACAB]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#E5E6E6] text-[#203430] font-bold text-xs flex items-center justify-center shadow-sm">
+                      {ans.author_name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-[#203430]">{ans.author_name}</p>
+                      <p className="text-[10px] text-[#63716E] font-medium leading-none mt-1 capitalize">
+                        {ans.reviewer_stage} Reviewer
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#63716E] italic leading-relaxed">
+                    "{ans.shared_comment || detail?.public_summary || "Scorecard submitted."}"
+                  </p>
+                </div>
+              ))
+            )
+          ) : (
+            <>
+              <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-100/70 border-l-4 border-l-[#0E4D41]">
+                <div className="flex items-center gap-3 mb-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#E4F2D3] text-[#0E4D41] font-bold text-xs flex items-center justify-center shadow-sm">
+                    MT
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-[#203430]">Marcus Thorne</p>
+                    <p className="text-[10px] text-[#63716E] font-medium leading-none mt-1">Marketing Director</p>
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-[#63716E] italic leading-relaxed">
+                  "{employee.name} consistently delivers excellent product outputs ahead of standard sprint cycles. Her user-centered execution was a key driver of our Q2 accomplishments."
+                </p>
+              </div>
 
-          <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-100/70 border-l-4 border-l-[#A4ACAB]">
-            <div className="flex items-center gap-3 mb-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#E5E6E6] text-[#203430] font-bold text-xs flex items-center justify-center shadow-sm">
-                AL
+              <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-100/70 border-l-4 border-l-[#A4ACAB]">
+                <div className="flex items-center gap-3 mb-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#E5E6E6] text-[#203430] font-bold text-xs flex items-center justify-center shadow-sm">
+                    AL
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-[#203430]">Aria Lee</p>
+                    <p className="text-[10px] text-[#63716E] font-medium leading-none mt-1">Content Strategist</p>
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-[#63716E] italic leading-relaxed">
+                  "An extremely helpful colleague who always takes the extra minute to advise team members. Her systematic design workflows dramatically upgraded our velocity."
+                </p>
               </div>
-              <div>
-                <p className="text-xs font-bold text-[#203430]">Aria Lee</p>
-                <p className="text-[10px] text-[#63716E] font-medium leading-none mt-1">Content Strategist</p>
-              </div>
-            </div>
-            <p className="text-xs sm:text-sm text-[#63716E] italic leading-relaxed">
-              "An extremely helpful colleague who always takes the extra minute to advise team members. Her systematic design workflows dramatically upgraded our velocity."
-            </p>
-          </div>
+            </>
+          )}
         </div>
       </section>
     </div>

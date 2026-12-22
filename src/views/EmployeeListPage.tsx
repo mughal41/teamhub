@@ -1,6 +1,10 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
-import { getCollection, saveCollection, Employee } from "../lib/db";
+import { getCollection, saveCollection, Employee, initialEmployees } from "../lib/db";
+import {
+  getEmployeeContractAlert,
+  getExpiringContracts,
+} from "../lib/policyRules";
 import {
   Search,
   Filter,
@@ -20,7 +24,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { EmployeeTopStats } from "../components/employees/EmployeeTopStats";
 import { useAuth } from "../context/AuthContext";
 import { filterByRoleScope } from "../lib/roleScope";
@@ -36,18 +40,34 @@ import {
 import { DraftManagerDrawer } from "../components/onboarding/DraftManagerDrawer";
 import { TeamHubSelect } from "../components/ui/TeamHubSelect";
 import { FileClock, MailPlus, UserPlus, UsersRound, FileSpreadsheet } from "lucide-react";
+import { LiveEmployeeListView } from "./people/LiveEmployeeListView";
 
 export default function EmployeeListPage() {
+  const { isApiMode } = useAuth();
+  if (isApiMode) return <LiveEmployeeListView />;
+  return <DemoEmployeeListPage />;
+}
+
+function DemoEmployeeListPage() {
   const [view, setView] = React.useState<"table" | "grid">("table");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { canManage, user } = useAuth();
   const canCreateEmployee = canManage("employees");
   const isSystemAdmin = user?.roleId === "system_admin";
 
+  const loadEmployeesWithContracts = React.useCallback(() => {
+    const initialById = new Map(initialEmployees.map((e) => [e.id, e]));
+    return getCollection<Employee[]>("db_employees", initialEmployees).map((e) => ({
+      ...e,
+      contractEndDate: e.contractEndDate ?? initialById.get(e.id)?.contractEndDate,
+    }));
+  }, []);
+
   const flags = useFeatureFlags();
-  const [employeeStoreRaw, setEmployeeStoreState] = React.useState<Employee[]>(() => {
-    return getCollection<Employee[]>("db_employees", []);
-  });
+  const [employeeStoreRaw, setEmployeeStoreState] = React.useState<Employee[]>(
+    loadEmployeesWithContracts
+  );
   const [onboardingDrafts, setOnboardingDrafts] = React.useState<OnboardingDraftRecord[]>(() =>
     listOnboardingDrafts()
   );
@@ -72,7 +92,7 @@ export default function EmployeeListPage() {
 
   React.useEffect(() => {
     const handleDbUpdate = () => {
-      setEmployeeStoreState(getCollection<Employee[]>("db_employees", []));
+      setEmployeeStoreState(loadEmployeesWithContracts());
       setOnboardingDrafts(listOnboardingDrafts());
     };
     window.addEventListener("db_updated", handleDbUpdate);
@@ -88,6 +108,7 @@ export default function EmployeeListPage() {
   // Filter & Search states
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("All");
+  const [expiringOnly, setExpiringOnly] = React.useState(() => searchParams.get("expiring") === "1");
   const [deptFilter, setDeptFilter] = React.useState("All");
   const [modelFilter, setModelFilter] = React.useState("All");
   const [roleFilter, setRoleFilter] = React.useState("All");
@@ -147,17 +168,23 @@ export default function EmployeeListPage() {
     return Array.from(set);
   }, [employeeStore]);
 
+  const contractAlerts = React.useMemo(
+    () => (canCreateEmployee ? getExpiringContracts(employeeStore, 60) : []),
+    [canCreateEmployee, employeeStore]
+  );
+
   // Active filter count
   const activeFiltersCount =
     (statusFilter !== "All" ? 1 : 0) +
     (deptFilter !== "All" ? 1 : 0) +
     (modelFilter !== "All" ? 1 : 0) +
-    (roleFilter !== "All" ? 1 : 0);
+    (roleFilter !== "All" ? 1 : 0) +
+    (expiringOnly ? 1 : 0);
 
   // Reset page when filters or search change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter, deptFilter, modelFilter, roleFilter]);
+  }, [search, statusFilter, deptFilter, modelFilter, roleFilter, expiringOnly]);
 
   // Sort handler
   const handleSortColumn = (col: string) => {
@@ -193,7 +220,8 @@ export default function EmployeeListPage() {
           roleFilter === "All" ||
           emp.role === roleFilter ||
           (emp.type && emp.type.toLowerCase() === roleFilter.toLowerCase());
-        return matchesSearch && matchesStatus && matchesDept && matchesModel && matchesRole;
+        const matchesExpiring = !expiringOnly || Boolean(getEmployeeContractAlert(emp, 60));
+        return matchesSearch && matchesStatus && matchesDept && matchesModel && matchesRole && matchesExpiring;
       })
       .sort((a, b) => {
         let comparison = 0;
@@ -228,6 +256,7 @@ export default function EmployeeListPage() {
     deptFilter,
     modelFilter,
     roleFilter,
+    expiringOnly,
     sortColumn,
     sortDirection,
     sortBy,
@@ -263,6 +292,7 @@ export default function EmployeeListPage() {
     setDeptFilter("All");
     setModelFilter("All");
     setRoleFilter("All");
+    setExpiringOnly(false);
     setSortBy("Name");
     setSortColumn("id");
     setSortDirection("asc");
@@ -295,6 +325,43 @@ export default function EmployeeListPage() {
           onSelectDept={(d) => setDeptFilter(d)}
           onResetQuickFilter={handleResetFilters}
         />
+
+        {canCreateEmployee && contractAlerts.length > 0 && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/75 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                <FileClock className="h-4.5 w-4.5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#203430]">
+                  {contractAlerts.length} Employee Contract{contractAlerts.length === 1 ? "" : "s"} Approaching Expiry (Next 60 Days)
+                </p>
+                <p className="text-[11px] text-[#63716E] truncate">
+                  {contractAlerts
+                    .slice(0, 3)
+                    .map((a) =>
+                      a.daysRemaining < 0
+                        ? `${a.employee.name} (expired)`
+                        : `${a.employee.name} (${a.daysRemaining}d · ${a.endDateISO})`
+                    )
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpiringOnly((prev) => !prev)}
+              className={cn(
+                "h-8 px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0",
+                expiringOnly
+                  ? "bg-[#0E4D41] text-white"
+                  : "bg-white border border-amber-300 text-amber-900 hover:bg-amber-100/70"
+              )}
+            >
+              {expiringOnly ? "Showing Expiring Contracts" : `Highlight Expiring (${contractAlerts.length})`}
+            </button>
+          </div>
+        )}
 
         {/* Active Quick Filters Bar */}
         {activeFiltersCount > 0 && (
@@ -346,6 +413,19 @@ export default function EmployeeListPage() {
                   <button
                     type="button"
                     onClick={() => setRoleFilter("All")}
+                    className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
+                    title="Remove filter"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {expiringOnly && (
+                <span className="bg-white px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#0E4D41] border border-[#28C2A9]/40 flex items-center gap-1.5 shadow-2xs">
+                  <span>Contract: <strong>Expiring (≤ 60d)</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => setExpiringOnly(false)}
                     className="hover:text-[#0E4D41] cursor-pointer ml-0.5"
                     title="Remove filter"
                   >
@@ -1162,9 +1242,22 @@ export default function EmployeeListPage() {
 
                           {/* Employment Type Pill */}
                           <td className="py-3 px-3 whitespace-nowrap">
-                            <span className="inline-flex px-3 py-0.5 rounded-lg border border-[#7ED6C3] bg-[#F7FDFB] text-xs font-medium text-[#1F312E]">
-                              {emp.type}
-                            </span>
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="inline-flex px-3 py-0.5 rounded-lg border border-[#7ED6C3] bg-[#F7FDFB] text-xs font-medium text-[#1F312E]">
+                                {emp.type}
+                              </span>
+                              {canCreateEmployee && (() => {
+                                const cAlert = getEmployeeContractAlert(emp, 60);
+                                if (!cAlert) return null;
+                                return (
+                                  <span className="inline-flex px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                                    {cAlert.daysRemaining < 0
+                                      ? "Contract Expired"
+                                      : `Contract ends in ${cAlert.daysRemaining}d`}
+                                  </span>
+                                );
+                              })()}
+                            </div>
                           </td>
 
                           {/* Work Model with Dot */}

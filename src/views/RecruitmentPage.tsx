@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "../components/layout/AppLayout";
 import { TeamHubIcon } from "../components/ui/TeamHubLogo";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
@@ -55,9 +56,20 @@ import {
   saveCollection,
   initialCandidates,
   initialJobs,
+  generateInitialsAvatarDataUri,
 } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { can, canAccessNav } from "../lib/rbac";
+import {
+  fetchApplications,
+  fetchInterviews,
+  fetchJobOpenings,
+  moveApplicationStage,
+  scheduleInterview,
+  type ApplicationDTO,
+} from "../api/hiringReviews";
+import { queryKeys } from "../api/queryKeys";
+import { queryClient } from "../api/queryClient";
 import { useFeatureFlags } from "../lib/featureFlags";
 import {
   ScheduleEventItem,
@@ -176,15 +188,59 @@ function CustomDeptTick(props: {
   );
 }
 
+function formatShortCandidateDate(iso?: string | null): string {
+  if (!iso) return "01 Jun 2026";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "01 Jun 2026";
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const mon = SHORT_MONTHS[d.getUTCMonth()] || "Jun";
+  const year = d.getUTCFullYear();
+  return `${day} ${mon} ${year}`;
+}
+
+function backendStageToStep(stage: ApplicationDTO["stage"]): 1 | 2 | 3 | 4 | 5 {
+  switch (stage) {
+    case "applied":
+      return 1;
+    case "screening":
+      return 2;
+    case "interview":
+      return 3;
+    case "offer":
+      return 4;
+    case "hired":
+      return 5;
+    default:
+      return 1;
+  }
+}
+
+function stepToBackendStage(step: 1 | 2 | 3 | 4 | 5): ApplicationDTO["stage"] {
+  switch (step) {
+    case 1:
+      return "applied";
+    case 2:
+      return "screening";
+    case 3:
+      return "interview";
+    case 4:
+      return "offer";
+    case 5:
+      return "hired";
+  }
+}
+
 export default function RecruitmentPage() {
-  const { user } = useAuth();
+  const { user, activeOrgId, isApiMode, hasCapability } = useAuth();
+  const orgId = activeOrgId ?? "";
+  const actorId = user?.id ?? "";
   const navigate = useNavigate();
   const flags = useFeatureFlags();
   const recruitmentTopVariant = useTopStatVariant("recruitment");
 
-  const canManageRecruitment = Boolean(
-    user && canAccessNav(user.roleId, "recruitment") && can(user.roleId, "employees", "full")
-  );
+  const canManageRecruitment = isApiMode
+    ? hasCapability("recruitment.manage")
+    : Boolean(user && canAccessNav(user.roleId, "recruitment") && can(user.roleId, "employees", "full"));
 
   // Filters & Table State
   const [activeTab, setActiveTab] = React.useState<string>("All");
@@ -233,38 +289,141 @@ export default function RecruitmentPage() {
   const [newSchedRole, setNewSchedRole] = React.useState<string>("");
   const [newSchedTime, setNewSchedTime] = React.useState<string>("01:00 PM");
   const [newSchedDay, setNewSchedDay] = React.useState<number>(20);
+  const [schedApplicationId, setSchedApplicationId] = React.useState<string>("");
+  const syncedSchedDateRef = React.useRef(false);
 
-  // Live Collections
-  const [applicantListStore, setApplicantListStoreState] = React.useState<Candidate[]>(() =>
-    getCollection<Candidate[]>("db_candidates", initialCandidates)
+  const jobsQuery = useQuery({
+    queryKey: queryKeys.recruitmentJobs(orgId, actorId),
+    queryFn: () => fetchJobOpenings(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId),
+  });
+
+  const applicationsQuery = useQuery({
+    queryKey: queryKeys.recruitmentApplications(orgId, actorId),
+    queryFn: () => fetchApplications(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId),
+  });
+
+  const interviewsQuery = useQuery({
+    queryKey: queryKeys.recruitmentInterviews(orgId, actorId),
+    queryFn: () => fetchInterviews(orgId),
+    enabled: Boolean(isApiMode && orgId && actorId),
+  });
+
+  // Live Collections (demo fallback only when VITE_DEMO_MODE=true)
+  const [demoApplicantListStore, setDemoApplicantListStoreState] = React.useState<Candidate[]>(() =>
+    isApiMode ? [] : getCollection<Candidate[]>("db_candidates", initialCandidates)
   );
-  const [jobsList, setJobsListState] = React.useState<JobVacancy[]>(() =>
-    getCollection<JobVacancy[]>("db_jobs", initialJobs)
+  const [demoJobsList, setDemoJobsListState] = React.useState<JobVacancy[]>(() =>
+    isApiMode ? [] : getCollection<JobVacancy[]>("db_jobs", initialJobs)
   );
   const [schedulesStore, setSchedulesStoreState] = React.useState<any[]>(() =>
-    getCollection<any[]>("db_schedules", [])
+    isApiMode ? [] : getCollection<any[]>("db_schedules", [])
   );
   const [calendarEventsV2, setCalendarEventsV2] = React.useState<any[]>(() =>
-    getCollection<any[]>("db_schedules_v2", [])
+    isApiMode ? [] : getCollection<any[]>("db_schedules_v2", [])
   );
 
+  const liveJobs = React.useMemo<JobVacancy[]>(
+    () =>
+      (jobsQuery.data?.items ?? []).map((j, idx) => ({
+        id: j.id,
+        title: j.title,
+        dept: j.department_name || "General",
+        type:
+          j.employment_type === "part_time"
+            ? "Part-Time"
+            : j.employment_type === "contract"
+              ? "Contract"
+              : j.employment_type === "intern"
+                ? "Internship"
+                : "Full-Time",
+        model:
+          j.work_model === "remote"
+            ? "Remote"
+            : j.work_model === "onsite"
+              ? "On-Site"
+              : "Hybrid",
+        applicants: `${j.applicant_count ?? 0} Applicants`,
+        color: idx % 2 === 0 ? "#0E4D41" : "#35BFA3",
+      })),
+    [jobsQuery.data]
+  );
+
+  const liveCandidates = React.useMemo<Candidate[]>(
+    () =>
+      (applicationsQuery.data?.items ?? []).map((app) => ({
+        id: app.id,
+        name: app.full_name,
+        email: app.email,
+        phone: app.phone || "",
+        job: app.job_title,
+        subJob: app.offer_job_title || app.job_title,
+        dept: app.department_name || "General",
+        date: formatShortCandidateDate(app.applied_at),
+        type:
+          app.offer_employment_type === "part_time"
+            ? "Part-Time"
+            : app.offer_employment_type === "contract"
+              ? "Contract"
+              : app.offer_employment_type === "intern"
+                ? "Internship"
+                : "Full-Time",
+        model:
+          app.offer_work_model === "remote"
+            ? "Remote"
+            : app.offer_work_model === "onsite"
+              ? "On-Site"
+              : "Hybrid",
+        stage: backendStageToStep(app.stage),
+        avatar: generateInitialsAvatarDataUri(app.full_name),
+        source: app.source || "Direct",
+        acceptedSalary: app.offered_salary ? Number(app.offered_salary) : undefined,
+        currency: app.offered_currency || "USD",
+        location: app.location || "",
+        onboardedEmployeeId: app.onboarded_employee_id ?? undefined,
+      })),
+    [applicationsQuery.data]
+  );
+
+  const applicantListStore = isApiMode ? liveCandidates : demoApplicantListStore;
+  const jobsList = isApiMode ? liveJobs : demoJobsList;
+
   const setApplicantListStore = (update: Candidate[] | ((prev: Candidate[]) => Candidate[])) => {
+    if (isApiMode) return;
     if (typeof update === "function") {
-      setApplicantListStoreState((prev) => {
+      setDemoApplicantListStoreState((prev) => {
         const next = update(prev);
         saveCollection("db_candidates", next);
         return next;
       });
     } else {
       saveCollection("db_candidates", update);
-      setApplicantListStoreState(update);
+      setDemoApplicantListStoreState(update);
     }
   };
 
   React.useEffect(() => {
+    if (!isApiMode || syncedSchedDateRef.current) return;
+    const first = interviewsQuery.data?.items?.[0];
+    if (first?.starts_at) {
+      const dt = new Date(first.starts_at);
+      if (!Number.isNaN(dt.getTime())) {
+        const d = dt.getDate();
+        setScheduleMonth(dt.getMonth());
+        setSelectedScheduleDay(d);
+        setWeekStartDay(Math.max(1, d - 2));
+        setNewSchedDay(d);
+        syncedSchedDateRef.current = true;
+      }
+    }
+  }, [isApiMode, interviewsQuery.data]);
+
+  React.useEffect(() => {
+    if (isApiMode) return;
     const handleDbUpdate = () => {
-      setApplicantListStoreState(getCollection<Candidate[]>("db_candidates", initialCandidates));
-      setJobsListState(getCollection<JobVacancy[]>("db_jobs", initialJobs));
+      setDemoApplicantListStoreState(getCollection<Candidate[]>("db_candidates", initialCandidates));
+      setDemoJobsListState(getCollection<JobVacancy[]>("db_jobs", initialJobs));
       setSchedulesStoreState(getCollection<any[]>("db_schedules", []));
       setCalendarEventsV2(getCollection<any[]>("db_schedules_v2", []));
     };
@@ -462,6 +621,27 @@ export default function RecruitmentPage() {
   );
 
   const allRecruitmentEvents = React.useMemo<ScheduleEventItem[]>(() => {
+    if (isApiMode) {
+      return (interviewsQuery.data?.items ?? []).map((iv) => {
+        const dt = new Date(iv.starts_at);
+        const day = Number.isNaN(dt.getTime()) ? 20 : dt.getDate();
+        const month = Number.isNaN(dt.getTime()) ? scheduleMonth : dt.getMonth();
+        const time = Number.isNaN(dt.getTime())
+          ? "10:00 AM"
+          : dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+        return {
+          id: iv.id,
+          day,
+          month,
+          time,
+          title: iv.title,
+          category: "Talent Acquisition",
+          location: [iv.candidate_name, iv.location || iv.job_title].filter(Boolean).join(" • "),
+          users: (iv.participants ?? []).map((p) => generateInitialsAvatarDataUri(p.full_name)),
+          kind: "meeting" as const,
+        };
+      });
+    }
     const fromDbSchedules: ScheduleEventItem[] = schedulesStore.map((s, idx) => ({
       id: s.id || `rec-sched-${idx}`,
       day: Number(s.day) || 20,
@@ -522,7 +702,7 @@ export default function RecruitmentPage() {
       }
     });
     return combined;
-  }, [schedulesStore, calendarEventsV2, recruitmentMilestones]);
+  }, [isApiMode, interviewsQuery.data, scheduleMonth, schedulesStore, calendarEventsV2, recruitmentMilestones]);
 
   const selectedDayRecruitmentSchedules = React.useMemo(
     () =>
@@ -660,8 +840,37 @@ export default function RecruitmentPage() {
     );
   };
 
-  const handleUpdateStage = (candidateId: string, newStage: 1 | 2 | 3 | 4 | 5) => {
+  const handleUpdateStage = async (candidateId: string, newStage: 1 | 2 | 3 | 4 | 5) => {
     if (!canManageRecruitment) return;
+    if (isApiMode) {
+      const app = (applicationsQuery.data?.items ?? []).find((a) => a.id === candidateId);
+      if (!app) return;
+      const targetStage = stepToBackendStage(newStage);
+      if (app.stage === targetStage) return;
+      let ver = app.version;
+      if (
+        (app.stage === "applied" || app.stage === "screening") &&
+        targetStage === "hired"
+      ) {
+        const offered = await moveApplicationStage(orgId, candidateId, ver, {
+          to_stage: "offer",
+          reason: "Extended offer before marking hired",
+        });
+        ver = offered.version;
+      }
+      await moveApplicationStage(orgId, candidateId, ver, {
+        to_stage: targetStage,
+        reason: `Stage updated to ${STAGE_LABELS[newStage]}`,
+      });
+      setInspectCandidate((prev) =>
+        prev && prev.id === candidateId ? { ...prev, stage: newStage } : prev
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.recruitmentApplications(orgId, actorId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.recruitmentJobs(orgId, actorId) }),
+      ]);
+      return;
+    }
     setApplicantListStore((prev) =>
       prev.map((c) => (c.id === candidateId ? { ...c, stage: newStage } : c))
     );
@@ -670,9 +879,57 @@ export default function RecruitmentPage() {
     );
   };
 
-  const handleAddRecruitmentSchedule = (e: React.FormEvent) => {
+  const handleAddRecruitmentSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageRecruitment || !newSchedTitle.trim()) return;
+    if (isApiMode) {
+      const apps = applicationsQuery.data?.items ?? [];
+      const candNeedle = newSchedCandidate.trim().toLowerCase();
+      const targetApp =
+        apps.find((a) => a.id === schedApplicationId) ||
+        (candNeedle ? apps.find((a) => a.full_name.toLowerCase().includes(candNeedle)) : undefined) ||
+        apps[0];
+      if (!targetApp) return;
+
+      const dayNum = Number(newSchedDay) || selectedScheduleDay;
+      const now = new Date();
+      let hour = 13;
+      let minute = 0;
+      const m = newSchedTime.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (m) {
+        hour = parseInt(m[1], 10);
+        minute = parseInt(m[2], 10);
+        const ampm = (m[3] || "").toUpperCase();
+        if (ampm === "PM" && hour < 12) hour += 12;
+        if (ampm === "AM" && hour === 12) hour = 0;
+      }
+      const startDt = new Date(now.getFullYear(), scheduleMonth, dayNum, hour, minute, 0);
+      const endDt = new Date(startDt.getTime() + 60 * 60 * 1000);
+
+      await scheduleInterview(orgId, {
+        application_id: targetApp.id,
+        title: newSchedTitle.trim(),
+        interview_kind: "screen",
+        starts_at: startDt.toISOString(),
+        ends_at: endDt.toISOString(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        location:
+          newSchedCandidate.trim() && newSchedRole.trim()
+            ? `${newSchedCandidate.trim()} • ${newSchedRole.trim()}`
+            : newSchedRole.trim() || "Interview Panel",
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.recruitmentInterviews(orgId, actorId),
+      });
+      setSelectedScheduleDay(dayNum);
+      setScheduleCardTab("schedule");
+      setNewSchedTitle("");
+      setNewSchedCandidate("");
+      setNewSchedRole("");
+      setSchedApplicationId("");
+      setIsScheduleModalOpen(false);
+      return;
+    }
     const newItem = {
       id: `rec-int-${Date.now()}`,
       day: Number(newSchedDay) || selectedScheduleDay,
@@ -1572,7 +1829,11 @@ export default function RecruitmentPage() {
                                   }
                                   className="h-9 px-3.5 rounded-xl bg-[#E4F2D3] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                                 >
-                                  <span>Onboarded ({a.onboardedEmployeeId})</span>
+                                  <span>
+                                    {a.onboardedEmployeeId.length > 16
+                                      ? "Onboarded"
+                                      : `Onboarded (${a.onboardedEmployeeId})`}
+                                  </span>
                                   <ArrowRight className="h-3.5 w-3.5" />
                                 </button>
                               ) : (
@@ -1831,7 +2092,11 @@ export default function RecruitmentPage() {
                                     }
                                     className="h-6.5 px-2 rounded-lg bg-[#E4F2D3] hover:bg-[#d8e8c5] text-[#0E4D41] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer tabular-nums"
                                   >
-                                    <span>{a.onboardedEmployeeId}</span>
+                                    <span>
+                                      {a.onboardedEmployeeId.length > 16
+                                        ? "Onboarded"
+                                        : a.onboardedEmployeeId}
+                                    </span>
                                     <ArrowRight className="h-2.5 w-2.5" />
                                   </button>
                                 ) : canManageRecruitment ? (
@@ -2522,6 +2787,7 @@ export default function RecruitmentPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setSchedApplicationId(inspectCandidate.id);
                     setNewSchedTitle("Candidate Interview");
                     setNewSchedCandidate(inspectCandidate.name);
                     setNewSchedRole(inspectCandidate.job);
@@ -2548,7 +2814,11 @@ export default function RecruitmentPage() {
                       }}
                       className="h-9 px-3.5 rounded-lg bg-[#E4F2D3] hover:bg-[#d8e8c5] text-[#0E4D41] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>Onboarded ({inspectCandidate.onboardedEmployeeId})</span>
+                      <span>
+                        {inspectCandidate.onboardedEmployeeId.length > 16
+                          ? "Onboarded"
+                          : `Onboarded (${inspectCandidate.onboardedEmployeeId})`}
+                      </span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   ) : canManageRecruitment ? (

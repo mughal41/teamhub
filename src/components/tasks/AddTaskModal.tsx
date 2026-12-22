@@ -6,6 +6,10 @@ import { getCollection, saveCollection } from "../../lib/db";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_IDENTITY } from "../../lib/roleScope";
 import { TeamHubDatePicker } from "../ui/DatePicker";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../api/queryKeys";
+import { createTask } from "../../api/timeCollab";
+import { ApiError } from "../../api/client";
 
 export interface SharedTaskItem {
   id: string;
@@ -59,7 +63,8 @@ export function AddTaskModal({
   subtitleLabel,
   onTaskAdded,
 }: AddTaskModalProps) {
-  const { user } = useAuth();
+  const { user, isApiMode, activeOrgId } = useAuth();
+  const queryClient = useQueryClient();
   const roleId = user?.roleId ?? "employee";
   const identity = ROLE_IDENTITY[roleId];
   const selfId = identity?.employeeId || "EMP-0178";
@@ -74,6 +79,13 @@ export function AddTaskModal({
     subtitleLabel ||
     "Add an action item with category, due date, and priority";
 
+  const defaultToday = React.useMemo(() => {
+    const now = new Date();
+    return isApiMode
+      ? { year: now.getFullYear(), month: now.getMonth(), day: now.getDate() }
+      : { year: 2035, month: 5, day: 20 };
+  }, [isApiMode]);
+
   const [newTaskTitle, setNewTaskTitle] = React.useState("");
   const [newTaskCategory, setNewTaskCategory] = React.useState<string>("Work");
   const [newTaskPriority, setNewTaskPriority] = React.useState<"Normal" | "High">(
@@ -83,26 +95,29 @@ export function AddTaskModal({
     year: number;
     month: number;
     day: number;
-  }>(initialDate ?? { year: 2035, month: 5, day: 20 });
+  }>(initialDate ?? defaultToday);
   const [isTaskCatOpen, setIsTaskCatOpen] = React.useState(false);
   const [taskTitleError, setTaskTitleError] = React.useState<string | null>(null);
   const [taskTitleShake, setTaskTitleShake] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   React.useEffect(() => {
     if (!isOpen) return;
     setNewTaskTitle("");
     setNewTaskCategory("Work");
     setNewTaskPriority("Normal");
-    setNewTaskDate(initialDate ?? { year: 2035, month: 5, day: 20 });
+    setNewTaskDate(initialDate ?? defaultToday);
     setTaskTitleError(null);
     setTaskTitleShake(false);
     setIsTaskCatOpen(false);
-  }, [isOpen, initialDate]);
+    setIsSubmitting(false);
+  }, [isOpen, initialDate, defaultToday]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!newTaskTitle.trim()) {
       setTaskTitleError("Please enter a task description");
       setTaskTitleShake(true);
@@ -111,6 +126,42 @@ export function AddTaskModal({
     }
 
     const formattedDate = `${newTaskDate.day} ${MONTH_NAMES[newTaskDate.month]} ${newTaskDate.year}`;
+    if (isApiMode && activeOrgId) {
+      setIsSubmitting(true);
+      const isoDue = `${newTaskDate.year}-${String(newTaskDate.month + 1).padStart(2, "0")}-${String(newTaskDate.day).padStart(2, "0")}`;
+      try {
+        const res = await createTask(activeOrgId, {
+          title: newTaskTitle.trim(),
+          description: `Category: ${newTaskCategory}`,
+          priority: newTaskPriority === "High" ? "high" : "medium",
+          due_date: isoDue,
+        });
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+        onTaskAdded?.({
+          id: res.id,
+          title: res.title,
+          category: newTaskCategory,
+          date: formattedDate,
+          completed: false,
+          priority: newTaskPriority,
+        });
+        onClose();
+      } catch (err) {
+        setTaskTitleError(
+          err instanceof ApiError ? err.message : "Failed to save task."
+        );
+        setTaskTitleShake(true);
+        window.setTimeout(() => setTaskTitleShake(false), 450);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     const newTask: SharedTaskItem = {
       id: `task-${Date.now()}`,
       title: newTaskTitle.trim(),

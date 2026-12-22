@@ -32,6 +32,22 @@ import {
   formatTimeDelta,
   toMinutes24,
 } from "../ui/TimeWheelPicker";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../api/queryKeys";
+import { fetchMyProfile } from "../../api/people";
+import {
+  fetchAttendanceCorrections,
+  fetchAttendanceDays,
+  fetchShifts,
+  submitAttendanceCorrection,
+} from "../../api/timeCollab";
+import { ApiError } from "../../api/client";
+import {
+  displayDateToIso,
+  isoDateToDisplay,
+  mapApiAttendanceToUi,
+  time12ToIsoTimestamp,
+} from "../../lib/timeCollabMappers";
 
 export interface EmployeeAttendanceRequestModalProps {
   isOpen: boolean;
@@ -89,14 +105,44 @@ export function EmployeeAttendanceRequestModal({
   onUpdateRecord,
   onWithdraw,
 }: EmployeeAttendanceRequestModalProps) {
-  const { user } = useAuth();
+  const { user, isApiMode, activeOrgId } = useAuth();
+  const queryClient = useQueryClient();
+  const fallbackAvatar =
+    user?.avatar ||
+    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80";
+
+  const apiEnabled = Boolean(isApiMode && isOpen && activeOrgId && user?.id);
+  const myProfileQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.myProfile(activeOrgId!, user!.id)
+      : ["att-modal-profile", "none"],
+    queryFn: () => fetchMyProfile(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiDaysQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.attendanceDays(activeOrgId!, user!.id, {})
+      : ["att-modal-days", "none"],
+    queryFn: () => fetchAttendanceDays(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiCorrsQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.attendanceCorrections(activeOrgId!, user!.id)
+      : ["att-modal-corrs", "none"],
+    queryFn: () => fetchAttendanceCorrections(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiShiftsQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.shifts(activeOrgId!, user!.id)
+      : ["att-modal-shifts", "none"],
+    queryFn: () => fetchShifts(activeOrgId!),
+    enabled: apiEnabled,
+  });
 
   // Resolve target employee whether opened with an existing record or with record === null
   const targetEmployee = React.useMemo(() => {
-    const storedEmployees = getCollection<Employee[]>("db_employees", []);
-    const allEmployees =
-      storedEmployees.length > 0 ? storedEmployees : initialEmployees;
-
     if (record) {
       return {
         id: record.id,
@@ -105,9 +151,31 @@ export function EmployeeAttendanceRequestModal({
         subRole: record.subRole || record.dept,
         dept: record.dept,
         model: record.model || "Hybrid",
-        avatar: record.avatar,
+        avatar: record.avatar || fallbackAvatar,
       };
     }
+
+    if (isApiMode) {
+      const me = myProfileQuery.data;
+      return {
+        id: me?.employee_number || "SELF",
+        name: me?.full_name || user?.name || "Employee",
+        role: me?.job_title || user?.roleLabel || "Employee",
+        subRole: me?.primary_team_name || me?.department_name || "Operations",
+        dept: me?.department_name || me?.primary_team_name || "Operations",
+        model:
+          me?.work_model === "remote"
+            ? "Remote"
+            : me?.work_model === "onsite"
+              ? "On-Site"
+              : "Hybrid",
+        avatar: fallbackAvatar,
+      };
+    }
+
+    const storedEmployees = getCollection<Employee[]>("db_employees", []);
+    const allEmployees =
+      storedEmployees.length > 0 ? storedEmployees : initialEmployees;
 
     const roleId = user?.roleId || "employee";
     const identity = ROLE_IDENTITY[roleId];
@@ -126,14 +194,17 @@ export function EmployeeAttendanceRequestModal({
       model: matched?.model || "Hybrid",
       avatar:
         matched?.avatar ||
-        user?.avatar ||
-        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
+        fallbackAvatar,
     };
-  }, [record, user]);
+  }, [record, user, isApiMode, myProfileQuery.data, fallbackAvatar]);
 
-  const [selectedDate, setSelectedDate] = React.useState<string>(
-    record?.date || "20 Jun 2035"
+  const defaultSelectedDate = React.useMemo(
+    () =>
+      record?.date ||
+      (isApiMode ? isoDateToDisplay(new Date().toISOString().slice(0, 10)) : "20 Jun 2035"),
+    [record?.date, isApiMode]
   );
+  const [selectedDate, setSelectedDate] = React.useState<string>(defaultSelectedDate);
   const [isDatePopoverOpen, setIsDatePopoverOpen] = React.useState(false);
   const dateTriggerRef = React.useRef<HTMLButtonElement>(null);
   const [selectedModel, setSelectedModel] = React.useState<string>(
@@ -145,6 +216,17 @@ export function EmployeeAttendanceRequestModal({
     if (!isOpen) return null;
     if (record && record.date === selectedDate) {
       return record;
+    }
+    if (isApiMode) {
+      const isoTarget = displayDateToIso(selectedDate);
+      const day = (apiDaysQuery.data?.items ?? []).find(
+        (d) => d.is_self && d.work_date === isoTarget
+      );
+      if (!day) return null;
+      const corr = (apiCorrsQuery.data?.items ?? []).find(
+        (c) => c.attendance_day_id === day.id || (c.is_self && c.work_date === day.work_date)
+      );
+      return mapApiAttendanceToUi(day, corr);
     }
     let allLogs: AttendanceRecord[] = initialAttendance;
     try {
@@ -162,7 +244,16 @@ export function EmployeeAttendanceRequestModal({
         r.date === selectedDate
     );
     return found || null;
-  }, [isOpen, record, selectedDate, targetEmployee.id, targetEmployee.name]);
+  }, [
+    isOpen,
+    record,
+    selectedDate,
+    targetEmployee.id,
+    targetEmployee.name,
+    isApiMode,
+    apiDaysQuery.data?.items,
+    apiCorrsQuery.data?.items,
+  ]);
 
   const punchMode = React.useMemo<"2-punch" | "4-punch">(() => {
     if (
@@ -173,9 +264,13 @@ export function EmployeeAttendanceRequestModal({
     ) {
       return "4-punch";
     }
+    if (isApiMode) {
+      const shiftPattern = apiShiftsQuery.data?.items?.[0]?.punch_pattern;
+      return shiftPattern === "four_punch" ? "4-punch" : "2-punch";
+    }
     const savedConfig = localStorage.getItem("hrms_punch_system");
     return (savedConfig as "2-punch" | "4-punch") || "2-punch";
-  }, [matchedRecord]);
+  }, [matchedRecord, isApiMode, apiShiftsQuery.data?.items]);
 
   const [reqInInput, setReqInInput] = React.useState("09:00 AM");
   const [reqOutInput, setReqOutInput] = React.useState("05:00 PM");
@@ -245,14 +340,22 @@ export function EmployeeAttendanceRequestModal({
     };
   }, []);
 
-  // Reset modal session when opened or when passed record changes
+  const wasOpenRef = React.useRef(false);
+
+  // Reset modal session only when transitioning from closed -> open
   React.useEffect(() => {
-    if (!isOpen) return;
-    setSelectedDate(record?.date || "20 Jun 2035");
-    setIsDatePopoverOpen(false);
-    setSubmittedSummary(null);
-    setCountdownSec(4);
-  }, [isOpen, record]);
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      setSelectedDate(defaultSelectedDate);
+      setIsDatePopoverOpen(false);
+      setSubmittedSummary(null);
+      setCountdownSec(4);
+    }
+  }, [isOpen, defaultSelectedDate]);
 
   // Sync form inputs whenever the matchedRecord for selectedDate changes
   React.useEffect(() => {
@@ -463,7 +566,7 @@ export function EmployeeAttendanceRequestModal({
     selectedCategoryObj?.placeholder ||
     "Describe why your recorded punch time needs an adjustment...";
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const nextErrors: {
@@ -597,6 +700,32 @@ export function EmployeeAttendanceRequestModal({
           supervisorName: supervisorInfo.name,
           supervisorRole: supervisorInfo.role,
         };
+
+    if (isApiMode && activeOrgId) {
+      const workIsoDate = displayDateToIso(selectedDate);
+      const apiDayId = (matchedRecord as (AttendanceRecord & { apiDayId?: string }) | null)
+        ?.apiDayId;
+      try {
+        await submitAttendanceCorrection(activeOrgId, {
+          attendance_day_id: apiDayId || null,
+          work_date: workIsoDate,
+          requested_check_in_at: time12ToIsoTimestamp(workIsoDate, reqInInput),
+          requested_check_out_at: time12ToIsoTimestamp(workIsoDate, reqOutInput),
+          reason: `${reasonCategoryInput}: ${reasonExplanationInput.trim()}`,
+        });
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+      } catch (err) {
+        const msg =
+          err instanceof ApiError ? err.message : "Could not submit correction request.";
+        setFieldErrors({ reason: msg });
+        triggerShake({ reason: true });
+        return;
+      }
+    }
 
     if (onUpdateRecord) {
       onUpdateRecord(updatedRecord);

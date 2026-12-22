@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AppLayout } from "../components/layout/AppLayout";
-import { getCollection, saveCollection } from "../lib/db";
+import { getCollection, saveCollection, initialEmployees } from "../lib/db";
+import { getExpiringContracts } from "../lib/policyRules";
 import { Card, StatSummaryCard, StatSummaryGrid } from "../components/ui/LayoutAddons";
 import { TOP_STAT_TONE_SEQUENCE } from "../lib/topStatConfig";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
@@ -50,6 +51,7 @@ import { useNavigate } from "react-router-dom";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useLiveTimeCollabData } from "../hooks/useLiveTimeCollabData";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import {
@@ -143,10 +145,11 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, canAccessNav, canView, canManage, canApprove } = useAuth();
   const { openApplyLeave, openFixPunch, openAddTask } = useGlobalModals();
+  const liveData = useLiveTimeCollabData();
   const roleId = user?.roleId ?? "hr_manager";
   const selfIdentity = ROLE_IDENTITY[roleId];
   const selfId = selfIdentity.employeeId || "EMP-0234";
-  const selfName = selfIdentity.employeeName;
+  const selfName = user?.name || selfIdentity.employeeName;
 
   const [toastState, setToastState] = React.useState<{
     message: string;
@@ -214,11 +217,18 @@ export default function DashboardPage() {
   const [empAttendanceTimeframe, setEmpAttendanceTimeframe] = React.useState("This Month");
   const [showEmpAttendanceMenu, setShowEmpAttendanceMenu] = React.useState(false);
 
-  // Calendar & Schedule Month & Day Selection (synced to June 2035 portal timeline)
-  const [calendarYear, setCalendarYear] = React.useState(2035);
-  const [calendarMonth, setCalendarMonth] = React.useState(5); // 0 = Jan, 5 = June
+  // Calendar & Schedule Month & Day Selection
+  const nowDate = React.useMemo(() => new Date(), []);
+  const [calendarYear, setCalendarYear] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getFullYear() : 2035
+  );
+  const [calendarMonth, setCalendarMonth] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getMonth() : 5
+  ); // 0 = Jan, 5 = June
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState(20);
+  const [selectedDay, setSelectedDay] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getDate() : 20
+  );
   const [scheduleTab, setScheduleTab] = React.useState<"schedule" | "upcoming">("schedule");
 
   const MONTH_NAMES = [
@@ -256,30 +266,36 @@ export default function DashboardPage() {
 
   const employeesList = React.useMemo(
     () =>
-      user && canView("employees")
-        ? filterByRoleScope(employeesRaw, user.roleId, "employees")
-        : user
-          ? []
-          : employeesRaw,
-    [employeesRaw, user, canView]
+      liveData.isApiMode
+        ? employeesRaw
+        : user && canView("employees")
+          ? filterByRoleScope(employeesRaw, user.roleId, "employees")
+          : user
+            ? []
+            : employeesRaw,
+    [liveData.isApiMode, employeesRaw, user, canView]
   );
   const attendance = React.useMemo(
     () =>
-      user && canView("attendance")
-        ? filterByRoleScope(attendanceRaw, user.roleId, "attendance")
-        : user
-          ? []
-          : attendanceRaw,
-    [attendanceRaw, user, canView]
+      liveData.isApiMode
+        ? attendanceRaw
+        : user && canView("attendance")
+          ? filterByRoleScope(attendanceRaw, user.roleId, "attendance")
+          : user
+            ? []
+            : attendanceRaw,
+    [liveData.isApiMode, attendanceRaw, user, canView]
   );
   const leavesList = React.useMemo(
     () =>
-      user && canView("leave")
-        ? filterByRoleScope(leavesRaw, user.roleId, "leave")
-        : user
-          ? []
-          : leavesRaw,
-    [leavesRaw, user, canView]
+      liveData.isApiMode
+        ? leavesRaw
+        : user && canView("leave")
+          ? filterByRoleScope(leavesRaw, user.roleId, "leave")
+          : user
+            ? []
+            : leavesRaw,
+    [liveData.isApiMode, leavesRaw, user, canView]
   );
 
   // Add event form modal inside card
@@ -295,6 +311,7 @@ export default function DashboardPage() {
 
   // Load real data from DB
   const loadDashboardData = React.useCallback(() => {
+    if (liveData.isApiMode) return;
     const emps = getCollection<any[]>("db_employees", []);
     const atts = getCollection<any[]>("db_attendance", initialAttendance);
     const leaves = getCollection<any[]>("db_leaves", initialLeaves);
@@ -312,7 +329,19 @@ export default function DashboardPage() {
     setTasks(tasksFromDb);
     setActivities(activitiesFromDb);
     setSatisfactionData(satisfactionFromDb);
-  }, []);
+  }, [liveData.isApiMode]);
+
+  React.useEffect(() => {
+    if (!liveData.isApiMode) return;
+    setEmployeesList(liveData.employees);
+    setAttendance(liveData.attendance);
+    setLeavesList(liveData.leaves);
+    setSchedulesList(liveData.schedules);
+    setTasks(liveData.tasks);
+    setApplicantsList([]);
+    setActivities([]);
+    setSatisfactionData([]);
+  }, [liveData.isApiMode, liveData.employees, liveData.attendance, liveData.leaves, liveData.schedules, liveData.tasks]);
 
   React.useEffect(() => {
     loadDashboardData();
@@ -339,10 +368,12 @@ export default function DashboardPage() {
 
   // Self-service & review queues
   const isOwnRecord = React.useCallback(
-    (rec: { id?: string; name?: string }) =>
-      rec.id === selfId ||
-      (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
-    [selfId, selfName]
+    (rec: { id?: string; name?: string; isSelf?: boolean }) =>
+      liveData.isApiMode
+        ? Boolean(rec.isSelf)
+        : rec.id === selfId ||
+          (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
+    [liveData.isApiMode, selfId, selfName]
   );
 
   const myOwnAttendance = React.useMemo(
@@ -383,6 +414,22 @@ export default function DashboardPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
+    if (liveData.isApiMode) {
+      const nextKind = !livePunch.isClockedIn ? "check_in" : "check_out";
+      liveData
+        .recordLivePunch(nextKind)
+        .then(() => {
+          const nextPunch = !livePunch.isClockedIn
+            ? { isClockedIn: true, clockInTime: nowTime, clockOutTime: null }
+            : { isClockedIn: false, clockInTime: livePunch.clockInTime, clockOutTime: nowTime };
+          setLivePunch(nextPunch);
+          showToast(
+            !livePunch.isClockedIn ? `Clocked in at ${nowTime}` : `Clocked out at ${nowTime}`
+          );
+        })
+        .catch(() => showToast("Failed to record punch"));
+      return;
+    }
     const todayStr = "20 Jun 2035";
     const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
 
@@ -466,6 +513,18 @@ export default function DashboardPage() {
 
   const handleWithdrawOwnLeave = React.useCallback(
     (target: LeaveActivityItem) => {
+      if (liveData.isApiMode && (target as any).apiId) {
+        liveData
+          .decideLiveLeave(
+            (target as any).apiId,
+            (target as any).apiVersion ?? (target as any).version ?? 1,
+            "cancel",
+            "Withdrawn prior to approval."
+          )
+          .then(() => showToast(`Leave request (${target.period}) withdrawn`))
+          .catch(() => showToast("Failed to withdraw leave request"));
+        return;
+      }
       const matches = (item: LeaveActivityItem) =>
         item.id === target.id &&
         item.submit === target.submit &&
@@ -675,6 +734,15 @@ export default function DashboardPage() {
   };
 
   const handleToggleTask = (index: number) => {
+    const target = tasks[index];
+    if (liveData.isApiMode) {
+      if (target) {
+        liveData
+          .toggleLiveTask(target.id, target.version ?? 1, !target.completed)
+          .catch(() => showToast("Failed to update task"));
+      }
+      return;
+    }
     const updated = tasks.map((t, i) => (i === index ? { ...t, completed: !t.completed } : t));
     setTasks(updated);
     saveCollection("db_tasks", updated);
@@ -683,6 +751,21 @@ export default function DashboardPage() {
   const handleAddScheduleEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+    if (liveData.isApiMode) {
+      const mm = String(calendarMonth + 1).padStart(2, "0");
+      const dd = String(selectedDay).padStart(2, "0");
+      const startIso = `${calendarYear}-${mm}-${dd}T09:00:00Z`;
+      const endIso = `${calendarYear}-${mm}-${dd}T10:00:00Z`;
+      liveData
+        .addLiveEvent(newEventTitle.trim(), newEventLocation, startIso, endIso)
+        .then(() => {
+          setNewEventTitle("");
+          setShowAddEvent(false);
+          showToast(`Scheduled event for ${selectedDay} ${MONTH_NAMES[calendarMonth]}!`);
+        })
+        .catch(() => showToast("Failed to schedule event"));
+      return;
+    }
     const updated = [
       ...schedulesList,
       {
@@ -823,7 +906,7 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {canManage("roles") && (
+            {canManage("roles") && !liveData.isApiMode && (
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleSeedData}
@@ -1480,13 +1563,15 @@ export default function DashboardPage() {
                       <p className="text-[10px] text-[#63716E] max-w-xs leading-relaxed">
                         Quantitative satisfaction metrics will populate after launching an employee pulse survey.
                       </p>
-                      <button
-                        type="button"
-                        onClick={handleSeedData}
-                        className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none mt-1 shadow-2xs"
-                      >
-                        Launch Pulse Survey
-                      </button>
+                      {!liveData.isApiMode && (
+                        <button
+                          type="button"
+                          onClick={handleSeedData}
+                          className="text-[11px] bg-[#0E4D41] text-white font-semibold px-3.5 py-1.5 rounded-lg hover:bg-[#0B3C32] cursor-pointer border-none mt-1 shadow-2xs"
+                        >
+                          Launch Pulse Survey
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <>
@@ -1651,11 +1736,15 @@ export default function DashboardPage() {
                         tone: "primary",
                         onClick: () => navigate("/attendance"),
                       },
-                      {
-                        label: "Seed Records",
-                        icon: <RefreshCw className="h-4 w-4" />,
-                        onClick: handleSeedData,
-                      },
+                      ...(!liveData.isApiMode
+                        ? [
+                            {
+                              label: "Seed Records",
+                              icon: <RefreshCw className="h-4 w-4" />,
+                              onClick: handleSeedData,
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                 </div>
@@ -1696,7 +1785,7 @@ export default function DashboardPage() {
                   <p className="text-[12px] font-bold text-[#203430]">
                     No attendance records available for this period
                   </p>
-                  {canManage("roles") && (
+                  {canManage("roles") && !liveData.isApiMode && (
                     <button
                       type="button"
                       onClick={handleSeedData}
@@ -2293,12 +2382,20 @@ export default function DashboardPage() {
             >
               {(() => {
                 const showPendingQueue = canView("leave") || canView("attendance");
-                const pendingQueueCount = showPendingQueue
-                  ? myPendingLeaves.length +
-                    myPendingFixes.length +
-                    teamPendingLeaves.length +
-                    teamPendingFixes.length
-                  : 0;
+                const expiringContracts =
+                  roleId === "hr_manager" && !liveData.isApiMode
+                    ? getExpiringContracts(
+                        getCollection("db_employees", initialEmployees),
+                        60
+                      )
+                    : [];
+                const pendingQueueCount =
+                  (showPendingQueue
+                    ? myPendingLeaves.length +
+                      myPendingFixes.length +
+                      teamPendingLeaves.length +
+                      teamPendingFixes.length
+                    : 0) + expiringContracts.length;
                 const incompleteTasksCount = tasks.filter((t) => !t.completed).length;
                 const totalActionCount = pendingQueueCount + incompleteTasksCount;
 
@@ -2382,6 +2479,31 @@ export default function DashboardPage() {
                       </div>
                     ) : (
                       <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+                        {expiringContracts.map((item) => (
+                          <div
+                            key={`contract-exp-${item.employee.id}`}
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-amber-50/70 border border-amber-200"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-semibold text-[#203430] truncate">
+                                {item.employee.name} · Contract Expiry
+                              </p>
+                              <p className="text-[10.5px] text-[#63716E] truncate">
+                                {item.daysRemaining < 0
+                                  ? "Expired"
+                                  : `Ends in ${item.daysRemaining}d (${item.endDateISO})`}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => navigate("/employees?expiring=1")}
+                              className="px-2.5 py-1 rounded-lg bg-[#0E4D41] hover:bg-[#175f51] text-white text-[11px] font-semibold cursor-pointer border-none transition-colors whitespace-nowrap shrink-0"
+                            >
+                              View
+                            </button>
+                          </div>
+                        ))}
+
                         {showPendingQueue &&
                           teamPendingLeaves.map((lv, idx) => (
                             <div
@@ -2669,8 +2791,36 @@ export default function DashboardPage() {
         isOpen={isLeaveReviewOpen}
         onClose={() => setIsLeaveReviewOpen(false)}
         record={selectedLeaveReview}
-        onApprove={(updated) => showToast(`Approved leave for ${updated.name}`)}
-        onReject={(updated) => showToast(`Rejected leave for ${updated.name}`)}
+        onApprove={(updated, remark) => {
+          if (liveData.isApiMode && (updated as any).apiId) {
+            liveData
+              .decideLiveLeave(
+                (updated as any).apiId,
+                (updated as any).apiVersion ?? (updated as any).version ?? 1,
+                "approve",
+                remark || ""
+              )
+              .then(() => showToast(`Approved leave for ${updated.name}`))
+              .catch(() => showToast(`Failed to approve leave for ${updated.name}`));
+            return;
+          }
+          showToast(`Approved leave for ${updated.name}`);
+        }}
+        onReject={(updated, remark) => {
+          if (liveData.isApiMode && (updated as any).apiId) {
+            liveData
+              .decideLiveLeave(
+                (updated as any).apiId,
+                (updated as any).apiVersion ?? (updated as any).version ?? 1,
+                "reject",
+                remark || ""
+              )
+              .then(() => showToast(`Rejected leave for ${updated.name}`))
+              .catch(() => showToast(`Failed to reject leave for ${updated.name}`));
+            return;
+          }
+          showToast(`Rejected leave for ${updated.name}`);
+        }}
         onWithdraw={handleWithdrawOwnLeave}
       />
 
@@ -2679,6 +2829,24 @@ export default function DashboardPage() {
         onClose={() => setIsTeamFixOpen(false)}
         record={selectedTeamFixRecord}
         onApproveBySupervisor={(recordId, remark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "lead",
+                "approve",
+                remark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, forwardedStatus: "Approved", supervisorRemark: remark } : null
+                );
+                showToast("Supervisor approval recorded.");
+              })
+              .catch(() => showToast("Failed to record supervisor approval."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
           const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
           const next = fullAtt.map((r) =>
@@ -2692,6 +2860,24 @@ export default function DashboardPage() {
           showToast("Supervisor approval recorded.");
         }}
         onRejectBySupervisor={(recordId, remark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "lead",
+                "reject",
+                remark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, forwardedStatus: "Rejected", supervisorRemark: remark } : null
+                );
+                showToast("Supervisor rejection recorded.");
+              })
+              .catch(() => showToast("Failed to record supervisor rejection."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
           const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
           const next = fullAtt.map((r) =>
@@ -2705,6 +2891,24 @@ export default function DashboardPage() {
           showToast("Supervisor rejection recorded.");
         }}
         onFinalApproveByAdmin={(recordId, adminRemark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "hr",
+                "approve",
+                adminRemark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, hrApprovalStatus: "Approved", status: "On-Time" } : null
+                );
+                showToast("Final HR approval granted!");
+              })
+              .catch(() => showToast("Failed to grant final HR approval."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
           const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
           const next = fullAtt.map((r) =>
@@ -2726,6 +2930,24 @@ export default function DashboardPage() {
           showToast("Final HR approval granted!");
         }}
         onFinalRejectByAdmin={(recordId, adminRemark) => {
+          if (liveData.isApiMode && (selectedTeamFixRecord as any)?.apiCorrId) {
+            liveData
+              .decideLiveCorrection(
+                (selectedTeamFixRecord as any).apiCorrId,
+                (selectedTeamFixRecord as any).corrVersion ?? 1,
+                "hr",
+                "reject",
+                adminRemark
+              )
+              .then(() => {
+                setSelectedTeamFixRecord((prev) =>
+                  prev ? { ...prev, hrApprovalStatus: "Rejected" } : null
+                );
+                showToast("Correction rejected.");
+              })
+              .catch(() => showToast("Failed to reject correction."));
+            return;
+          }
           const ts = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
           const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
           const next = fullAtt.map((r) =>

@@ -39,6 +39,8 @@ import { useNavigate } from "react-router-dom";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useLiveTimeCollabData } from "../hooks/useLiveTimeCollabData";
+import { ApiError } from "../api/client";
 import { ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { PayslipModal } from "../components/payroll/PayslipModal";
@@ -174,10 +176,11 @@ export default function EmployeeDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openApplyLeave, openFixPunch, openAddTask } = useGlobalModals();
+  const liveData = useLiveTimeCollabData();
 
   const identity = ROLE_IDENTITY[user?.roleId ?? "employee"];
   const selfName = user?.name || identity.employeeName;
-  const selfId = identity.employeeId || "EMP-0178";
+  const selfId = liveData.isApiMode ? (user?.id || "SELF") : identity.employeeId || "EMP-0178";
   const selfAvatar =
     user?.avatar ||
     "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80";
@@ -208,10 +211,17 @@ export default function EmployeeDashboardPage() {
   const [tableTimeframe, setTableTimeframe] = React.useState("This Week");
 
   // Calendar state + Schedule toggle tab ("schedule" | "upcoming")
-  const [calendarYear, setCalendarYear] = React.useState(2035);
-  const [calendarMonth, setCalendarMonth] = React.useState(5); // 5 = June
+  const nowReal = React.useMemo(() => new Date(), []);
+  const [calendarYear, setCalendarYear] = React.useState(() =>
+    liveData.isApiMode ? nowReal.getFullYear() : 2035
+  );
+  const [calendarMonth, setCalendarMonth] = React.useState(() =>
+    liveData.isApiMode ? nowReal.getMonth() : 5
+  );
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState(19);
+  const [selectedDay, setSelectedDay] = React.useState(() =>
+    liveData.isApiMode ? nowReal.getDate() : 19
+  );
   const [scheduleTab, setScheduleTab] = React.useState<"schedule" | "upcoming">("schedule");
 
   const MONTH_NAMES = [
@@ -267,6 +277,7 @@ export default function EmployeeDashboardPage() {
   const [newEventCategory, setNewEventCategory] = React.useState("My Meeting");
 
   const loadSelfData = React.useCallback(() => {
+    if (liveData.isApiMode) return;
     const atts = getCollection<AttendanceRecord[]>("db_attendance", []);
     const resolvedAtts = atts.length > 0 ? atts : initialAttendance;
 
@@ -348,6 +359,7 @@ export default function EmployeeDashboardPage() {
   }, [selfId, selfName, selfAvatar]);
 
   React.useEffect(() => {
+    if (liveData.isApiMode) return;
     loadSelfData();
     window.addEventListener("db_updated", loadSelfData);
     window.addEventListener("storage", loadSelfData);
@@ -355,7 +367,33 @@ export default function EmployeeDashboardPage() {
       window.removeEventListener("db_updated", loadSelfData);
       window.removeEventListener("storage", loadSelfData);
     };
-  }, [loadSelfData]);
+  }, [liveData.isApiMode, loadSelfData]);
+
+  React.useEffect(() => {
+    if (!liveData.isApiMode) return;
+    setAttendanceRaw(liveData.attendance);
+    setLeavesRaw(liveData.leaves);
+    setTasks(liveData.tasks as EmployeeTaskItem[]);
+    setSchedulesList(liveData.schedules as EmployeeScheduleItem[]);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayAtt = liveData.attendance.find(
+      (a) => (a as AttendanceRecord & { isoWorkDate?: string }).isoWorkDate === todayIso && a.isSelf
+    );
+    if (todayAtt) {
+      setLivePunch((prev) => ({
+        ...prev,
+        clockedIn: todayAtt.in !== "–" && todayAtt.out === "–",
+        inTime: todayAtt.in !== "–" ? todayAtt.in : prev.inTime,
+        outTime: todayAtt.out !== "–" ? todayAtt.out : "—",
+      }));
+    }
+  }, [
+    liveData.isApiMode,
+    liveData.attendance,
+    liveData.leaves,
+    liveData.tasks,
+    liveData.schedules,
+  ]);
 
   // Helper to push an update to Ethan's personal feed
   const pushPersonalUpdate = React.useCallback(
@@ -441,11 +479,26 @@ export default function EmployeeDashboardPage() {
   }, [myAttendance, myLeaves]);
 
   // Live Punch In / Punch Out Handler (safely merges into full db_attendance)
-  const handleToggleLivePunch = () => {
+  const handleToggleLivePunch = async () => {
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
+
+    if (liveData.isApiMode) {
+      try {
+        const nextKind = livePunch.clockedIn ? "check_out" : "check_in";
+        await liveData.recordLivePunch(nextKind);
+        showToast(
+          nextKind === "check_out"
+            ? `Clocked out at ${nowTime}`
+            : `Clocked in at ${nowTime}`
+        );
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : "Could not record punch.");
+      }
+      return;
+    }
 
     if (livePunch.clockedIn) {
       const nextPunch = { ...livePunch, clockedIn: false, outTime: nowTime };
@@ -646,9 +699,26 @@ export default function EmployeeDashboardPage() {
     }
   };
 
-  const handleAddScheduleEvent = (e: React.FormEvent) => {
+  const handleAddScheduleEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+    if (liveData.isApiMode) {
+      const ymd = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
+      try {
+        await liveData.addLiveEvent(
+          newEventTitle.trim(),
+          newEventLocation,
+          new Date(`${ymd} 11:00:00`).toISOString(),
+          new Date(`${ymd} 12:00:00`).toISOString()
+        );
+        setNewEventTitle("");
+        setShowAddEvent(false);
+        showToast(`Added schedule on ${selectedDay} ${MONTH_NAMES[calendarMonth]}`);
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : "Could not add event.");
+      }
+      return;
+    }
     const updated: EmployeeScheduleItem[] = [
       ...schedulesList,
       {
@@ -671,7 +741,14 @@ export default function EmployeeDashboardPage() {
   };
 
   // Task handlers
-  const handleToggleTask = (id: string) => {
+  const handleToggleTask = async (id: string) => {
+    if (liveData.isApiMode) {
+      const target = liveData.tasks.find((t) => t.id === id);
+      if (target) {
+        await liveData.toggleLiveTask(target.id, target.version, !target.completed);
+      }
+      return;
+    }
     const updated = tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
     setTasks(updated);
     localStorage.setItem(`db_emp_tasks_${selfId}`, JSON.stringify(updated));

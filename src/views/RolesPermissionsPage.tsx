@@ -1,5 +1,10 @@
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "../components/layout/AppLayout";
+import { StepUpMfaModal } from "../components/auth/StepUpMfaModal";
+import { apiRequest, ApiError } from "../api/client";
+import { queryKeys } from "../api/queryKeys";
+import type { components } from "../api/generated";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { AssignTeamModal } from "../components/admin/AssignTeamModal";
 import { SubRoleModal } from "../components/admin/SubRoleModal";
@@ -86,19 +91,23 @@ function AccessBadge({ level }: { level: AccessLevel }) {
   );
 }
 
+type RoleTemplateListResponse = components["schemas"]["RoleTemplateListResponse"];
+
 export default function RolesPermissionsPage() {
   const navigate = useNavigate();
-  const { user, canManage } = useAuth();
-  const canEdit = canManage("roles");
+  const { user, canManage, isApiMode, activeOrgId, hasCapability } = useAuth();
+  const qc = useQueryClient();
+  const canEdit = isApiMode ? hasCapability("admin.roles.manage") : canManage("roles");
   const selfId = ROLE_IDENTITY.system_admin.employeeId || "EMP-0312";
   const actorName = user?.name || "Lina Armand";
   const actorRole = user?.roleLabel || "System Admin";
 
   const [activeTab, setActiveTab] = React.useState<
     "assign" | "subroles" | "guide" | "system"
-  >(canEdit ? "assign" : "guide");
+  >(isApiMode ? "subroles" : canEdit ? "assign" : "guide");
   const [search, setSearch] = React.useState("");
   const [employees, setEmployees] = React.useState<Employee[]>(() => {
+    if (isApiMode) return [];
     const stored = getCollection<Employee[]>("db_employees", initialEmployees);
     return stored.length > 0 ? stored : initialEmployees;
   });
@@ -107,10 +116,26 @@ export default function RolesPermissionsPage() {
   );
   const [governanceMap, setGovernanceMap] = React.useState<
     Record<string, UserGovernanceRecord>
-  >(() => getUserGovernanceMap());
+  >(() => (isApiMode ? {} : getUserGovernanceMap()));
   const [punchMode, setPunchModeState] = React.useState<"2-punch" | "4-punch">(
-    () => getSystemPunchMode()
+    () => (isApiMode ? "2-punch" : getSystemPunchMode())
   );
+
+  const rolesQuery = useQuery({
+    queryKey:
+      isApiMode && activeOrgId && user?.id
+        ? queryKeys.roles(activeOrgId, user.id)
+        : ["disabled", "roles"],
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+    queryFn: () =>
+      apiRequest<RoleTemplateListResponse>(`/orgs/${activeOrgId}/settings/roles`),
+  });
+
+  const [apiRoleError, setApiRoleError] = React.useState<string | null>(null);
+  const [stepUpOpen, setStepUpOpen] = React.useState(false);
+  const [pendingRoleAction, setPendingRoleAction] = React.useState<
+    (() => Promise<void>) | null
+  >(null);
 
   const [assignTeamLeader, setAssignTeamLeader] =
     React.useState<Employee | null>(null);
@@ -130,6 +155,7 @@ export default function RolesPermissionsPage() {
   };
 
   React.useEffect(() => {
+    if (isApiMode) return;
     const sync = () => {
       const emps = getCollection<Employee[]>("db_employees", initialEmployees);
       const list = emps.length > 0 ? emps : initialEmployees;
@@ -261,7 +287,55 @@ export default function RolesPermissionsPage() {
     );
   };
 
+  const createApiCustomRole = async (role: OrgRoleDefinition) => {
+    if (!activeOrgId || !user?.id) return;
+    setApiRoleError(null);
+    const slug = role.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 64) || `custom_${Date.now()}`;
+    const caps: Record<string, "self" | "assigned_juniors" | "team" | "org"> = {
+      "employees.directory.read": "org",
+    };
+    if (role.permissions.roles !== "none") {
+      caps["admin.roles.manage"] = "org";
+    }
+    if (role.permissions.reports !== "none") {
+      caps["reports.finance.read"] = "org";
+    }
+    if (role.permissions.payroll !== "none") {
+      caps["compensation.payroll.manage"] = "org";
+    }
+    try {
+      await apiRequest(`/orgs/${activeOrgId}/settings/roles`, {
+        method: "POST",
+        body: {
+          slug,
+          name: role.label,
+          capabilities: caps,
+        },
+      });
+      await qc.invalidateQueries({ queryKey: queryKeys.roles(activeOrgId, user.id) });
+      triggerToast(`Created delegated role "${role.label}"`);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "step_up_required") {
+        setPendingRoleAction(() => () => createApiCustomRole(role));
+        setStepUpOpen(true);
+      } else if (err instanceof ApiError) {
+        setApiRoleError(err.message);
+        triggerToast(err.message);
+      } else {
+        setApiRoleError("Failed to create role.");
+      }
+    }
+  };
+
   const handleSaveSubRole = (role: OrgRoleDefinition, isNew: boolean) => {
+    if (isApiMode) {
+      void createApiCustomRole(role);
+      return;
+    }
     const nextRoles = isNew
       ? [...orgRoles, role]
       : orgRoles.map((r) => (r.id === role.id ? role : r));
@@ -813,6 +887,54 @@ export default function RolesPermissionsPage() {
         {/* Tab 2: Sub-Roles & Parent Permission Inheritance */}
         {activeTab === "subroles" && canEdit && (
           <div className="space-y-4">
+            {isApiMode && (
+              <section className="bg-white rounded-2xl border border-[#DCE2E0] p-4 sm:p-5 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0E4D41]">
+                      Organization Role Templates (Server-Enforced Ceilings)
+                    </h3>
+                    <p className="text-xs text-[#63716E]">
+                      Loaded from /api/v1/orgs/{activeOrgId}/settings/roles. Custom sub-roles cannot exceed your delegation ceiling.
+                    </p>
+                  </div>
+                  {rolesQuery.isLoading && (
+                    <span className="text-xs text-[#63716E]">Loading roles...</span>
+                  )}
+                </div>
+                {apiRoleError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-[#B42318]">
+                    {apiRoleError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(rolesQuery.data?.items ?? []).map((item) => (
+                    <div
+                      key={item.version_id}
+                      className="rounded-xl border border-slate-200 bg-[#F9FAFB] p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#203430]">{item.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E4F2D3] text-[#0E4D41]">
+                          {item.is_system ? "System" : "Custom"} · v{item.version_number}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-mono text-[#63716E]">{item.slug}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {Object.entries(item.capabilities).slice(0, 6).map(([cap, scope]) => (
+                          <span
+                            key={cap}
+                            className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-[#203430]"
+                          >
+                            {cap}:{scope}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="bg-[#F8FCF3] border border-[#35BFA3]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-[#0E4D41]">
@@ -1220,6 +1342,19 @@ export default function RolesPermissionsPage() {
             onClick: () => setActiveTab("guide"),
           },
         ]}
+      />
+      <StepUpMfaModal
+        isOpen={stepUpOpen}
+        onClose={() => {
+          setStepUpOpen(false);
+          setPendingRoleAction(null);
+        }}
+        onVerified={() => {
+          const fn = pendingRoleAction;
+          setPendingRoleAction(null);
+          if (fn) void fn();
+        }}
+        actionLabel="creating a delegated role"
       />
     </AppLayout>
   );

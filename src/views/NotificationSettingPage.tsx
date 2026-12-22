@@ -1,5 +1,12 @@
 import * as React from "react"
 import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useAuth } from "../context/AuthContext"
+import { queryKeys } from "../api/queryKeys"
+import {
+  fetchNotificationPreferences,
+  updateNotificationPreferences,
+} from "../api/timeCollab"
 import { AppLayout } from "../components/layout/AppLayout"
 import { 
   Bell, 
@@ -37,9 +44,20 @@ The Notification Settings page saves configuration state in localStorage under "
 */
 
 export default function NotificationSettingPage() {
+  const { isApiMode, activeOrgId, user } = useAuth()
+  const queryClient = useQueryClient()
+  const prefQuery = useQuery({
+    queryKey:
+      isApiMode && activeOrgId && user?.id
+        ? queryKeys.notificationPreferences(activeOrgId, user.id)
+        : ["notif-pref", "none"],
+    queryFn: () => fetchNotificationPreferences(activeOrgId!),
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+  })
+
   // Read saved data or fall back to standard default states
   const [settings, setSettings] = useState(() => {
-    const saved = localStorage.getItem("db_notification_settings")
+    const saved = isApiMode ? null : localStorage.getItem("db_notification_settings")
     if (saved) {
       try {
         const parsed = JSON.parse(saved)
@@ -96,6 +114,31 @@ export default function NotificationSettingPage() {
   const [pushMessages, setPushMessages] = useState(settings.push.messages)
   const [pushDeadlines, setPushDeadlines] = useState(settings.push.deadlines)
 
+  React.useEffect(() => {
+    if (!isApiMode || !prefQuery.data) return
+    const p = prefQuery.data
+    setFrequency(p.frequency)
+    setEmailLeave(p.email_leave)
+    setEmailDocuments(p.email_documents)
+    setPushAttendance(p.email_attendance)
+    setPushMessages(p.email_messages)
+    setPushDeadlines(p.push_consent)
+    setSettings({
+      frequency: p.frequency,
+      email: {
+        payroll: emailPayroll,
+        leave: p.email_leave,
+        documents: p.email_documents,
+        announcements: emailAnnouncements,
+      },
+      push: {
+        attendance: p.email_attendance,
+        messages: p.email_messages,
+        deadlines: p.push_consent,
+      },
+    })
+  }, [isApiMode, prefQuery.data])
+
   // Activity Status & Interactive Visual Elements loading state
   const [isSaving, setIsSaving] = useState(false)
   const [showToast, setShowToast] = useState(false)
@@ -113,9 +156,9 @@ export default function NotificationSettingPage() {
   }
 
   // Save updated settings payload with nice visual feedbacks
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     setIsSaving(true)
-    
+
     const payload = {
       frequency,
       email: {
@@ -129,6 +172,32 @@ export default function NotificationSettingPage() {
         messages: pushMessages,
         deadlines: pushDeadlines
       }
+    }
+
+    if (isApiMode && activeOrgId && prefQuery.data) {
+      try {
+        await updateNotificationPreferences(activeOrgId, prefQuery.data.version, {
+          frequency,
+          email_leave: emailLeave,
+          email_documents: emailDocuments,
+          email_attendance: pushAttendance,
+          email_messages: pushMessages,
+          push_consent: pushDeadlines,
+        })
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.notificationPreferences(activeOrgId, user.id),
+          })
+        }
+        setSettings(payload)
+        setShowToast(true)
+        setTimeout(() => {
+          setShowToast(false)
+        }, 3000)
+      } finally {
+        setIsSaving(false)
+      }
+      return
     }
 
     setTimeout(() => {
