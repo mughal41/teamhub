@@ -48,7 +48,7 @@ export function GlobalModalsProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, canManage } = useAuth();
+  const { user, canManage, isApiMode } = useAuth();
   const roleId = user?.roleId ?? "employee";
   const identity = ROLE_IDENTITY[roleId];
   const selfId = identity?.employeeId || "EMP-0178";
@@ -119,6 +119,12 @@ export function GlobalModalsProvider({
 
   const openFixPunch = React.useCallback(
     (options?: FixPunchModalOptions) => {
+      if (isApiMode) {
+        setFixRecord(options?.record ?? null);
+        setFixOptions(options ?? {});
+        setIsFixOpen(true);
+        return;
+      }
       let resolvedRecord: AttendanceRecord | null = null;
       if (options && "record" in options) {
         resolvedRecord = options.record ?? null;
@@ -139,7 +145,7 @@ export function GlobalModalsProvider({
       setFixOptions(options ?? {});
       setIsFixOpen(true);
     },
-    [selfId, selfName]
+    [isApiMode, selfId, selfName]
   );
 
   const openAddTask = React.useCallback((options?: AddTaskModalOptions) => {
@@ -149,6 +155,17 @@ export function GlobalModalsProvider({
 
   const handleGlobalAttendanceUpdated = React.useCallback(
     (updatedRecord: AttendanceRecord) => {
+      if (isApiMode) {
+        setFixRecord(updatedRecord);
+        if (fixOptions.onUpdateRecord) {
+          fixOptions.onUpdateRecord(updatedRecord);
+        } else {
+          showGlobalToast(
+            `Attendance correction for ${updatedRecord.date} submitted!`
+          );
+        }
+        return;
+      }
       const fullAtt = getCollection<AttendanceRecord[]>(
         "db_attendance",
         initialAttendance
@@ -177,13 +194,17 @@ export function GlobalModalsProvider({
         );
       }
     },
-    [fixOptions, showGlobalToast]
+    [isApiMode, fixOptions, showGlobalToast]
   );
 
   const handleGlobalWithdrawFix = React.useCallback(
     (rec: AttendanceRecord) => {
       if (fixOptions.onWithdraw) {
         fixOptions.onWithdraw(rec);
+        return;
+      }
+      if (isApiMode) {
+        showGlobalToast(`Punch correction withdrawal requested for ${rec.date}`);
         return;
       }
 

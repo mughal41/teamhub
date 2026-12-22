@@ -18,6 +18,8 @@ import { cn } from "../lib/utils";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useLiveTimeCollabData } from "../hooks/useLiveTimeCollabData";
+import { ApiError } from "../api/client";
 import { ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
@@ -236,10 +238,11 @@ export default function SeniorDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openApplyLeave, openFixPunch, openAddTask } = useGlobalModals();
+  const liveData = useLiveTimeCollabData();
 
   const identity = ROLE_IDENTITY.senior;
   const selfName = user?.name || identity.employeeName;
-  const selfId = identity.employeeId || "EMP-0291";
+  const selfId = liveData.isApiMode ? (user?.id || "SELF") : identity.employeeId || "EMP-0291";
   const juniorNames = React.useMemo(() => identity.teamNames, [identity.teamNames]);
   const squadNames = React.useMemo(
     () => Array.from(new Set([selfName, ...juniorNames])),
@@ -303,10 +306,17 @@ export default function SeniorDashboardPage() {
   });
 
   // Calendar & UI controls
-  const [calendarYear, setCalendarYear] = React.useState(2035);
-  const [calendarMonth, setCalendarMonth] = React.useState(5);
+  const nowDate = React.useMemo(() => new Date(), []);
+  const [calendarYear, setCalendarYear] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getFullYear() : 2035
+  );
+  const [calendarMonth, setCalendarMonth] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getMonth() : 5
+  );
   const [showMonthMenu, setShowMonthMenu] = React.useState(false);
-  const [selectedDay, setSelectedDay] = React.useState(20);
+  const [selectedDay, setSelectedDay] = React.useState(
+    import.meta.env.VITE_DEMO_MODE === "false" ? nowDate.getDate() : 20
+  );
   const [scheduleTab, setScheduleTab] = React.useState<"schedule" | "upcoming">("schedule");
   const [showAddEvent, setShowAddEvent] = React.useState(false);
   const [newEventTitle, setNewEventTitle] = React.useState("");
@@ -326,6 +336,7 @@ export default function SeniorDashboardPage() {
   ];
 
   const loadData = React.useCallback(() => {
+    if (liveData.isApiMode) return;
     const emps = getCollection<Employee[]>("db_employees", []);
     const resolvedEmps = emps.length > 0 ? emps : initialEmployees;
 
@@ -363,6 +374,7 @@ export default function SeniorDashboardPage() {
   }, [selfId]);
 
   React.useEffect(() => {
+    if (liveData.isApiMode) return;
     loadData();
     window.addEventListener("db_updated", loadData);
     window.addEventListener("storage", loadData);
@@ -370,32 +382,54 @@ export default function SeniorDashboardPage() {
       window.removeEventListener("db_updated", loadData);
       window.removeEventListener("storage", loadData);
     };
-  }, [loadData]);
+  }, [liveData.isApiMode, loadData]);
+
+  React.useEffect(() => {
+    if (!liveData.isApiMode) return;
+    setEmployeesRaw(liveData.employees);
+    setAttendanceRaw(liveData.attendance);
+    setLeavesRaw(liveData.leaves);
+    setTasks(liveData.tasks as SeniorTaskItem[]);
+    setSchedulesList(liveData.schedules as ScheduleEventItem[]);
+  }, [
+    liveData.isApiMode,
+    liveData.employees,
+    liveData.attendance,
+    liveData.leaves,
+    liveData.tasks,
+    liveData.schedules,
+  ]);
 
   const isOwnRecord = React.useCallback(
-    (rec: { id?: string; name?: string }) =>
-      rec.id === selfId ||
-      (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
-    [selfId, selfName]
+    (rec: { id?: string; name?: string; isSelf?: boolean }) =>
+      liveData.isApiMode
+        ? Boolean(rec.isSelf)
+        : rec.id === selfId ||
+          (rec.name || "").trim().toLowerCase() === selfName.toLowerCase(),
+    [liveData.isApiMode, selfId, selfName]
   );
 
   const isInJuniorScope = React.useCallback(
     (name?: string) =>
-      Boolean(name && squadNames.some((n) => n.toLowerCase() === name.trim().toLowerCase())),
-    [squadNames]
+      liveData.isApiMode
+        ? true
+        : Boolean(name && squadNames.some((n) => n.toLowerCase() === name.trim().toLowerCase())),
+    [liveData.isApiMode, squadNames]
   );
 
   const scopedAttendance = React.useMemo(
-    () => attendanceRaw.filter((a) => isInJuniorScope(a.name)),
-    [attendanceRaw, isInJuniorScope]
+    () => (liveData.isApiMode ? attendanceRaw : attendanceRaw.filter((a) => isInJuniorScope(a.name))),
+    [liveData.isApiMode, attendanceRaw, isInJuniorScope]
   );
 
   const juniorLeavesViewOnly = React.useMemo(
     () =>
-      leavesRaw.filter((l) =>
-        juniorNames.some((n) => n.toLowerCase() === (l.name || "").trim().toLowerCase())
-      ),
-    [leavesRaw, juniorNames]
+      liveData.isApiMode
+        ? leavesRaw.filter((l) => !(l as LeaveActivityItem & { isSelf?: boolean }).isSelf)
+        : leavesRaw.filter((l) =>
+            juniorNames.some((n) => n.toLowerCase() === (l.name || "").trim().toLowerCase())
+          ),
+    [liveData.isApiMode, leavesRaw, juniorNames]
   );
 
   const rankedSquad = React.useMemo(() => {
@@ -457,11 +491,21 @@ export default function SeniorDashboardPage() {
   );
 
   // Handlers
-  const handleTogglePunch = () => {
+  const handleTogglePunch = async () => {
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
+    if (liveData.isApiMode) {
+      try {
+        const nextKind = livePunch.isClockedIn ? "check_out" : "check_in";
+        await liveData.recordLivePunch(nextKind);
+        showToast(nextKind === "check_out" ? `Clocked out at ${nowTime}` : `Clocked in at ${nowTime}`);
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : "Could not record punch.");
+      }
+      return;
+    }
     const todayStr = "20 Jun 2035";
     const fullAtt = getCollection<AttendanceRecord[]>("db_attendance", initialAttendance);
 
@@ -557,7 +601,14 @@ export default function SeniorDashboardPage() {
     showToast(`Sent peer kudos to ${name}!`);
   };
 
-  const handleToggleTask = (id: string) => {
+  const handleToggleTask = async (id: string) => {
+    if (liveData.isApiMode) {
+      const target = liveData.tasks.find((t) => t.id === id);
+      if (target) {
+        await liveData.toggleLiveTask(target.id, target.version, !target.completed);
+      }
+      return;
+    }
     const next = tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
     setTasks(next);
     localStorage.setItem(`db_senior_tasks_${selfId}`, JSON.stringify(next));

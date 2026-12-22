@@ -1,5 +1,8 @@
 import * as React from "react"
 import { useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../api/queryKeys";
+import { fetchNotifications, markNotificationRead } from "../../api/timeCollab";
 import { 
   Search, 
   Bell, 
@@ -82,12 +85,53 @@ export function Header({
   }, []);
 
   const navigate = useNavigate();
-  const { user, logout, switchRole, canView, canManage, canApprove } = useAuth();
+  const {
+    user,
+    logout,
+    switchRole,
+    isApiMode,
+    memberships,
+    activeOrgId,
+    switchOrg,
+    canView,
+    canManage,
+    canApprove,
+  } = useAuth();
+  const queryClient = useQueryClient();
+  const [isOpenOrgSwitch, setIsOpenOrgSwitch] = React.useState(false);
   const { openApplyLeave, openFixPunch, openAddTask } = useGlobalModals();
   const canOpenRoles = canManage("roles") || canView("roles");
   const canOpenOrgSettings = canManage("roles");
 
+  const liveNotifsQuery = useQuery({
+    queryKey:
+      activeOrgId && user?.id
+        ? queryKeys.notifications(activeOrgId, user.id)
+        : ["notifications", "none"],
+    queryFn: () => fetchNotifications(activeOrgId!),
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+    staleTime: 15_000,
+  });
+
+  const markNotifMutation = useMutation({
+    mutationFn: async (notifId: string) => {
+      if (!activeOrgId) return;
+      await markNotificationRead(activeOrgId, notifId);
+    },
+    onSuccess: () => {
+      if (activeOrgId && user?.id) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications(activeOrgId, user.id),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.dashboard(activeOrgId, user.id),
+        });
+      }
+    },
+  });
+
   const pendingActionAlerts = React.useMemo(() => {
+    if (isApiMode) return [];
     const roleId = user?.roleId ?? "hr_manager";
     const identity = ROLE_IDENTITY[roleId];
     const selfId = identity?.employeeId || "";
@@ -173,18 +217,30 @@ export function Header({
     }
 
     return items;
-  }, [user?.roleId, leavesRaw, attendanceRaw, canView, canApprove]);
+  }, [isApiMode, user?.roleId, leavesRaw, attendanceRaw, canView, canApprove]);
 
   const isSystemAdmin = user?.roleId === "system_admin";
 
   const roleFilteredFlyoutNotifications = React.useMemo(() => {
+    if (isApiMode) {
+      return (liveNotifsQuery.data?.items ?? []).map((n) => ({
+        id: n.id,
+        title: `${n.title}${n.summary ? ` — ${n.summary}` : ""}`,
+        category: n.category === "leave" || n.category === "attendance" ? "requests" : n.category,
+        time: new Date(n.created_at).toLocaleDateString(),
+        unread: n.unread,
+        link: n.action_href,
+        avatar:
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23E4F2D3'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%230E4D41'/%3E%3Cpath d='M14 54c3-10 11-15 18-15s15 5 18 15' fill='%230E4D41'/%3E%3C/svg%3E",
+      }));
+    }
     // Targeted items (payroll approvals, payslips, claim decisions) only reach their recipient
     const mine = flyoutNotifications.filter((n) => isNotificationFor(n, user?.roleId));
     if (!isSystemAdmin) return mine;
     return mine.filter(
       (n) => n.category === "system" || n.category === "billing"
     );
-  }, [flyoutNotifications, isSystemAdmin, user?.roleId]);
+  }, [isApiMode, liveNotifsQuery.data?.items, flyoutNotifications, isSystemAdmin, user?.roleId]);
 
   const unreadFlyoutCount = roleFilteredFlyoutNotifications.filter((n) => n.unread).length;
   const totalBellCount = unreadFlyoutCount + pendingActionAlerts.length;
@@ -358,34 +414,36 @@ export function Header({
                       </button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOpenQuickActions(false);
-                      openAddTask(
-                        isSystemAdmin
-                          ? {
-                              storageKey: "db_admin_tasks_EMP-0312",
-                              titleLabel: "Add Admin Task",
-                              subtitleLabel: "Create admin or team checklist item",
-                            }
-                          : undefined
-                      );
-                    }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#F8FCF3] text-left transition-colors cursor-pointer border-none bg-transparent"
-                  >
-                    <span className="h-8 w-8 rounded-lg bg-slate-100 text-[#203430] flex items-center justify-center shrink-0">
-                      <CheckSquare className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[12.5px] font-bold text-[#203430]">
-                        {isSystemAdmin ? "Add Admin Task" : "Add Task"}
+                  {(!isApiMode || canView("attendance") || canView("leave")) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOpenQuickActions(false);
+                        openAddTask(
+                          isSystemAdmin
+                            ? {
+                                storageKey: "db_admin_tasks_EMP-0312",
+                                titleLabel: "Add Admin Task",
+                                subtitleLabel: "Create admin or team checklist item",
+                              }
+                            : undefined
+                        );
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#F8FCF3] text-left transition-colors cursor-pointer border-none bg-transparent"
+                    >
+                      <span className="h-8 w-8 rounded-lg bg-slate-100 text-[#203430] flex items-center justify-center shrink-0">
+                        <CheckSquare className="h-4 w-4" />
                       </span>
+                      <span className="min-w-0">
+                        <span className="block text-[12.5px] font-bold text-[#203430]">
+                          {isSystemAdmin ? "Add Admin Task" : "Add Task"}
+                        </span>
                       <span className="block text-[10.5px] text-[#63716E] truncate">
                         Create checklist item
                       </span>
                     </span>
                   </button>
+                  )}
                 </div>
               </>
             )}
@@ -593,6 +651,12 @@ export function Header({
                     <button 
                       type="button"
                       onClick={() => {
+                        if (isApiMode) {
+                          roleFilteredFlyoutNotifications
+                            .filter((n) => n.unread)
+                            .forEach((n) => markNotifMutation.mutate(String(n.id)));
+                          return;
+                        }
                         const updated = flyoutNotifications.map(n => ({ ...n, unread: false }));
                         setFlyoutNotifications(updated);
                         saveCollection("db_notifications", updated);
@@ -696,9 +760,13 @@ export function Header({
                                 item.unread ? "bg-[#d4e7d8]/10" : "bg-white"
                               )}
                               onClick={() => {
-                                const updated = flyoutNotifications.map(n => n.id === item.id ? { ...n, unread: false } : n);
-                                setFlyoutNotifications(updated);
-                                saveCollection("db_notifications", updated);
+                                if (isApiMode) {
+                                  if (item.unread) markNotifMutation.mutate(String(item.id));
+                                } else {
+                                  const updated = flyoutNotifications.map(n => n.id === item.id ? { ...n, unread: false } : n);
+                                  setFlyoutNotifications(updated);
+                                  saveCollection("db_notifications", updated);
+                                }
                                 if (item.link) {
                                   setIsOpenNotifications(false);
                                   navigate(item.link);
@@ -915,15 +983,59 @@ export function Header({
                   </div>
                   )}
 
-                  <button 
-                    onClick={() => {
-                      setIsOpenProfile(false);
-                    }}
-                    className="flex items-center gap-3.5 w-full px-4.5 py-2.5 rounded-xl hover:bg-slate-50 text-left transition-colors font-medium text-sm text-slate-600 hover:text-slate-900"
-                  >
-                    <RefreshCw className="h-4.5 w-4.5 text-slate-400" />
-                    <span>Switch Workspace</span>
-                  </button>
+                  {isApiMode && memberships.length > 0 && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setIsOpenOrgSwitch(!isOpenOrgSwitch)}
+                        className="flex items-center justify-between w-full px-4.5 py-2.5 rounded-xl hover:bg-slate-50 text-left transition-colors font-medium text-sm text-slate-600 hover:text-slate-900"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          <RefreshCw className="h-4.5 w-4.5 text-slate-400" />
+                          <span>Switch Workspace</span>
+                        </div>
+                        <ChevronRight className={cn("h-4 w-4 text-slate-400 transition-transform", isOpenOrgSwitch && "rotate-90")} />
+                      </button>
+                      {isOpenOrgSwitch && (
+                        <div className="mx-2 mb-2 rounded-xl border border-slate-100 bg-slate-50 p-1.5 space-y-0.5 max-h-44 overflow-y-auto">
+                          {memberships.map((m) => (
+                            <button
+                              key={m.org_id}
+                              type="button"
+                              onClick={() => {
+                                void switchOrg(m.org_id).then(() => {
+                                  setIsOpenOrgSwitch(false);
+                                  setIsOpenProfile(false);
+                                  navigate("/");
+                                });
+                              }}
+                              className={cn(
+                                "w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors",
+                                activeOrgId === m.org_id
+                                  ? "bg-[#0E4D41] text-white"
+                                  : "text-slate-600 hover:bg-white"
+                              )}
+                            >
+                              {m.org_name}
+                              <span className="block text-[10px] font-medium opacity-70">{m.org_slug}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {!isApiMode && (
+                    <button
+                      onClick={() => {
+                        setIsOpenProfile(false);
+                      }}
+                      className="flex items-center gap-3.5 w-full px-4.5 py-2.5 rounded-xl hover:bg-slate-50 text-left transition-colors font-medium text-sm text-slate-600 hover:text-slate-900"
+                    >
+                      <RefreshCw className="h-4.5 w-4.5 text-slate-400" />
+                      <span>Switch Workspace</span>
+                    </button>
+                  )}
 
                   <button 
                     onClick={() => {

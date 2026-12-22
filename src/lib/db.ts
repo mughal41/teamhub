@@ -144,6 +144,7 @@ export interface AttendanceRecord {
   forwardedTo: string;
   forwardedStatus: string; // "None" | "Pending" | "Approved" | "Rejected"
   hrApprovalStatus: string; // "None" | "Pending" | "Approved" | "Rejected"
+  lateMinutes?: number;
   reasonCategory?: "Machine Error" | "Power Issue" | "Other" | string;
   requestedIn?: string;
   requestedOut?: string;
@@ -614,6 +615,7 @@ export const initialEmployees: Employee[] = [
     avatar:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
     joinDate: "05 Sep 2032",
+    contractEndDate: "2035-07-25",
     email: "jacob.yuen@teamhub.io",
     phone: "+1 (555) 439-0129",
     location: "Denver, CO",
@@ -644,6 +646,7 @@ export const initialEmployees: Employee[] = [
     avatar:
       "https://images.unsplash.com/photo-1554151228-14d9def656e4?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
     joinDate: "10 May 2035",
+    contractEndDate: "2035-07-02",
     email: "sara.kim@teamhub.io",
     phone: "+1 (555) 914-7723",
     location: "San Jose, CA",
@@ -674,6 +677,7 @@ export const initialEmployees: Employee[] = [
     avatar:
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
     joinDate: "06 Apr 2035",
+    contractEndDate: "2035-07-18",
     email: "anya.rodriguez@teamhub.io",
     phone: "+1 (555) 521-8890",
     location: "New York, NY",
@@ -689,6 +693,7 @@ export const initialEmployees: Employee[] = [
     avatar:
       "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
     joinDate: "27 Jun 2032",
+    contractEndDate: "2035-08-10",
     email: "kelvin.yu@teamhub.io",
     phone: "+1 (555) 347-6612",
     location: "Dallas, TX",

@@ -32,6 +32,7 @@ import FinanceReportsPage from "./views/FinanceReportsPage";
 import AuditLogPage from "./views/AuditLogPage";
 import MyPayPage from "./views/MyPayPage";
 import { initDB } from "./lib/db";
+import { DEMO_MODE } from "./lib/appConfig";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { GlobalModalsProvider } from "./context/GlobalModalsContext";
 import { ProtectedRoute, GuestOnly } from "./components/auth/ProtectedRoute";
@@ -58,7 +59,9 @@ function RoleDashboardHome() {
 
 export default function App() {
   React.useEffect(() => {
-    initDB();
+    if (DEMO_MODE) {
+      initDB();
+    }
   }, []);
 
   return (
@@ -131,16 +134,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          {/* Legacy Employee Home / Dashboard route commented out — EmployeeDashboardPage is now the finalized default home for the employee role
-          <Route
-            path="/legacy-dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          */}
+          <Route path="/legacy-dashboard" element={<Navigate to="/" replace />} />
           <Route
             path="/inbox"
             element={

@@ -21,6 +21,16 @@ import {
   Milestone
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "../../context/AuthContext";
+import {
+  fetchPerformanceReviewDetail,
+  publishPerformanceReview,
+  upsertReviewAnswer,
+} from "../../api/hiringReviews";
+import { queryKeys } from "../../api/queryKeys";
+import { queryClient } from "../../api/queryClient";
+import { ApiError } from "../../api/client";
 
 interface ReviewWorkflowProps {
   employee: {
@@ -29,14 +39,17 @@ interface ReviewWorkflowProps {
     role: string;
     subRole: string;
     avatar: string;
-    score: number;
-    teamwork: number;
-    quality: number;
-    problem: number;
-    time: number;
+    score?: number | null;
+    teamwork?: number | null;
+    quality?: number | null;
+    problem?: number | null;
+    time?: number | null;
     lastMonthly?: string;
     lastQuarterly?: string;
     lastAnnual?: string;
+    reviewId?: string;
+    assignmentId?: string;
+    reviewVersion?: number;
   };
   selectedPeriod: "monthly" | "quarterly" | "annual";
   onCancel: () => void;
@@ -44,9 +57,25 @@ interface ReviewWorkflowProps {
 }
 
 export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSuccess }: ReviewWorkflowProps) {
+  const { user, activeOrgId, isApiMode, hasCapability } = useAuth();
+  const orgId = activeOrgId ?? "";
+  const actorId = user?.id ?? "";
+  const reviewId = employee.reviewId || "";
+  const assignmentId = employee.assignmentId || "";
+  const canPublishCycle = !isApiMode || hasCapability("performance.cycle.manage");
+  const canSubmitReview = !isApiMode || hasCapability("performance.review");
+
   const [activePhase, setActivePhase] = React.useState<1 | 2 | 3>(1); // 1: Lead, 2: Manager, 3: HR
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [draftSavedToast, setDraftSavedToast] = React.useState(false);
+  const [apiErrorMsg, setApiErrorMsg] = React.useState<string | null>(null);
+  const hydratedRef = React.useRef(false);
+
+  const detailQuery = useQuery({
+    queryKey: queryKeys.performanceReviewDetail(orgId, actorId, reviewId),
+    queryFn: () => fetchPerformanceReviewDetail(orgId, reviewId),
+    enabled: Boolean(isApiMode && orgId && actorId && reviewId),
+  });
 
   // Phase 1 Form State
   const [techRating, setTechRating] = React.useState<number>(4);
@@ -95,27 +124,124 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
     ? "Quarterly Performance Audit" 
     : "Comprehensive Annual Review";
 
-  const cyclePeriodLabel = selectedPeriod === "monthly" ? "May 2026" : selectedPeriod === "quarterly" ? "Q2 2026" : "H1 2026";
+  const cyclePeriodLabel = detailQuery.data?.period_label || (selectedPeriod === "monthly" ? "May 2026" : selectedPeriod === "quarterly" ? "Q2 2026" : "H1 2026");
 
-  const handleSaveDraft = () => {
+  React.useEffect(() => {
+    if (!isApiMode || hydratedRef.current || !detailQuery.data) return;
+    const myAns = detailQuery.data.answers?.find((a) =>
+      assignmentId ? a.assignment_id === assignmentId : true
+    );
+    if (myAns) {
+      const sc = myAns.scores as Record<string, unknown>;
+      if (typeof sc.quality === "number") setTechRating(Math.round(sc.quality));
+      if (typeof sc.teamwork === "number") setCollabRating(Math.round(sc.teamwork));
+      if (typeof sc.time_management === "number") setTimeRating(Math.round(sc.time_management));
+      if (typeof sc.problem_solving === "number") setStratRating(Math.round(sc.problem_solving));
+      if (myAns.shared_comment) setTechComment(myAns.shared_comment);
+      if (myAns.private_comment) setOrgComment(myAns.private_comment);
+    }
+    hydratedRef.current = true;
+  }, [isApiMode, detailQuery.data, assignmentId]);
+
+  const handleSaveDraft = async () => {
+    setApiErrorMsg(null);
+    if (isApiMode) {
+      if (!reviewId || !assignmentId || !canSubmitReview) {
+        setApiErrorMsg("No active reviewer assignment found for draft submission.");
+        return;
+      }
+      try {
+        await upsertReviewAnswer(orgId, reviewId, {
+          assignment_id: assignmentId,
+          scores: {
+            teamwork: Number(collabRating),
+            quality: Number(techRating),
+            problem_solving: Number(stratRating),
+            time_management: Number(timeRating),
+          },
+          shared_comment: techComment || collabComment || "Draft performance evaluation",
+          private_comment: orgComment || "",
+          is_draft: true,
+        });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.performanceReviewDetail(orgId, actorId, reviewId),
+        });
+      } catch (err) {
+        setApiErrorMsg(err instanceof ApiError ? err.message : "Failed to save draft.");
+        return;
+      }
+    }
     setDraftSavedToast(true);
     setTimeout(() => setDraftSavedToast(false), 3000);
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    setApiErrorMsg(null);
+    if (isApiMode) {
+      if (!reviewId) return;
+      setIsPublishing(true);
+      try {
+        if (assignmentId && canSubmitReview) {
+          await upsertReviewAnswer(orgId, reviewId, {
+            assignment_id: assignmentId,
+            scores: {
+              teamwork: Number(((collabRating + stakeRating) / 2).toFixed(2)),
+              quality: Number(((techRating + orgRating) / 2).toFixed(2)),
+              problem_solving: Number(((stratRating + pdpRating) / 2).toFixed(2)),
+              time_management: Number(((timeRating + budgetRating) / 2).toFixed(2)),
+            },
+            shared_comment: techComment || collabComment || "Submitted performance review.",
+            private_comment: orgComment || "",
+            is_draft: false,
+          });
+        }
+        const tw = Number(((collabRating + stakeRating) / 2).toFixed(2));
+        const ql = Number(((techRating + orgRating) / 2).toFixed(2));
+        const ps = Number(((stratRating + pdpRating) / 2).toFixed(2));
+        const tm = Number(((timeRating + budgetRating) / 2).toFixed(2));
+        if (canPublishCycle) {
+          const freshDetail = await fetchPerformanceReviewDetail(orgId, reviewId);
+          const latestVersion = freshDetail.version ?? detailQuery.data?.version ?? employee.reviewVersion ?? 1;
+          await publishPerformanceReview(orgId, reviewId, latestVersion, {
+            rating_label: finalRatingDropdown,
+            overall_score: finalConsolidatedScore,
+            public_summary:
+              techComment || `${employee.name} completed ${cyclePeriodLabel} evaluation.`,
+            private_calibration_note: orgComment || "",
+          });
+        }
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.orgScope(orgId, actorId),
+        });
+        setIsPublishing(false);
+        onPublishSuccess({
+          ...employee,
+          score: finalConsolidatedScore,
+          teamwork: tw,
+          quality: ql,
+          problem: ps,
+          time: tm,
+        });
+      } catch (err) {
+        setIsPublishing(false);
+        setApiErrorMsg(err instanceof ApiError ? err.message : "Failed to submit performance review.");
+      }
+      return;
+    }
+
     setIsPublishing(true);
-    
+
     // Simulate real system calculation and publishing latencies
     setTimeout(() => {
       setIsPublishing(false);
-      
+
       const updatedEmployee = {
         ...employee,
         score: finalConsolidatedScore,
-        teamwork: parseFloat(((employee.teamwork + collabRating + stakeRating) / 3).toFixed(1)),
-        quality: parseFloat(((employee.quality + techRating + budgetRating) / 3).toFixed(1)),
-        problem: parseFloat(((employee.problem + stratRating) / 2).toFixed(1)),
-        time: parseFloat(((employee.time + timeRating + budgetRating) / 3).toFixed(1)),
+        teamwork: parseFloat((((employee.teamwork ?? 4) + collabRating + stakeRating) / 3).toFixed(1)),
+        quality: parseFloat((((employee.quality ?? 4) + techRating + budgetRating) / 3).toFixed(1)),
+        problem: parseFloat((((employee.problem ?? 4) + stratRating) / 2).toFixed(1)),
+        time: parseFloat((((employee.time ?? 4) + timeRating + budgetRating) / 3).toFixed(1)),
         lastMonthly: selectedPeriod === "monthly" ? "2026-06-03" : employee.lastMonthly,
         lastQuarterly: selectedPeriod === "quarterly" ? "2026-06-03" : employee.lastQuarterly,
         lastAnnual: selectedPeriod === "annual" ? "2026-06-03" : employee.lastAnnual,
@@ -130,7 +256,12 @@ export function ReviewWorkflow({ employee, selectedPeriod, onCancel, onPublishSu
       {draftSavedToast && (
         <div className="fixed top-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-auto z-50 bg-[#203430] text-white px-4 py-3 rounded-xl shadow-xl border border-[#0E4D41] flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
           <Check className="h-4 w-4 text-[#35BFA3] shrink-0" />
-          <span>Draft saved successfully in workspace memory.</span>
+          <span>{isApiMode ? "Draft saved to performance review workspace." : "Draft saved successfully in workspace memory."}</span>
+        </div>
+      )}
+      {apiErrorMsg && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-[#B42318]">
+          {apiErrorMsg}
         </div>
       )}
 

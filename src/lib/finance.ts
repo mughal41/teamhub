@@ -34,9 +34,16 @@ import {
   isPeriodClosed,
 } from "./cycle";
 
+import {
+  claimMatchesQuotaPeriod,
+  getOperationalTodayISO,
+  resolveMedicalQuotaRule,
+  type QuotaPeriod,
+} from "./policyRules";
+
 export const INCREMENTS_KEY = "db_increments";
 export const MEDICAL_CLAIMS_KEY = "db_medical_claims";
-const FINANCE_SEED_FLAG = "db_finance_v2";
+const FINANCE_SEED_FLAG = "db_finance_v3";
 
 /** Current payroll cycle and benefit year — derived from paid runs (see cycle.ts) */
 export const CURRENT_CYCLE = (): string => currentCycleLabel();
@@ -74,7 +81,11 @@ export function incrementBudgetUsed(list: IncrementRequest[], year: string = cur
 }
 
 export type IncrementType = "Annual" | "Promotion" | "Performance" | "Market Adjustment";
-export type IncrementStatus = "Pending" | "Approved" | "Rejected";
+export type IncrementStatus = "Pending" | "Pending HR" | "Pending Finance" | "Approved" | "Rejected";
+
+export function isIncrementPending(status: IncrementStatus): boolean {
+  return status === "Pending" || status === "Pending HR" || status === "Pending Finance";
+}
 
 export interface IncrementRequest {
   id: string;
@@ -88,6 +99,9 @@ export interface IncrementRequest {
   requestedByRole: string;
   submittedOn: string;
   status: IncrementStatus;
+  hrReviewedBy?: string;
+  hrReviewedOn?: string;
+  hrComment?: string;
   reviewedBy?: string;
   reviewedOn?: string;
   financeComment?: string;
@@ -101,7 +115,17 @@ export type ClaimCategory =
   | "Medicines"
   | "Maternity";
 
-export type ClaimStatus = "Pending" | "Approved" | "Rejected" | "Reimbursed";
+export type ClaimStatus =
+  | "Pending"
+  | "Pending HR"
+  | "Pending Finance"
+  | "Approved"
+  | "Rejected"
+  | "Reimbursed";
+
+export function isClaimPending(status: ClaimStatus): boolean {
+  return status === "Pending" || status === "Pending HR" || status === "Pending Finance";
+}
 
 export interface MedicalClaim {
   id: string;
@@ -111,12 +135,18 @@ export interface MedicalClaim {
   provider: string;
   description: string;
   amount: number;
+  /** Original receipt bill total before selecting full / half / partial coverage */
+  receiptAmount?: number;
+  coverageMode?: "full" | "half" | "partial";
   approvedAmount?: number;
   receiptName?: string;
-  /** The receipt file itself (data URL, ≤ 1 MB) */
+  /** The receipt file itself (data URL, <= 1 MB) */
   receiptDataUrl?: string;
   submittedOn: string;
   status: ClaimStatus;
+  hrReviewedBy?: string;
+  hrReviewedOn?: string;
+  hrComment?: string;
   reviewedBy?: string;
   reviewedOn?: string;
   financeComment?: string;
@@ -142,14 +172,46 @@ export const CLAIM_CATEGORIES: ClaimCategory[] = [
   "Maternity",
 ];
 
-/** Yearly medical reimbursement limit by employment type */
-export function getMedicalLimit(employmentType: string | undefined): number {
-  const t = String(employmentType || "").toLowerCase();
-  if (t.includes("full")) return 2000;
-  if (t.includes("part")) return 1000;
+/** Medical reimbursement limit resolved from configurable quota rules (monthly/quarterly/annual). */
+export function getMedicalLimit(empOrType: Employee | string | undefined): number {
+  if (empOrType && typeof empOrType === "object") {
+    return resolveMedicalQuotaRule(empOrType).limitAmount;
+  }
+  const t = String(empOrType || "").toLowerCase();
+  if (t.includes("full")) return 2400;
+  if (t.includes("part")) return 400;
   if (t.includes("intern")) return 500;
   if (t.includes("freelance")) return 300;
-  return 1000;
+  return 1200;
+}
+
+export function getMedicalQuotaSummary(
+  employee: Employee,
+  claims?: MedicalClaim[],
+  referenceDateISO: string = getOperationalTodayISO()
+): {
+  ruleName: string;
+  period: QuotaPeriod;
+  limit: number;
+  used: number;
+  remaining: number;
+} {
+  const rule = resolveMedicalQuotaRule(employee);
+  const used = (claims || getMedicalClaims())
+    .filter(
+      (c) =>
+        c.employeeId === employee.id &&
+        (c.status === "Approved" || c.status === "Reimbursed") &&
+        claimMatchesQuotaPeriod(c.claimDate, rule.period, referenceDateISO)
+    )
+    .reduce((sum, c) => sum + (c.approvedAmount ?? c.amount), 0);
+  return {
+    ruleName: rule.name,
+    period: rule.period,
+    limit: rule.limitAmount,
+    used,
+    remaining: Math.max(0, rule.limitAmount - used),
+  };
 }
 
 export function formatToday(): string {
@@ -243,11 +305,11 @@ function buildSeedIncrements(): IncrementRequest[] {
   const employees = getEmployees();
   type SeedRow = Omit<IncrementRequest, "currentSalary" | "proposedSalary"> & { pct: number };
   const rows: SeedRow[] = [
-    { id: "INC-1008", employeeId: "EMP-0320", type: "Annual", pct: 6, effectiveDate: "01 Jul 2035", reason: "Annual revision for the Finance manager — needs a second signatory (HR manager).", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "19 Jun 2035", status: "Pending" },
-    { id: "INC-1007", employeeId: "EMP-0178", type: "Performance", pct: 8, effectiveDate: "01 Jul 2035", reason: "Top performer in Q2 review (score 90/100); led the design-system rollout.", requestedBy: "Sara Kim", requestedByRole: "Team lead", submittedOn: "18 Jun 2035", status: "Pending" },
-    { id: "INC-1006", employeeId: "EMP-0289", type: "Promotion", pct: 12, effectiveDate: "01 Jul 2035", reason: "Promoted from HR Officer to Senior HR Officer after onboarding programme results.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "16 Jun 2035", status: "Pending" },
-    { id: "INC-1005", employeeId: "EMP-0159", type: "Annual", pct: 5, effectiveDate: "01 Jul 2035", reason: "Annual revision — completed 1 year; meets expectations.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "15 Jun 2035", status: "Pending" },
-    { id: "INC-1004", employeeId: "EMP-0275", type: "Market Adjustment", pct: 10, effectiveDate: "01 Jul 2035", reason: "Salary below market band for Graphic Designer; retention risk flagged.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "12 Jun 2035", status: "Pending" },
+    { id: "INC-1008", employeeId: "EMP-0320", type: "Annual", pct: 6, effectiveDate: "01 Jul 2035", reason: "Annual revision for the Finance manager — needs a second signatory (HR manager).", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "19 Jun 2035", status: "Pending Finance" },
+    { id: "INC-1007", employeeId: "EMP-0178", type: "Performance", pct: 8, effectiveDate: "01 Jul 2035", reason: "Top performer in Q2 review (score 90/100); led the design-system rollout.", requestedBy: "Sara Kim", requestedByRole: "Team lead", submittedOn: "18 Jun 2035", status: "Pending HR" },
+    { id: "INC-1006", employeeId: "EMP-0289", type: "Promotion", pct: 12, effectiveDate: "01 Jul 2035", reason: "Promoted from HR Officer to Senior HR Officer after onboarding programme results.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "16 Jun 2035", status: "Pending Finance", hrReviewedBy: "Olivia Mason", hrReviewedOn: "17 Jun 2035", hrComment: "Verified promotion criteria — forwarded to Finance Officer." },
+    { id: "INC-1005", employeeId: "EMP-0159", type: "Annual", pct: 5, effectiveDate: "01 Jul 2035", reason: "Self-requested annual revision after completing 3-year tenure milestone.", requestedBy: "Kelvin Yu", requestedByRole: "Employee", submittedOn: "15 Jun 2035", status: "Pending HR" },
+    { id: "INC-1004", employeeId: "EMP-0275", type: "Market Adjustment", pct: 10, effectiveDate: "01 Jul 2035", reason: "Salary below market band for Graphic Designer; retention risk flagged.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "12 Jun 2035", status: "Pending Finance", hrReviewedBy: "Olivia Mason", hrReviewedOn: "13 Jun 2035", hrComment: "Market benchmark attached — forwarded to Finance." },
     { id: "INC-1003", employeeId: "EMP-0115", type: "Annual", pct: 4, effectiveDate: "01 Jun 2035", reason: "Annual revision for site supervisors.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "20 May 2035", status: "Approved", reviewedBy: "Farah Nabila", reviewedOn: "24 May 2035", financeComment: "Within annual revision budget." },
     { id: "INC-1002", employeeId: "EMP-0356", type: "Performance", pct: 15, effectiveDate: "01 Jun 2035", reason: "Customer satisfaction score improvement.", requestedBy: "Olivia Mason", requestedByRole: "HR manager", submittedOn: "18 May 2035", status: "Rejected", reviewedBy: "Farah Nabila", reviewedOn: "22 May 2035", financeComment: "Exceeds the 10% performance cap; resubmit at 8% next cycle." },
   ];
@@ -269,11 +331,11 @@ function buildSeedIncrements(): IncrementRequest[] {
 }
 
 const SEED_CLAIMS: MedicalClaim[] = [
-  { id: "MED-2042", employeeId: "EMP-0320", category: "OPD", claimDate: "16 Jun 2035", provider: "CityCare Clinic", description: "Follow-up consultation and prescription.", amount: 90, receiptName: "citycare-0616.pdf", submittedOn: "17 Jun 2035", status: "Pending" },
-  { id: "MED-2041", employeeId: "EMP-0312", category: "Hospitalization", claimDate: "14 Jun 2035", provider: "St. Mary General Hospital", description: "2-day admission for viral fever, room and lab charges.", amount: 850, receiptName: "hospital-invoice-0614.pdf", submittedOn: "17 Jun 2035", status: "Pending" },
-  { id: "MED-2040", employeeId: "EMP-0178", category: "OPD", claimDate: "12 Jun 2035", provider: "CityCare Clinic", description: "General physician consultation and blood test.", amount: 120, receiptName: "citycare-receipt.pdf", submittedOn: "13 Jun 2035", status: "Pending" },
-  { id: "MED-2039", employeeId: "EMP-0275", category: "Dental", claimDate: "10 Jun 2035", provider: "BrightSmile Dental", description: "Root canal treatment (first sitting).", amount: 420, receiptName: "brightsmile-0610.jpg", submittedOn: "11 Jun 2035", status: "Pending" },
-  { id: "MED-2038", employeeId: "EMP-0115", category: "Optical", claimDate: "05 Jun 2035", provider: "VisionPlus Opticals", description: "Prescription glasses.", amount: 180, receiptName: "visionplus.pdf", submittedOn: "06 Jun 2035", status: "Approved", approvedAmount: 180, reviewedBy: "Farah Nabila", reviewedOn: "08 Jun 2035", financeComment: "Within optical sub-limit." },
+  { id: "MED-2042", employeeId: "EMP-0320", category: "OPD", claimDate: "16 Jun 2035", provider: "CityCare Clinic", description: "Follow-up consultation and prescription.", receiptAmount: 90, coverageMode: "full", amount: 90, receiptName: "citycare-0616.pdf", submittedOn: "17 Jun 2035", status: "Pending Finance", hrReviewedBy: "Olivia Mason", hrReviewedOn: "18 Jun 2035", hrComment: "Verified consultation bill — forwarded for Finance payout." },
+  { id: "MED-2041", employeeId: "EMP-0312", category: "Hospitalization", claimDate: "14 Jun 2035", provider: "St. Mary General Hospital", description: "2-day admission for viral fever, room and lab charges.", receiptAmount: 850, coverageMode: "half", amount: 425, receiptName: "hospital-invoice-0614.pdf", submittedOn: "17 Jun 2035", status: "Pending HR" },
+  { id: "MED-2040", employeeId: "EMP-0178", category: "OPD", claimDate: "12 Jun 2035", provider: "CityCare Clinic", description: "General physician consultation and blood test.", receiptAmount: 120, coverageMode: "full", amount: 120, receiptName: "citycare-receipt.pdf", submittedOn: "13 Jun 2035", status: "Pending HR" },
+  { id: "MED-2039", employeeId: "EMP-0275", category: "Dental", claimDate: "10 Jun 2035", provider: "BrightSmile Dental", description: "Root canal treatment (first sitting).", receiptAmount: 420, coverageMode: "partial", amount: 250, receiptName: "brightsmile-0610.jpg", submittedOn: "11 Jun 2035", status: "Pending Finance", hrReviewedBy: "Olivia Mason", hrReviewedOn: "12 Jun 2035", hrComment: "Partial dental coverage confirmed; forwarded to Finance." },
+  { id: "MED-2038", employeeId: "EMP-0115", category: "Optical", claimDate: "05 Jun 2035", provider: "VisionPlus Opticals", description: "Prescription glasses.", receiptAmount: 180, coverageMode: "full", amount: 180, receiptName: "visionplus.pdf", submittedOn: "06 Jun 2035", status: "Approved", approvedAmount: 180, reviewedBy: "Farah Nabila", reviewedOn: "08 Jun 2035", financeComment: "Within optical sub-limit." },
   { id: "MED-2037", employeeId: "EMP-0289", category: "Medicines", claimDate: "28 May 2035", provider: "HealthFirst Pharmacy", description: "Monthly prescribed medicines.", amount: 95, receiptName: "pharmacy-may.pdf", submittedOn: "30 May 2035", status: "Reimbursed", approvedAmount: 95, reviewedBy: "Farah Nabila", reviewedOn: "02 Jun 2035", reimbursedOn: "05 Jun 2035", payoutCycle: "May 2035" },
   { id: "MED-2036", employeeId: "EMP-0234", category: "OPD", claimDate: "20 May 2035", provider: "CityCare Clinic", description: "Specialist consultation (ENT).", amount: 150, receiptName: "ent-consult.pdf", submittedOn: "21 May 2035", status: "Reimbursed", approvedAmount: 150, reviewedBy: "Farah Nabila", reviewedOn: "23 May 2035", reimbursedOn: "05 Jun 2035", payoutCycle: "May 2035" },
   { id: "MED-2035", employeeId: "EMP-0356", category: "Optical", claimDate: "15 May 2035", provider: "LuxEye Boutique", description: "Designer sunglasses (non-prescription).", amount: 310, receiptName: "luxeye.pdf", submittedOn: "16 May 2035", status: "Rejected", reviewedBy: "Farah Nabila", reviewedOn: "18 May 2035", financeComment: "Non-prescription eyewear is not covered by the medical policy." },
@@ -527,6 +589,42 @@ export function approveIncrement(
   return updated;
 }
 
+export function forwardIncrementToFinance(
+  id: string,
+  reviewer: string,
+  comment: string
+): IncrementRequest | null {
+  const list = getIncrements();
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx < 0) return null;
+  const req = list[idx];
+  const updated: IncrementRequest = {
+    ...req,
+    status: "Pending Finance",
+    hrReviewedBy: reviewer,
+    hrReviewedOn: formatToday(),
+    hrComment: comment.trim() || "HR initial review passed — forwarded to Finance Officer.",
+  };
+  list[idx] = updated;
+  saveCollection(INCREMENTS_KEY, list);
+  logAudit({
+    module: "Increments",
+    action: "Forwarded increment to Finance",
+    target: `${req.id} · ${findEmployee(req.employeeId)?.name || req.employeeId}`,
+    amount: req.proposedSalary - req.currentSalary,
+    note: updated.hrComment,
+  });
+  notify({
+    title: `Increment ${req.id} forwarded`,
+    description: `${reviewer} forwarded ${findEmployee(req.employeeId)?.name || req.employeeId}'s request to Finance Officer.`,
+    link: "/compensation/increments",
+    actionText: "Decide",
+    category: "requests",
+    recipientRole: "finance_manager",
+  });
+  return updated;
+}
+
 export function rejectIncrement(id: string, reviewer: string, comment: string): IncrementRequest | null {
   const list = getIncrements();
   const idx = list.findIndex((r) => r.id === id);
@@ -545,7 +643,7 @@ export function rejectIncrement(id: string, reviewer: string, comment: string): 
     target: `${list[idx].id} · ${findEmployee(list[idx].employeeId)?.name || list[idx].employeeId}`,
     note: comment,
   });
-  // The requester (HR / team lead) hears the reason and talks to the employee
+  // The requester (HR / team lead / employee) hears the reason
   const requesterId = employeeIdByName(list[idx].requestedBy);
   if (requesterId) {
     notifyEmployee(requesterId, {
@@ -558,7 +656,7 @@ export function rejectIncrement(id: string, reviewer: string, comment: string): 
   return list[idx];
 }
 
-/** HR manager / team lead raise a request; Finance decides it later. */
+/** Employee self-requests, Team Lead recommends, or HR raises a request -> Pending HR -> Pending Finance. */
 export function requestIncrement(input: {
   employeeId: string;
   type: IncrementType;
@@ -567,11 +665,12 @@ export function requestIncrement(input: {
   reason: string;
   requestedBy: string;
   requestedByRole: string;
+  initialStage?: "Pending HR" | "Pending Finance";
 }): IncrementRequest | null {
   const employee = findEmployee(input.employeeId);
   if (!employee) return null;
   const list = getIncrements();
-  if (list.some((r) => r.employeeId === input.employeeId && r.status === "Pending")) return null;
+  if (list.some((r) => r.employeeId === input.employeeId && isIncrementPending(r.status))) return null;
   const nextNum =
     list.reduce((max, r) => Math.max(max, parseInt(r.id.replace(/\D/g, ""), 10) || 0), 1000) + 1;
   const req: IncrementRequest = {
@@ -585,7 +684,7 @@ export function requestIncrement(input: {
     requestedBy: input.requestedBy,
     requestedByRole: input.requestedByRole,
     submittedOn: formatToday(),
-    status: "Pending",
+    status: input.initialStage ?? "Pending HR",
   };
   saveCollection(INCREMENTS_KEY, [req, ...list]);
   logAudit({
@@ -601,13 +700,13 @@ export function requestIncrement(input: {
     link: "/compensation/increments",
     actionText: "Review",
     category: "requests",
-    recipientRole: deciderRole(employee.id),
+    recipientRole: req.status === "Pending Finance" ? deciderRole(employee.id) : "hr_manager",
   });
   return req;
 }
 
 export function hasPendingIncrement(employeeId: string): boolean {
-  return getIncrements().some((r) => r.employeeId === employeeId && r.status === "Pending");
+  return getIncrements().some((r) => r.employeeId === employeeId && isIncrementPending(r.status));
 }
 
 /** Finance-initiated revision: recorded and applied in one step. */
@@ -665,21 +764,23 @@ export function createAndApplyIncrement(input: {
 // Medical claim actions
 // ---------------------------------------------------------------------------
 
-/** Amount already granted (approved or paid) to an employee in the claim year */
+/** Amount already granted (approved or paid) to an employee in their active medical quota period */
 export function getMedicalUsed(employeeId: string, claims?: MedicalClaim[], excludeId?: string): number {
+  const emp = findEmployee(employeeId);
+  const period = emp ? resolveMedicalQuotaRule(emp).period : "annual";
   return (claims || getMedicalClaims())
     .filter(
       (c) =>
         c.employeeId === employeeId &&
         c.id !== excludeId &&
         (c.status === "Approved" || c.status === "Reimbursed") &&
-        c.claimDate.endsWith(CLAIM_YEAR())
+        claimMatchesQuotaPeriod(c.claimDate, period)
     )
     .reduce((sum, c) => sum + (c.approvedAmount ?? c.amount), 0);
 }
 
 export function getMedicalRemaining(employee: Employee, claims?: MedicalClaim[], excludeId?: string): number {
-  return Math.max(0, getMedicalLimit(employee.type) - getMedicalUsed(employee.id, claims, excludeId));
+  return Math.max(0, getMedicalLimit(employee) - getMedicalUsed(employee.id, claims, excludeId));
 }
 
 function updateClaim(id: string, patch: Partial<MedicalClaim>): MedicalClaim | null {
@@ -689,6 +790,39 @@ function updateClaim(id: string, patch: Partial<MedicalClaim>): MedicalClaim | n
   list[idx] = { ...list[idx], ...patch };
   saveCollection(MEDICAL_CLAIMS_KEY, list);
   return list[idx];
+}
+
+export function forwardClaimToFinance(
+  id: string,
+  reviewer: string,
+  recommendedAmount: number,
+  comment: string
+) {
+  const res = updateClaim(id, {
+    status: "Pending Finance",
+    amount: recommendedAmount,
+    hrReviewedBy: reviewer,
+    hrReviewedOn: formatToday(),
+    hrComment: comment.trim() || "HR verified receipt & quota — forwarded to Finance.",
+  });
+  if (res) {
+    logAudit({
+      module: "Medical",
+      action: "Forwarded medical claim to Finance",
+      target: `${res.id} · ${findEmployee(res.employeeId)?.name || res.employeeId}`,
+      amount: recommendedAmount,
+      note: res.hrComment,
+    });
+    notify({
+      title: `Medical claim ${res.id} forwarded`,
+      description: `${reviewer} forwarded claim (${recommendedAmount}) to Finance Officer.`,
+      link: "/compensation/benefits",
+      actionText: "Decide",
+      category: "requests",
+      recipientRole: deciderRole(res.employeeId),
+    });
+  }
+  return res;
 }
 
 export function approveClaim(id: string, approvedAmount: number, reviewer: string, comment: string) {
@@ -797,17 +931,22 @@ export function submitClaim(input: {
   provider: string;
   description: string;
   amount: number;
+  receiptAmount?: number;
+  coverageMode?: "full" | "half" | "partial";
+  initialStage?: "Pending HR" | "Pending Finance";
   receiptName?: string;
   receiptDataUrl?: string;
 }): MedicalClaim {
   const list = getMedicalClaims();
   const nextNum =
     list.reduce((max, c) => Math.max(max, parseInt(c.id.replace(/\D/g, ""), 10) || 0), 2000) + 1;
+  const { initialStage, ...rest } = input;
+  const stage: ClaimStatus = initialStage ?? "Pending HR";
   const claim: MedicalClaim = {
     id: `MED-${nextNum}`,
-    ...input,
+    ...rest,
     submittedOn: formatToday(),
-    status: "Pending",
+    status: stage,
   };
   saveCollection(MEDICAL_CLAIMS_KEY, [claim, ...list]);
   logAudit({
@@ -815,7 +954,7 @@ export function submitClaim(input: {
     action: "Submitted medical claim",
     target: `${claim.id} · ${findEmployee(claim.employeeId)?.name || claim.employeeId}`,
     amount: claim.amount,
-    note: claim.category,
+    note: `${claim.category}${claim.coverageMode ? ` (${claim.coverageMode})` : ""}`,
   });
   notify({
     title: "New medical claim",
@@ -823,7 +962,7 @@ export function submitClaim(input: {
     link: "/compensation/benefits",
     actionText: "Review",
     category: "requests",
-    recipientRole: deciderRole(claim.employeeId),
+    recipientRole: stage === "Pending Finance" ? deciderRole(claim.employeeId) : "hr_manager",
   });
   return claim;
 }

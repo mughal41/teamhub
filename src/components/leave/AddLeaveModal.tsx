@@ -24,6 +24,20 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_IDENTITY } from "../../lib/roleScope";
 import { TeamHubDatePicker } from "../ui/DatePicker";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../api/queryKeys";
+import { fetchDirectory, fetchMyProfile } from "../../api/people";
+import {
+  createLeaveRequest,
+  fetchHolidays,
+  fetchLeaveBalances,
+  fetchLeaveRequests,
+} from "../../api/timeCollab";
+import { ApiError } from "../../api/client";
+import {
+  UI_LEAVE_TYPE_TO_API,
+  mapApiLeaveRequestToUi,
+} from "../../lib/timeCollabMappers";
 
 function parseYMD(ymd: string): { year: number; month: number; day: number } {
   const parts = ymd.split("-").map(Number);
@@ -88,29 +102,141 @@ export function AddLeaveModal({
   lockedEmployeeId,
   selfServiceMode,
 }: AddLeaveModalProps) {
-  const { user, canManage } = useAuth();
+  const { user, canManage, isApiMode, activeOrgId } = useAuth();
+  const queryClient = useQueryClient();
   const identity = ROLE_IDENTITY[user?.roleId ?? "employee"];
   // Only HR Manager (full leave management) can directly allocate leave for others;
   // all other roles (employee, senior, team_lead, finance_manager) submit self-service requests.
   const canDirectManageLeave = canManage("leave");
   const isSelfMode = selfServiceMode ?? !canDirectManageLeave;
+  const fallbackAvatar =
+    user?.avatar ||
+    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80";
+
+  const apiEnabled = Boolean(isApiMode && isOpen && activeOrgId && user?.id);
+  const myProfileQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.myProfile(activeOrgId!, user!.id)
+      : ["modal-my-profile", "none"],
+    queryFn: () => fetchMyProfile(activeOrgId!),
+    enabled: apiEnabled,
+  });
+
+  const directoryQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.employees(activeOrgId!, user!.id, { limit: 100 } as never)
+      : ["modal-emp-dir", "none"],
+    queryFn: () => fetchDirectory(activeOrgId!, { limit: 100 }),
+    enabled: Boolean(apiEnabled && !isSelfMode),
+  });
+
+  const holidaysQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.holidays(activeOrgId!, user!.id)
+      : ["modal-holidays", "none"],
+    queryFn: () => fetchHolidays(activeOrgId!),
+    enabled: apiEnabled,
+  });
+
+  const apiLeaveRequestsQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.leaveRequests(activeOrgId!, user!.id, {})
+      : ["modal-leave-reqs", "none"],
+    queryFn: () => fetchLeaveRequests(activeOrgId!),
+    enabled: apiEnabled,
+  });
+
+  const apiEmployeeList = React.useMemo(() => {
+    if (!isApiMode) return [] as (Employee & { apiUuid: string })[];
+    const list: (Employee & { apiUuid: string })[] = [];
+    const seen = new Set<string>();
+    const me = myProfileQuery.data;
+    if (me) {
+      seen.add(me.id);
+      list.push({
+        id: me.employee_number || me.id,
+        apiUuid: me.id,
+        name: me.full_name,
+        role: me.job_title || user?.roleLabel || "Employee",
+        dept: me.department_name || me.primary_team_name || "Organization",
+        email: me.work_email,
+        avatar: fallbackAvatar,
+        type: "Full-Time",
+        model: "Hybrid",
+        location: me.location || "Remote",
+        status: "Active",
+        joinDate: me.hire_date || "",
+        joined: me.hire_date,
+      } as Employee & { apiUuid: string });
+    }
+    for (const item of directoryQuery.data?.items ?? []) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      list.push({
+        id: item.employee_number || item.id,
+        apiUuid: item.id,
+        name: item.full_name,
+        role: item.job_title || "Employee",
+        dept: item.department_name || item.primary_team_name || "Organization",
+        email: item.work_email,
+        avatar: fallbackAvatar,
+        type: "Full-Time",
+        model: "Hybrid",
+        location: item.location || "Remote",
+        status: "Active",
+        joinDate: item.hire_date || "",
+        joined: item.hire_date || "",
+      } as Employee & { apiUuid: string });
+    }
+    if (list.length === 0 && user) {
+      list.push({
+        id: "SELF",
+        apiUuid: "",
+        name: user.name,
+        role: user.roleLabel || "Employee",
+        dept: "TeamHub",
+        email: user.email,
+        avatar: fallbackAvatar,
+        type: "Full-Time",
+        model: "Hybrid",
+        location: "Remote",
+        status: "Active",
+        joinDate: "",
+        joined: "",
+      } as Employee & { apiUuid: string });
+    }
+    return list;
+  }, [isApiMode, myProfileQuery.data, directoryQuery.data?.items, user, fallbackAvatar]);
+
   const effectiveLockedId =
-    lockedEmployeeId || (isSelfMode ? identity.employeeId : undefined);
+    lockedEmployeeId ||
+    (isSelfMode
+      ? isApiMode
+        ? apiEmployeeList[0]?.id || "SELF"
+        : identity.employeeId
+      : undefined);
 
   const employees = React.useMemo(() => {
+    if (isApiMode) return apiEmployeeList;
     const stored = getCollection<Employee[]>("db_employees", []);
     return stored.length > 0 ? stored : initialEmployees;
-  }, [isOpen]);
+  }, [isApiMode, apiEmployeeList, isOpen]);
 
   // Form State
+  const defaultDateStr = React.useMemo(
+    () => (isApiMode ? new Date().toISOString().slice(0, 10) : "2035-06-25"),
+    [isApiMode]
+  );
   const [selectedEmpId, setSelectedEmpId] = React.useState<string>("");
   const [empSearchQuery, setEmpSearchQuery] = React.useState<string>("");
   const [isEmpDropdownOpen, setIsEmpDropdownOpen] = React.useState<boolean>(false);
   const [leaveType, setLeaveType] = React.useState<string>("Annual Leave");
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] =
     React.useState<boolean>(false);
-  const [startDate, setStartDate] = React.useState<string>("2035-06-25");
-  const [endDate, setEndDate] = React.useState<string>("2035-06-27");
+  const [startDate, setStartDate] = React.useState<string>(defaultDateStr);
+  const [endDate, setEndDate] = React.useState<string>(
+    isApiMode ? defaultDateStr : "2035-06-27"
+  );
   const [durationMode, setDurationMode] = React.useState<"Full Day" | "Half Day">(
     "Full Day"
   );
@@ -163,9 +289,16 @@ export function AddLeaveModal({
     };
   }, []);
 
-  // Initialize or reset when modal opens
+  const wasOpenRef = React.useRef(false);
+
+  // Initialize or reset only when transitioning from closed -> open (avoid wiping submittedSummary on query refetches)
   React.useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
       if (effectiveLockedId) {
         setSelectedEmpId(effectiveLockedId);
       } else if (employees.length > 0 && !selectedEmpId) {
@@ -175,8 +308,8 @@ export function AddLeaveModal({
       setIsEmpDropdownOpen(false);
       setIsCategoryDropdownOpen(false);
       setLeaveType("Annual Leave");
-      setStartDate("2035-06-25");
-      setEndDate("2035-06-27");
+      setStartDate(isApiMode ? defaultDateStr : "2035-06-25");
+      setEndDate(isApiMode ? defaultDateStr : "2035-06-27");
       setDurationMode("Full Day");
       setReason("");
       setAttachmentName("");
@@ -186,7 +319,16 @@ export function AddLeaveModal({
       setCountdownSec(4);
       setIsSubmitting(false);
     }
-  }, [isOpen, employees, effectiveLockedId]);
+  }, [isOpen, employees, effectiveLockedId, isApiMode, defaultDateStr]);
+
+  React.useEffect(() => {
+    if (!isOpen || submittedSummary) return;
+    if (effectiveLockedId) {
+      setSelectedEmpId(effectiveLockedId);
+    } else if (employees.length > 0 && !selectedEmpId) {
+      setSelectedEmpId(employees[0].id);
+    }
+  }, [isOpen, submittedSummary, effectiveLockedId, employees, selectedEmpId]);
 
   // Auto-close timer when confirmation view is active
   React.useEffect(() => {
@@ -223,16 +365,44 @@ export function AddLeaveModal({
 
   const selectedEmployee =
     employees.find((e) => e.id === selectedEmpId) || employees[0];
+  const selectedApiUuid =
+    isApiMode && selectedEmployee && "apiUuid" in selectedEmployee
+      ? (selectedEmployee as Employee & { apiUuid?: string }).apiUuid
+      : undefined;
 
-  const allLeaves = getCollection<LeaveActivityItem[]>("db_leaves", []);
+  const balancesQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.leaveBalances(activeOrgId!, user!.id, selectedApiUuid || null)
+      : ["modal-balances", "none"],
+    queryFn: () => fetchLeaveBalances(activeOrgId!, selectedApiUuid || undefined),
+    enabled: Boolean(apiEnabled && (!isSelfMode ? Boolean(selectedApiUuid) : true)),
+  });
+
+  const holidayMap = React.useMemo(() => {
+    if (!isApiMode) return COMPANY_PUBLIC_HOLIDAYS;
+    const map: Record<string, string> = {};
+    for (const h of holidaysQuery.data?.items ?? []) {
+      map[h.holiday_date] = h.name;
+    }
+    return map;
+  }, [isApiMode, holidaysQuery.data?.items]);
+
+  const allLeaves = React.useMemo(() => {
+    if (isApiMode) {
+      return (apiLeaveRequestsQuery.data?.items ?? []).map((r) =>
+        mapApiLeaveRequestToUi(r, balancesQuery.data?.balances)
+      );
+    }
+    return getCollection<LeaveActivityItem[]>("db_leaves", []);
+  }, [isApiMode, apiLeaveRequestsQuery.data?.items, balancesQuery.data?.balances]);
 
   // Calculate public holidays inside selected window
   const holidayMatches = React.useMemo(() => {
     const daysInWindow = enumerateYMD(startDate, endDate);
     return daysInWindow
-      .filter((ymd) => Boolean(COMPANY_PUBLIC_HOLIDAYS[ymd]))
-      .map((ymd) => ({ date: ymd, name: COMPANY_PUBLIC_HOLIDAYS[ymd] }));
-  }, [startDate, endDate]);
+      .filter((ymd) => Boolean(holidayMap[ymd]))
+      .map((ymd) => ({ date: ymd, name: holidayMap[ymd] }));
+  }, [startDate, endDate, holidayMap]);
 
   // Proactive schedule conflicts for selected dates
   const conflictSummary = React.useMemo(() => {
@@ -284,7 +454,7 @@ export function AddLeaveModal({
       const day = current.getDay();
       const ymd = formatYMD(current.getFullYear(), current.getMonth(), current.getDate());
       const isWeekend = day === 0 || day === 6;
-      const isHoliday = Boolean(COMPANY_PUBLIC_HOLIDAYS[ymd]);
+      const isHoliday = Boolean(holidayMap[ymd]);
       if (!isWeekend && !isHoliday) {
         count++;
       }
@@ -309,10 +479,31 @@ export function AddLeaveModal({
   const usedDays = getUsedForType(leaveType);
   const matchedTypeConfig =
     LEAVE_TYPES.find((t) => t.id === leaveType) || LEAVE_TYPES[0];
-  const maxQuota = matchedTypeConfig.maxQuota;
-  const availableBalance = Math.max(0, maxQuota - usedDays);
+  const getQuotaForType = (typeId: string) => {
+    if (isApiMode) {
+      const apiType = UI_LEAVE_TYPE_TO_API[typeId];
+      const bal = balancesQuery.data?.balances?.find((b) => b.leave_type === apiType);
+      if (bal) {
+        return {
+          maxQuota: Number(bal.annual_allowance_days),
+          available: Number(bal.available_days),
+          used: Number(bal.used_days) + Number(bal.reserved_days),
+        };
+      }
+    }
+    const cfg = LEAVE_TYPES.find((t) => t.id === typeId) || LEAVE_TYPES[0];
+    const used = getUsedForType(typeId);
+    return {
+      maxQuota: cfg.maxQuota,
+      available: Math.max(0, cfg.maxQuota - used),
+      used,
+    };
+  };
+  const currentQuota = getQuotaForType(leaveType);
+  const maxQuota = currentQuota.maxQuota;
+  const availableBalance = currentQuota.available;
   const projectedRemaining = availableBalance - calculatedDays;
-  const isInsufficient = projectedRemaining < 0;
+  const isInsufficient = projectedRemaining < 0 && leaveType !== "Other Leave";
 
   // Format display period
   const formatPeriodDisplay = () => {
@@ -335,8 +526,9 @@ export function AddLeaveModal({
   const startParts = parseYMD(startDate);
   const endParts = parseYMD(endDate);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     const nextErrors: { dates?: string; reason?: string } = {};
     const nextShake: { dates?: boolean; reason?: boolean } = {};
@@ -368,7 +560,81 @@ export function AddLeaveModal({
         ? "0.5 Day"
         : `${calculatedDays} ${calculatedDays === 1 ? "Day" : "Days"}`;
     const periodLabel = formatPeriodDisplay();
-    const paidType = leaveType === "Casual Leave" ? "Unpaid" : "Paid";
+    const paidType =
+      leaveType === "Casual Leave" || leaveType === "Other Leave" ? "Unpaid" : "Paid";
+
+    if (isApiMode && activeOrgId) {
+      try {
+        await createLeaveRequest(activeOrgId, {
+          employee_id: isSelfMode ? null : selectedApiUuid || null,
+          leave_type: UI_LEAVE_TYPE_TO_API[leaveType] || "annual",
+          start_date: startDate,
+          end_date: endDate,
+          portion: durationMode === "Half Day" ? "half_day_am" : "full_day",
+          reason: reason.trim(),
+        });
+        if (user?.id) {
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.orgScope(activeOrgId, user.id),
+          });
+        }
+        const syntheticRec: LeaveActivityItem = {
+          id: selectedEmployee.id,
+          name: selectedEmployee.name,
+          role: selectedEmployee.role,
+          dept: selectedEmployee.dept,
+          type: leaveType,
+          submit: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          period: periodLabel,
+          duration: durationLabel,
+          reason: reason.trim(),
+          status: "Pending",
+          avatar: selectedEmployee.avatar,
+          remainingQuota: availableBalance,
+          totalQuota: maxQuota,
+          sickLeavesRemaining: getQuotaForType("Sick Leave").available,
+          casualLeavesRemaining: getQuotaForType("Casual Leave").available,
+          annualLeavesRemaining: getQuotaForType("Annual Leave").available,
+          otherLeavesRemaining: getQuotaForType("Other Leave").available,
+          startDate,
+          endDate,
+          forwardedTo: supervisorInfo.name,
+          forwardedStatus: "Pending",
+          comment: reason.trim(),
+          supervisorName: supervisorInfo.name,
+          supervisorRole: supervisorInfo.role,
+          supervisorStatus: "Pending",
+          isHalfDay: durationMode === "Half Day",
+          paidType,
+        };
+        onLeaveAdded?.(syntheticRec);
+        setIsSubmitting(false);
+        if (isSelfMode) {
+          setSubmittedSummary({
+            leaveType,
+            period: periodLabel,
+            duration: durationLabel,
+            paidType,
+            supervisorName: supervisorInfo.name,
+            supervisorRole: supervisorInfo.role,
+            supervisorAvatar: supervisorInfo.avatar,
+          });
+        } else {
+          onClose();
+        }
+      } catch (err) {
+        setIsSubmitting(false);
+        const msg =
+          err instanceof ApiError ? err.message : "Could not submit leave request.";
+        setFieldErrors({ dates: msg });
+        triggerShake({ dates: true });
+      }
+      return;
+    }
 
     const newRecord: LeaveActivityItem = isSelfMode
       ? {
@@ -791,7 +1057,8 @@ export function AddLeaveModal({
                       />
                       <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-[#EBECEB] p-1.5 z-30 space-y-0.5 animate-in fade-in duration-100">
                         {LEAVE_TYPES.map((t) => {
-                          const rem = Math.max(0, t.maxQuota - getUsedForType(t.id));
+                          const qInfo = getQuotaForType(t.id);
+                          const rem = qInfo.available;
                           const isSelected = leaveType === t.id;
                           return (
                             <button
@@ -818,7 +1085,7 @@ export function AddLeaveModal({
                                       : "bg-[#F7F7F7] text-[#63716E]"
                                   )}
                                 >
-                                  {rem}/{t.maxQuota}d
+                                  {rem}/{qInfo.maxQuota}d
                                 </span>
                               </div>
                               {isSelected && (

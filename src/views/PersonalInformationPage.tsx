@@ -15,6 +15,14 @@ import {
 import { EmployeePhotoUploader } from "../components/onboarding/EmployeePhotoUploader"
 import { TeamHubSelect } from "../components/ui/TeamHubSelect"
 import { getCollection, initialEmployees, saveCollection, type Employee } from "../lib/db"
+import { useAuth } from "../context/AuthContext"
+import { LivePersonalInfoView } from "./people/LivePersonalInfoView"
+
+export default function PersonalInformationPage() {
+  const { isApiMode } = useAuth()
+  if (isApiMode) return <LivePersonalInfoView />
+  return <DemoPersonalInformationPage />
+}
 
 /*
 Personal Information JSON Data Format Requirement:
@@ -55,7 +63,7 @@ interface PersonalInfoData {
   joinDate: string
 }
 
-export default function PersonalInformationPage() {
+function DemoPersonalInformationPage() {
   // Load from localStorage or use clear/empty state placeholders
   const [personalInfo, setPersonalInfo] = useState<PersonalInfoData>(() => {
     const saved = localStorage.getItem("db_personal_info")

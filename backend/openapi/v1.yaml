@@ -1,0 +1,5678 @@
+openapi: 3.1.0
+info:
+  title: TeamHub API
+  version: 1.0.0
+  description: Multi-tenant HR management backend contract (Phase 1 Foundation)
+servers:
+  - url: /api/v1
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      responses:
+        "200":
+          description: Process liveness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LivenessResponse"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      responses:
+        "200":
+          description: Service ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+  /auth/csrf:
+    get:
+      operationId: getCsrfToken
+      responses:
+        "200":
+          description: Same-origin CSRF token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsrfTokenResponse"
+  /auth/session:
+    get:
+      operationId: getAuthSessionStatus
+      responses:
+        "200":
+          description: Current browser session status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionStatusResponse"
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated session issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204":
+          description: Session revoked
+  /auth/password-reset-requests:
+    post:
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequestPayload"
+      responses:
+        "202":
+          description: Generic password reset acceptance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedMessageResponse"
+  /auth/password-resets:
+    post:
+      operationId: confirmPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmPayload"
+      responses:
+        "204":
+          description: Password reset completed
+  /auth/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationAcceptPayload"
+      responses:
+        "201":
+          description: Invitation accepted and session issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+  /auth/mfa/setup:
+    post:
+      operationId: setupMfa
+      responses:
+        "200":
+          description: MFA enrollment secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaSetupResponse"
+  /auth/mfa/enable:
+    post:
+      operationId: enableMfa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaEnablePayload"
+      responses:
+        "200":
+          description: MFA enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatusResponse"
+  /auth/mfa/disable:
+    post:
+      operationId: disableMfa
+      responses:
+        "200":
+          description: MFA disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatusResponse"
+  /auth/step-up:
+    post:
+      operationId: stepUpMfa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StepUpPayload"
+      responses:
+        "200":
+          description: Step-up verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StepUpResponse"
+  /auth/sessions:
+    get:
+      operationId: listSessions
+      responses:
+        "200":
+          description: Active sessions for current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionListResponse"
+  /auth/sessions/rotate:
+    post:
+      operationId: rotateSession
+      responses:
+        "200":
+          description: Session rotated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotateSessionResponse"
+  /auth/sessions/revoke-all:
+    post:
+      operationId: revokeAllSessions
+      responses:
+        "204":
+          description: All sessions revoked
+  /auth/sessions/{session_id}/revoke:
+    post:
+      operationId: revokeSession
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Session revoked
+  /auth/switch-org:
+    post:
+      operationId: switchOrg
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwitchOrgRequest"
+      responses:
+        "200":
+          description: Active organization switched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwitchOrgResponse"
+  /me:
+    get:
+      operationId: getMe
+      responses:
+        "200":
+          description: Current authenticated user and memberships
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+  /orgs/{org_id}/context:
+    get:
+      operationId: getOrgContext
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Effective actor capabilities and org configuration revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgContextResponse"
+  /orgs/{org_id}/settings/roles:
+    get:
+      operationId: listRoles
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Role templates and versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleTemplateListResponse"
+    post:
+      operationId: createCustomRole
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomRoleRequest"
+      responses:
+        "201":
+          description: Custom role created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateCustomRoleResponse"
+  /orgs/{org_id}/settings/grants:
+    post:
+      operationId: assignGrant
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignGrantRequest"
+      responses:
+        "201":
+          description: Grant assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignGrantResponse"
+  /orgs/{org_id}/settings/grants/{grant_id}/revoke:
+    post:
+      operationId: revokeGrant
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: grant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeGrantRequest"
+      responses:
+        "204":
+          description: Grant revoked
+  /orgs/{org_id}/settings/config-revisions:
+    get:
+      operationId: listConfigRevisions
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Organization configuration revisions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigRevisionListResponse"
+    post:
+      operationId: createConfigRevision
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConfigRevisionRequest"
+      responses:
+        "201":
+          description: Draft configuration revision created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigRevisionSummary"
+  /orgs/{org_id}/settings/config-revisions/{rev_id}:
+    patch:
+      operationId: updateConfigRevision
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: rev_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConfigRevisionRequest"
+      responses:
+        "200":
+          description: Draft configuration revision updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigRevisionSummary"
+  /orgs/{org_id}/settings/config-revisions/{rev_id}/publish:
+    post:
+      operationId: publishConfigRevision
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: rev_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishConfigRevisionRequest"
+      responses:
+        "200":
+          description: Configuration revision published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigRevisionSummary"
+  /orgs/{org_id}/audit/events:
+    get:
+      operationId: listAdminAuditEvents
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Redacted administrative audit projection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuditListResponse"
+  /orgs/{org_id}/jobs/{job_id}:
+    get:
+      operationId: getJobStatus
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatusResponse"
+  /orgs/{org_id}/org-units:
+    get:
+      operationId: listScopedOrgUnits
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped departments and teams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgUnitsResponse"
+  /orgs/{org_id}/employees:
+    get:
+      operationId: listScopedEmployees
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: department_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: team_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: work_model
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scoped employee directory and shared counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectoryListResponse"
+  /orgs/{org_id}/employees/{employee_id}:
+    get:
+      operationId: getScopedEmployeeDetail
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: employee_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Role-projected employee detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeDetailResponse"
+  /orgs/{org_id}/employees/{employee_id}/assignments:
+    post:
+      operationId: createEmploymentAssignment
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: employee_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmploymentAssignmentRequest"
+      responses:
+        "201":
+          description: Effective-dated assignment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEmploymentAssignmentResponse"
+  /orgs/{org_id}/me/profile:
+    get:
+      operationId: getOwnProfile
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Signed-in actor employee profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeDetailResponse"
+  /orgs/{org_id}/me/profile/contact:
+    patch:
+      operationId: updateOwnContact
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOwnContactRequest"
+      responses:
+        "200":
+          description: Own contact details updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateOwnContactResponse"
+  /orgs/{org_id}/policies/acknowledgments:
+    post:
+      operationId: acknowledgePolicy
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcknowledgePolicyRequest"
+      responses:
+        "201":
+          description: Policy acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcknowledgePolicyResponse"
+  /orgs/{org_id}/files/uploads:
+    post:
+      operationId: initiateFileUpload
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiateUploadRequest"
+      responses:
+        "201":
+          description: Upload reserved in quarantine
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InitiateUploadResponse"
+  /orgs/{org_id}/files/uploads/{file_id}/content:
+    put:
+      operationId: uploadQuarantinedFileBytes
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Bytes written to quarantine storage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadContentResponse"
+  /orgs/{org_id}/files/uploads/{file_id}/complete:
+    post:
+      operationId: completeFileUpload
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteUploadRequest"
+      responses:
+        "202":
+          description: Quarantined upload queued for malware scan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompleteUploadResponse"
+  /orgs/{org_id}/files/uploads/{file_id}/scan-result:
+    post:
+      operationId: submitScanResult
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanCallbackRequest"
+      responses:
+        "200":
+          description: Scan verdict applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanCallbackResponse"
+  /orgs/{org_id}/documents:
+    get:
+      operationId: listScopedDocuments
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: employee_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped document list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentListResponse"
+  /orgs/{org_id}/documents/{document_id}:
+    delete:
+      operationId: deleteScopedDocument
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Document deleted
+  /orgs/{org_id}/documents/{document_id}/download:
+    get:
+      operationId: issueDocumentDownloadUrl
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ttl
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Short-lived signed document download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrlResponse"
+  /orgs/{org_id}/documents/{document_id}/content:
+    get:
+      operationId: downloadDocumentContent
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Private document bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+  /orgs/{org_id}/onboarding/templates:
+    get:
+      operationId: listOnboardingTemplates
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Active onboarding templates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingTemplateListResponse"
+  /orgs/{org_id}/onboarding/drafts:
+    get:
+      operationId: listOnboardingDrafts
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Onboarding drafts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingDraftListResponse"
+    post:
+      operationId: createOnboardingDraft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingDraftCreateRequest"
+      responses:
+        "201":
+          description: Draft created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingDraftDTO"
+  /orgs/{org_id}/onboarding/drafts/{draft_id}:
+    get:
+      operationId: getOnboardingDraft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Onboarding draft detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingDraftDTO"
+    patch:
+      operationId: updateOnboardingDraft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingDraftPatchRequest"
+      responses:
+        "200":
+          description: Onboarding draft updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingDraftDTO"
+    delete:
+      operationId: abandonOnboardingDraft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Onboarding draft abandoned
+  /orgs/{org_id}/onboarding/drafts/{draft_id}/submit:
+    post:
+      operationId: submitOnboardingDraft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingDraftSubmitRequest"
+      responses:
+        "201":
+          description: Employee onboarded from draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingDraftSubmitResponse"
+  /orgs/{org_id}/onboarding/imports:
+    get:
+      operationId: listImportBatches
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staged import batches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatchListResponse"
+    post:
+      operationId: createImportPreview
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateImportBatchRequest"
+      responses:
+        "201":
+          description: Batch dry-run validation diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatchResponse"
+  /orgs/{org_id}/onboarding/imports/{batch_id}:
+    get:
+      operationId: getImportBatchDetail
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: batch_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Batch summary and per-row diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatchResponse"
+  /orgs/{org_id}/onboarding/imports/{batch_id}/commit:
+    post:
+      operationId: commitImportBatch
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: batch_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommitImportBatchRequest"
+      responses:
+        "200":
+          description: Idempotent per-row commit results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitImportBatchResponse"
+  /orgs/{org_id}/time/shifts:
+    get:
+      operationId: listShifts
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Active versioned shifts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftListResponse"
+    post:
+      operationId: createShift
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShiftRequest"
+      responses:
+        "201":
+          description: Created shift version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDTO"
+  /orgs/{org_id}/time/shifts/assign:
+    post:
+      operationId: assignShift
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignShiftRequest"
+      responses:
+        "201":
+          description: Shift assigned to employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftAssignmentResponse"
+  /orgs/{org_id}/time/holidays:
+    get:
+      operationId: listHolidays
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Organization holiday calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HolidayListResponse"
+    post:
+      operationId: createHoliday
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHolidayRequest"
+      responses:
+        "201":
+          description: Created holiday
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HolidayDTO"
+  /orgs/{org_id}/attendance/days:
+    get:
+      operationId: listAttendanceDays
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Scoped attendance days and matching counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceDayListResponse"
+  /orgs/{org_id}/attendance/punches:
+    post:
+      operationId: recordPunch
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordPunchRequest"
+      responses:
+        "200":
+          description: Replayed punch response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordPunchResponse"
+        "201":
+          description: Recorded durable punch event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordPunchResponse"
+  /orgs/{org_id}/attendance/corrections:
+    get:
+      operationId: listAttendanceCorrections
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped attendance correction requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionListResponse"
+    post:
+      operationId: submitAttendanceCorrection
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitCorrectionRequest"
+      responses:
+        "201":
+          description: Submitted attendance correction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionCreateResponse"
+  /orgs/{org_id}/attendance/corrections/{corr_id}/decisions:
+    post:
+      operationId: decideAttendanceCorrection
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: corr_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectionDecisionRequest"
+      responses:
+        "200":
+          description: Correction review decision applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrectionDecisionResponse"
+  /orgs/{org_id}/leave/policies:
+    get:
+      operationId: listLeavePolicies
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Active versioned leave policies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeavePolicyListResponse"
+    post:
+      operationId: createLeavePolicy
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeavePolicyRequest"
+      responses:
+        "201":
+          description: Created leave policy version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeavePolicyDTO"
+  /orgs/{org_id}/leave/balances:
+    get:
+      operationId: getLeaveBalances
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: employee_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped leave balance ledger summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveBalancesResponse"
+  /orgs/{org_id}/leave/accruals:
+    post:
+      operationId: accrueLeaveDays
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccrueLeaveRequest"
+      responses:
+        "200":
+          description: Duplicate idempotent accrual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccrueLeaveResponse"
+        "201":
+          description: Applied leave accrual entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccrueLeaveResponse"
+  /orgs/{org_id}/leave/requests:
+    get:
+      operationId: listLeaveRequests
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Scoped leave requests and matching counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequestListResponse"
+    post:
+      operationId: createLeaveRequest
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeaveRequest"
+      responses:
+        "200":
+          description: Replayed leave request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequestCreateResponse"
+        "201":
+          description: Submitted leave request with ledger reservation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequestCreateResponse"
+  /orgs/{org_id}/leave/requests/{req_id}/decisions:
+    post:
+      operationId: decideLeaveRequest
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: req_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveDecisionRequest"
+      responses:
+        "200":
+          description: Leave request transition result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveDecisionResponse"
+  /orgs/{org_id}/workflows/{req_id}/decisions:
+    post:
+      operationId: decideWorkflowItem
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: req_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveDecisionRequest"
+      responses:
+        "200":
+          description: Leave workflow transition result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveDecisionResponse"
+  /orgs/{org_id}/tasks:
+    get:
+      operationId: listTasks
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scoped tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListResponse"
+    post:
+      operationId: createTask
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskCreateResponse"
+  /orgs/{org_id}/tasks/{task_id}:
+    patch:
+      operationId: updateTask
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: Updated task version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskUpdateResponse"
+  /orgs/{org_id}/calendar/events:
+    get:
+      operationId: listCalendarEvents
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped calendar events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEventListResponse"
+    post:
+      operationId: createCalendarEvent
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalendarEventRequest"
+      responses:
+        "201":
+          description: Created calendar event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEventCreateResponse"
+  /orgs/{org_id}/calendar/events/{event_id}/rsvp:
+    post:
+      operationId: rsvpCalendarEvent
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: event_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RsvpCalendarEventRequest"
+      responses:
+        "200":
+          description: Updated own RSVP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RsvpResponse"
+  /orgs/{org_id}/inbox/threads:
+    get:
+      operationId: listInboxThreads
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Recipient-scoped inbox threads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxThreadListResponse"
+    post:
+      operationId: createInboxThread
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInboxThreadRequest"
+      responses:
+        "201":
+          description: Started inbox thread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateInboxThreadResponse"
+  /orgs/{org_id}/inbox/threads/{thread_id}:
+    get:
+      operationId: getInboxThread
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: thread_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thread messages and per-actor read receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxThreadDetailResponse"
+    post:
+      operationId: replyInboxThread
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: thread_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyInboxThreadRequest"
+      responses:
+        "201":
+          description: Appended reply message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxThreadDetailResponse"
+  /orgs/{org_id}/inbox/threads/{thread_id}/read:
+    post:
+      operationId: markInboxThreadRead
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: thread_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Marked own receipt read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxThreadDetailResponse"
+  /orgs/{org_id}/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Actor notification delivery preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferenceDTO"
+    patch:
+      operationId: updateNotificationPreferences
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationPreferenceRequest"
+      responses:
+        "200":
+          description: Updated notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferenceDTO"
+  /orgs/{org_id}/notifications:
+    get:
+      operationId: listNotifications
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Minimal-metadata notifications for the signed-in recipient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListResponse"
+  /orgs/{org_id}/notifications/{notif_id}/read:
+    post:
+      operationId: markNotificationRead
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: notif_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationReadResponse"
+  /orgs/{org_id}/recipients:
+    get:
+      operationId: listRecipients
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Active members in organization for selectors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientListResponse"
+  /orgs/{org_id}/dashboard:
+    get:
+      operationId: getDashboardSummary
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Capability-scoped role-home summary metrics and queues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummaryResponse"
+  /orgs/{org_id}/recruitment/jobs:
+    get:
+      summary: List job openings
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job openings list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobOpeningListResponse"
+    post:
+      summary: Create a job opening
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateJobOpeningRequest"
+      responses:
+        "201":
+          description: Created job opening
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobOpeningDTO"
+  /orgs/{org_id}/recruitment/jobs/{job_id}:
+    get:
+      summary: Get job opening detail
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Job opening detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobOpeningDTO"
+    patch:
+      summary: Update a non-closed job opening
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateJobOpeningRequest"
+      responses:
+        "200":
+          description: Updated job opening
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobOpeningDTO"
+  /orgs/{org_id}/recruitment/jobs/{job_id}/transitions:
+    post:
+      summary: Transition job opening lifecycle
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionJobOpeningRequest"
+      responses:
+        "200":
+          description: Transitioned job opening
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobOpeningDTO"
+  /orgs/{org_id}/recruitment/applications:
+    get:
+      summary: List scoped applications and pipeline summary
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: job_opening_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: stage
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scoped applications list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationListResponse"
+    post:
+      summary: Create candidate application
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCandidateApplicationRequest"
+      responses:
+        "201":
+          description: Created application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDTO"
+  /orgs/{org_id}/recruitment/applications/{application_id}:
+    get:
+      summary: Get scoped application detail with stage history
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Application detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDetailDTO"
+  /orgs/{org_id}/recruitment/applications/{application_id}/stage:
+    post:
+      summary: Move application stage
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveStageRequest"
+      responses:
+        "200":
+          description: Updated application stage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDTO"
+  /orgs/{org_id}/recruitment/applications/{application_id}/convert-onboarding:
+    post:
+      summary: Idempotently convert a hired application into an onboarding draft
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConvertCandidateRequest"
+      responses:
+        "200":
+          description: Existing onboarding draft returned on replay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConvertCandidateResponse"
+        "201":
+          description: Created onboarding draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConvertCandidateResponse"
+  /orgs/{org_id}/recruitment/interviews:
+    get:
+      summary: List scoped interviews
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: application_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped interviews list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewListResponse"
+    post:
+      summary: Schedule an interview
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInterviewRequest"
+      responses:
+        "201":
+          description: Scheduled interview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewDTO"
+  /orgs/{org_id}/recruitment/interviews/{interview_id}:
+    patch:
+      summary: Update interview schedule or status
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: interview_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInterviewRequest"
+      responses:
+        "200":
+          description: Updated interview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewDTO"
+  /orgs/{org_id}/recruitment/interviews/{interview_id}/feedback:
+    post:
+      summary: Submit participant RSVP or interview feedback
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: interview_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InterviewFeedbackRequest"
+      responses:
+        "200":
+          description: Feedback recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /orgs/{org_id}/recruitment/candidates/{candidate_id}/resume:
+    get:
+      summary: Download scanned candidate resume file
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: candidate_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Binary file download
+  /orgs/{org_id}/performance/cycles:
+    get:
+      summary: List review cycles
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Review cycles list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewCycleListResponse"
+    post:
+      summary: Create a review cycle
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewCycleRequest"
+      responses:
+        "201":
+          description: Created review cycle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewCycleDTO"
+  /orgs/{org_id}/performance/cycles/{cycle_id}/transition:
+    post:
+      summary: Activate or close a review cycle
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cycle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionReviewCycleRequest"
+      responses:
+        "200":
+          description: Transitioned review cycle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewCycleDTO"
+  /orgs/{org_id}/performance/assignments:
+    get:
+      summary: List scoped reviewer assignments
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cycle_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Assignments list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewAssignmentListResponse"
+    post:
+      summary: Assign a reviewer to a subject employee
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewAssignmentRequest"
+      responses:
+        "201":
+          description: Created assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewAssignmentDTO"
+  /orgs/{org_id}/performance/assignments/{assignment_id}/revoke:
+    post:
+      summary: Revoke a reviewer assignment
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Revoked assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewAssignmentDTO"
+  /orgs/{org_id}/performance/reviews:
+    get:
+      summary: List scoped performance reviews and shared aggregates
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cycle_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scoped performance reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+  /orgs/{org_id}/performance/reviews/{review_id}:
+    get:
+      summary: Get scoped review detail
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: review_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Scoped review detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewDetailDTO"
+  /orgs/{org_id}/performance/reviews/{review_id}/answers:
+    post:
+      summary: Save draft or submit final reviewer answers
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: review_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertReviewAnswerRequest"
+      responses:
+        "200":
+          description: Saved review answer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /orgs/{org_id}/performance/reviews/{review_id}/publish:
+    post:
+      summary: Selectively publish a performance review
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: review_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishReviewRequest"
+      responses:
+        "200":
+          description: Published review record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewRecordDTO"
+components:
+  schemas:
+    Scope:
+      type: string
+      enum: ["self", "assigned_juniors", "team", "org"]
+    ErrorResponse:
+      type: object
+      required: [code, message, field_errors, request_id]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        field_errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        request_id:
+          type: string
+    LivenessResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+    ReadinessResponse:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+    CsrfTokenResponse:
+      type: object
+      required: [csrf_token]
+      properties:
+        csrf_token:
+          type: string
+    AcceptedMessageResponse:
+      type: object
+      required: [accepted, message]
+      properties:
+        accepted:
+          type: boolean
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        org_id:
+          type: ["string", "null"]
+          format: uuid
+    PasswordResetRequestPayload:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    PasswordResetConfirmPayload:
+      type: object
+      required: [token, new_password]
+      properties:
+        token:
+          type: string
+        new_password:
+          type: string
+    InvitationAcceptPayload:
+      type: object
+      required: [token, full_name, password]
+      properties:
+        token:
+          type: string
+        full_name:
+          type: string
+        password:
+          type: string
+    MfaSetupResponse:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret:
+          type: string
+        otpauth_uri:
+          type: string
+    MfaEnablePayload:
+      type: object
+      required: [secret, code]
+      properties:
+        secret:
+          type: string
+        code:
+          type: string
+    MfaStatusResponse:
+      type: object
+      required: [mfa_enabled]
+      properties:
+        mfa_enabled:
+          type: boolean
+    StepUpPayload:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    StepUpResponse:
+      type: object
+      required: [step_up_verified]
+      properties:
+        step_up_verified:
+          type: boolean
+    SwitchOrgRequest:
+      type: object
+      required: [org_id]
+      properties:
+        org_id:
+          type: string
+          format: uuid
+    SwitchOrgResponse:
+      type: object
+      required: [active_org_id]
+      properties:
+        active_org_id:
+          type: string
+          format: uuid
+    RotateSessionResponse:
+      type: object
+      required: [session_id, rotated]
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        rotated:
+          type: boolean
+    UserSummaryDTO:
+      type: object
+      required: [id, email, full_name, mfa_enabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        full_name:
+          type: string
+        mfa_enabled:
+          type: boolean
+    MembershipSummaryDTO:
+      type: object
+      required: [membership_id, org_id, org_slug, org_name, status, is_org_admin]
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        org_slug:
+          type: string
+        org_name:
+          type: string
+        status:
+          type: string
+        is_org_admin:
+          type: boolean
+    AuthSessionResponse:
+      type: object
+      required: [user, memberships, active_org_id, session_id, expires_at]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummaryDTO"
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/MembershipSummaryDTO"
+        active_org_id:
+          type: ["string", "null"]
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+    MeResponse:
+      type: object
+      required: [user, memberships, active_org_id, session_id]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummaryDTO"
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/MembershipSummaryDTO"
+        active_org_id:
+          type: ["string", "null"]
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+    AuthSessionStatusResponse:
+      type: object
+      required: [authenticated]
+      properties:
+        authenticated:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/UserSummaryDTO"
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/MembershipSummaryDTO"
+        active_org_id:
+          type: ["string", "null"]
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+    SessionInfoDTO:
+      type: object
+      required: [id, active_org_id, expires_at, last_seen_at, created_at, is_current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        active_org_id:
+          type: ["string", "null"]
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+    SessionListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionInfoDTO"
+        next_cursor:
+          type: ["string", "null"]
+    OrgConfigSettingsPayload:
+      type: object
+      required: [display_name, timezone, attendance_punch_mode, brand_primary_color, brand_accent_color, enabled_modules]
+      properties:
+        display_name:
+          type: string
+        timezone:
+          type: string
+        attendance_punch_mode:
+          type: string
+          enum: ["two_punch", "four_punch"]
+        brand_primary_color:
+          type: string
+        brand_accent_color:
+          type: string
+        enabled_modules:
+          type: array
+          items:
+            type: string
+    ActiveConfigRevision:
+      type: object
+      required: [revision_number, effective_date, settings_payload]
+      properties:
+        revision_number:
+          type: integer
+        effective_date:
+          type: ["string", "null"]
+        settings_payload:
+          $ref: "#/components/schemas/OrgConfigSettingsPayload"
+    OrgContextResponse:
+      type: object
+      required: [org_id, membership_id, is_org_admin, capabilities, delegation_ceilings, team_ids, junior_membership_ids, enabled_modules, config_revision]
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        membership_id:
+          type: string
+          format: uuid
+        is_org_admin:
+          type: boolean
+        capabilities:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+        delegation_ceilings:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+        team_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        junior_membership_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        enabled_modules:
+          type: array
+          items:
+            type: string
+        config_revision:
+          oneOf:
+            - $ref: "#/components/schemas/ActiveConfigRevision"
+            - type: "null"
+    RoleTemplateItem:
+      type: object
+      required: [template_id, slug, name, is_system, parent_template_id, version_id, version_number, capabilities, delegation_ceiling]
+      properties:
+        template_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        is_system:
+          type: boolean
+        parent_template_id:
+          type: ["string", "null"]
+          format: uuid
+        version_id:
+          type: string
+          format: uuid
+        version_number:
+          type: integer
+        capabilities:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+        delegation_ceiling:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+    RoleTemplateListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleTemplateItem"
+        next_cursor:
+          type: ["string", "null"]
+    CreateCustomRoleRequest:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        parent_template_id:
+          type: ["string", "null"]
+          format: uuid
+        capabilities:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+        delegation_ceiling:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+    CreateCustomRoleResponse:
+      type: object
+      required: [template_id, version_id, slug, name, capabilities, delegation_ceiling]
+      properties:
+        template_id:
+          type: string
+          format: uuid
+        version_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        capabilities:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+        delegation_ceiling:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Scope"
+    AssignGrantRequest:
+      type: object
+      required: [membership_id]
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        role_version_id:
+          type: ["string", "null"]
+          format: uuid
+        capability:
+          type: ["string", "null"]
+        scope:
+          oneOf:
+            - $ref: "#/components/schemas/Scope"
+            - type: "null"
+        effective_from:
+          type: ["string", "null"]
+        effective_to:
+          type: ["string", "null"]
+    AssignGrantResponse:
+      type: object
+      required: [grant_id, membership_version]
+      properties:
+        grant_id:
+          type: string
+          format: uuid
+        membership_version:
+          type: integer
+    RevokeGrantRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: ["role", "capability"]
+    CreateConfigRevisionRequest:
+      type: object
+      required: [settings_payload]
+      properties:
+        settings_payload:
+          $ref: "#/components/schemas/OrgConfigSettingsPayload"
+        effective_date:
+          type: ["string", "null"]
+    UpdateConfigRevisionRequest:
+      type: object
+      required: [settings_payload]
+      properties:
+        settings_payload:
+          $ref: "#/components/schemas/OrgConfigSettingsPayload"
+        effective_date:
+          type: ["string", "null"]
+    PublishConfigRevisionRequest:
+      type: object
+      required: [effective_date]
+      properties:
+        effective_date:
+          type: string
+    ConfigRevisionSummary:
+      type: object
+      required: [id, revision_number, status, effective_date, settings_payload, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        revision_number:
+          type: integer
+        status:
+          type: string
+          enum: ["draft", "published", "superseded"]
+        effective_date:
+          type: ["string", "null"]
+        settings_payload:
+          $ref: "#/components/schemas/OrgConfigSettingsPayload"
+        version:
+          type: integer
+        published_at:
+          type: ["string", "null"]
+        created_at:
+          type: string
+    ConfigRevisionListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigRevisionSummary"
+        next_cursor:
+          type: ["string", "null"]
+    AdminAuditEventItem:
+      type: object
+      required: [id, classification, actor_user_id, actor_membership_id, effective_capability, action, resource_type, resource_id, correlation_id, safe_changes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        classification:
+          type: string
+          enum: ["admin", "security"]
+        actor_user_id:
+          type: ["string", "null"]
+          format: uuid
+        actor_membership_id:
+          type: ["string", "null"]
+          format: uuid
+        effective_capability:
+          type: string
+        action:
+          type: string
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+        correlation_id:
+          type: string
+        safe_changes:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    AdminAuditListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEventItem"
+        next_cursor:
+          type: ["string", "null"]
+    JobStatusResponse:
+      type: object
+      required: [id, status, progress, result_url, error_code]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        progress:
+          type: integer
+        result_url:
+          type: string
+        error_code:
+          type: string
+    OrgUnitsResponse:
+      type: object
+      required: [departments, teams]
+      properties:
+        departments:
+          type: array
+          items:
+            type: object
+            required: [id, name, code]
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              code:
+                type: string
+        teams:
+          type: array
+          items:
+            type: object
+            required: [id, name, department_id]
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              department_id:
+                type: ["string", "null"]
+                format: uuid
+    DirectoryEmployeeSummary:
+      type: object
+      required: [id, employee_number, full_name, preferred_name, work_email, job_title, department_id, department_name, primary_team_id, primary_team_name, work_model, employment_type, status, hire_date, location, is_self, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+        full_name:
+          type: string
+        preferred_name:
+          type: string
+        work_email:
+          type: string
+        job_title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+          format: uuid
+        department_name:
+          type: string
+        primary_team_id:
+          type: ["string", "null"]
+          format: uuid
+        primary_team_name:
+          type: string
+        work_model:
+          type: string
+        employment_type:
+          type: string
+        status:
+          type: string
+        hire_date:
+          type: string
+        location:
+          type: string
+        is_self:
+          type: boolean
+        version:
+          type: integer
+    DirectoryCounts:
+      type: object
+      required: [total, by_status, by_department, by_work_model]
+      properties:
+        total:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        by_department:
+          type: array
+          items:
+            type: object
+            required: [department_id, department_name, count]
+            properties:
+              department_id:
+                type: ["string", "null"]
+                format: uuid
+              department_name:
+                type: string
+              count:
+                type: integer
+        by_work_model:
+          type: object
+          additionalProperties:
+            type: integer
+    DirectoryListResponse:
+      type: object
+      required: [items, next_cursor, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DirectoryEmployeeSummary"
+        next_cursor:
+          type: ["string", "null"]
+        counts:
+          $ref: "#/components/schemas/DirectoryCounts"
+    EmployeeContactDTO:
+      type: object
+      required: [personal_email, phone, alternate_phone, residential_address, city, country, emergency_contact_name, emergency_contact_phone, emergency_contact_relation, social_linkedin, social_x, dob, gender, version]
+      properties:
+        personal_email:
+          type: string
+        phone:
+          type: string
+        alternate_phone:
+          type: string
+        residential_address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        emergency_contact_name:
+          type: string
+        emergency_contact_phone:
+          type: string
+        emergency_contact_relation:
+          type: string
+        social_linkedin:
+          type: string
+        social_x:
+          type: string
+        dob:
+          type: ["string", "null"]
+        gender:
+          type: string
+        version:
+          type: integer
+    EmployeePayrollIdentityDTO:
+      type: object
+      required: [national_id_last4, tax_identifier_masked, bank_name, bank_account_last4, payroll_currency, base_salary_amount, pay_frequency, version]
+      properties:
+        national_id_last4:
+          type: string
+        tax_identifier_masked:
+          type: string
+        bank_name:
+          type: string
+        bank_account_last4:
+          type: string
+        payroll_currency:
+          type: string
+        base_salary_amount:
+          type: ["string", "null"]
+        pay_frequency:
+          type: string
+        version:
+          type: integer
+    EmployeeDetailResponse:
+      type: object
+      required: [id, employee_number, full_name, preferred_name, work_email, job_title, department_id, department_name, primary_team_id, primary_team_name, work_model, employment_type, status, hire_date, location, is_self, version, updated_at, projection_tier, visible_sections, allowed_actions, contact, assignments, hr_compliance, payroll_identity, admin_identity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+        full_name:
+          type: string
+        preferred_name:
+          type: string
+        work_email:
+          type: string
+        job_title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+          format: uuid
+        department_name:
+          type: string
+        primary_team_id:
+          type: ["string", "null"]
+          format: uuid
+        primary_team_name:
+          type: string
+        work_model:
+          type: string
+        employment_type:
+          type: string
+        status:
+          type: string
+        hire_date:
+          type: string
+        location:
+          type: string
+        avatar_file_id:
+          type: ["string", "null"]
+          format: uuid
+        is_self:
+          type: boolean
+        version:
+          type: integer
+        updated_at:
+          type: string
+        projection_tier:
+          type: string
+        visible_sections:
+          type: array
+          items:
+            type: string
+        allowed_actions:
+          type: object
+          additionalProperties:
+            type: boolean
+        contact:
+          oneOf:
+            - $ref: "#/components/schemas/EmployeeContactDTO"
+            - type: "null"
+        assignments:
+          type: ["object", "null"]
+          additionalProperties: true
+        hr_compliance:
+          type: ["object", "null"]
+          additionalProperties: true
+        payroll_identity:
+          oneOf:
+            - $ref: "#/components/schemas/EmployeePayrollIdentityDTO"
+            - type: "null"
+        admin_identity:
+          type: ["object", "null"]
+          additionalProperties: true
+    UpdateOwnContactRequest:
+      type: object
+      properties:
+        preferred_name:
+          type: string
+        personal_email:
+          type: string
+        phone:
+          type: string
+        alternate_phone:
+          type: string
+        residential_address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        emergency_contact_name:
+          type: string
+        emergency_contact_phone:
+          type: string
+        emergency_contact_relation:
+          type: string
+        social_linkedin:
+          type: string
+        social_x:
+          type: string
+        dob:
+          type: ["string", "null"]
+        gender:
+          type: string
+    UpdateOwnContactResponse:
+      type: object
+      required: [employee_id, version, updated]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        updated:
+          type: array
+          items:
+            type: string
+    CreateEmploymentAssignmentRequest:
+      type: object
+      required: [employment_type, job_title, effective_from]
+      properties:
+        employment_type:
+          type: string
+        job_title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+          format: uuid
+        team_id:
+          type: ["string", "null"]
+          format: uuid
+        manager_membership_id:
+          type: ["string", "null"]
+          format: uuid
+        work_model:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        effective_from:
+          type: string
+        effective_to:
+          type: ["string", "null"]
+        change_reason:
+          type: string
+    CreateEmploymentAssignmentResponse:
+      type: object
+      required: [assignment_id, employee_id, effective_from, effective_to, applied_immediately]
+      properties:
+        assignment_id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        effective_from:
+          type: string
+        effective_to:
+          type: ["string", "null"]
+        applied_immediately:
+          type: boolean
+    AcknowledgePolicyRequest:
+      type: object
+      required: [policy_code, policy_title, policy_version]
+      properties:
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        policy_code:
+          type: string
+        policy_title:
+          type: string
+        policy_version:
+          type: string
+    AcknowledgePolicyResponse:
+      type: object
+      required: [acknowledgment_id, employee_id, policy_code, policy_version, acknowledged_at, already_acknowledged]
+      properties:
+        acknowledgment_id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        policy_code:
+          type: string
+        policy_version:
+          type: string
+        acknowledged_at:
+          type: string
+        already_acknowledged:
+          type: boolean
+    InitiateUploadRequest:
+      type: object
+      required: [original_filename, content_type, size_bytes, title]
+      properties:
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        original_filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        visibility:
+          type: string
+        expires_on:
+          type: ["string", "null"]
+        internal_only:
+          type: boolean
+    InitiateUploadResponse:
+      type: object
+      required: [file_id, document_id, status, upload_url, complete_url, max_bytes]
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        document_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        upload_url:
+          type: string
+        complete_url:
+          type: string
+        max_bytes:
+          type: integer
+    UploadContentResponse:
+      type: object
+      required: [file_id, status, sha256_hex]
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        sha256_hex:
+          type: string
+    CompleteUploadRequest:
+      type: object
+      properties:
+        sha256_hex:
+          type: ["string", "null"]
+        trigger_scan:
+          type: boolean
+    CompleteUploadResponse:
+      type: object
+      required: [file_id, status, scan_job_id]
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        scan_job_id:
+          type: ["string", "null"]
+          format: uuid
+    ScanCallbackRequest:
+      type: object
+      required: [verdict]
+      properties:
+        verdict:
+          type: string
+          enum: ["clean", "infected"]
+        scanner_engine:
+          type: string
+        signature_name:
+          type: string
+    ScanCallbackResponse:
+      type: object
+      required: [file_id, status]
+      properties:
+        file_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+    DocumentItemDTO:
+      type: object
+      required: [id, employee_id, title, category, tag, visibility, status, expires_on, internal_only, version, created_at, file_id, original_filename, content_type, size_bytes, scan_status, can_download]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        title:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        visibility:
+          type: string
+        status:
+          type: string
+        expires_on:
+          type: ["string", "null"]
+        internal_only:
+          type: boolean
+        version:
+          type: integer
+        created_at:
+          type: string
+        file_id:
+          type: string
+          format: uuid
+        original_filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+        scan_status:
+          type: string
+        can_download:
+          type: boolean
+    DocumentListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentItemDTO"
+        next_cursor:
+          type: ["string", "null"]
+    DownloadUrlResponse:
+      type: object
+      required: [document_id, download_url, expires_at]
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        download_url:
+          type: string
+        expires_at:
+          type: string
+    OnboardingTemplateListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        next_cursor:
+          type: ["string", "null"]
+    OnboardingDraftDTO:
+      type: object
+      required: [id, mode, template_version_id, current_step, status, payload, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+        template_version_id:
+          type: ["string", "null"]
+          format: uuid
+        current_step:
+          type: integer
+        status:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        submitted_employee_id:
+          type: ["string", "null"]
+          format: uuid
+        version:
+          type: integer
+        updated_at:
+          type: string
+    OnboardingDraftListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnboardingDraftDTO"
+        next_cursor:
+          type: ["string", "null"]
+    OnboardingDraftCreateRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+        template_version_id:
+          type: ["string", "null"]
+          format: uuid
+        current_step:
+          type: integer
+        payload:
+          type: object
+          additionalProperties: true
+    OnboardingDraftPatchRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+        current_step:
+          type: integer
+        status:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+    OnboardingDraftSubmitRequest:
+      type: object
+      properties:
+        send_invite:
+          type: boolean
+    OnboardingDraftSubmitResponse:
+      type: object
+      required: [employee_id, draft_id, employee_number, work_email, invite_id, status]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        draft_id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+        work_email:
+          type: string
+        invite_id:
+          type: ["string", "null"]
+          format: uuid
+        status:
+          type: string
+    ImportRowInputDTO:
+      type: object
+      properties:
+        row_key:
+          type: string
+        employee_number:
+          type: string
+        full_name:
+          type: string
+        work_email:
+          type: string
+        job_title:
+          type: string
+        department_name:
+          type: string
+        team_name:
+          type: string
+        work_model:
+          type: string
+        employment_type:
+          type: string
+        hire_date:
+          type: string
+        location:
+          type: string
+    CreateImportBatchRequest:
+      type: object
+      required: [file_name, rows]
+      properties:
+        file_name:
+          type: string
+        template_version_id:
+          type: ["string", "null"]
+          format: uuid
+        shared_config:
+          type: object
+          additionalProperties: true
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRowInputDTO"
+    ImportBatchResponse:
+      type: object
+      required: [batch_id, file_name, status, total_rows, valid_rows, invalid_rows, committed_rows, rows]
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+        status:
+          type: string
+        total_rows:
+          type: integer
+        valid_rows:
+          type: integer
+        invalid_rows:
+          type: integer
+        committed_rows:
+          type: integer
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ImportBatchListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        next_cursor:
+          type: ["string", "null"]
+    CommitImportBatchRequest:
+      type: object
+      properties:
+        row_keys:
+          type: ["array", "null"]
+          items:
+            type: string
+        skip_invalid:
+          type: boolean
+    CommitImportBatchResponse:
+      type: object
+      required: [batch_id, status, newly_committed, already_committed, failed, skipped_invalid, total_committed, rows]
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        newly_committed:
+          type: integer
+        already_committed:
+          type: integer
+        failed:
+          type: integer
+        skipped_invalid:
+          type: integer
+        total_committed:
+          type: integer
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ShiftDTO:
+      type: object
+      required: [id, code, name, version_number, timezone, start_time, end_time, crosses_midnight, punch_pattern, grace_minutes, break_minutes, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        version_number:
+          type: integer
+        timezone:
+          type: string
+        start_time:
+          type: string
+        end_time:
+          type: string
+        crosses_midnight:
+          type: boolean
+        punch_pattern:
+          type: string
+        grace_minutes:
+          type: integer
+        break_minutes:
+          type: integer
+        status:
+          type: string
+    ShiftListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateShiftRequest:
+      type: object
+      required: [code, name, start_time, end_time]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        timezone:
+          type: string
+        start_time:
+          type: string
+        end_time:
+          type: string
+        crosses_midnight:
+          type: boolean
+        punch_pattern:
+          type: string
+          enum: ["two_punch", "four_punch"]
+        grace_minutes:
+          type: integer
+        break_minutes:
+          type: integer
+    AssignShiftRequest:
+      type: object
+      required: [employee_id, shift_version_id, effective_from]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        shift_version_id:
+          type: string
+          format: uuid
+        effective_from:
+          type: string
+          format: date
+        effective_to:
+          type: ["string", "null"]
+          format: date
+    ShiftAssignmentResponse:
+      type: object
+      required: [assignment_id, employee_id, shift_version_id, effective_from]
+      properties:
+        assignment_id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        shift_version_id:
+          type: string
+          format: uuid
+        effective_from:
+          type: string
+          format: date
+    HolidayDTO:
+      type: object
+      required: [id, holiday_date, name, holiday_kind, location_code, is_paid]
+      properties:
+        id:
+          type: string
+          format: uuid
+        holiday_date:
+          type: string
+          format: date
+        name:
+          type: string
+        holiday_kind:
+          type: string
+        location_code:
+          type: string
+        is_paid:
+          type: boolean
+    HolidayListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HolidayDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateHolidayRequest:
+      type: object
+      required: [holiday_date, name]
+      properties:
+        holiday_date:
+          type: string
+          format: date
+        name:
+          type: string
+        holiday_kind:
+          type: string
+          enum: ["public", "company", "optional"]
+        location_code:
+          type: string
+        is_paid:
+          type: boolean
+    AttendanceDayDTO:
+      type: object
+      required: [id, employee_id, employee_name, employee_number, is_self, work_date, timezone, worked_minutes, status, late_minutes, overtime_minutes, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        employee_name:
+          type: string
+        employee_number:
+          type: string
+        is_self:
+          type: boolean
+        work_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        first_check_in_at:
+          type: ["string", "null"]
+          format: date-time
+        break_start_at:
+          type: ["string", "null"]
+          format: date-time
+        break_end_at:
+          type: ["string", "null"]
+          format: date-time
+        last_check_out_at:
+          type: ["string", "null"]
+          format: date-time
+        worked_minutes:
+          type: integer
+        status:
+          type: string
+        late_minutes:
+          type: integer
+        overtime_minutes:
+          type: integer
+        version:
+          type: integer
+    AttendanceCountsDTO:
+      type: object
+      required: [total, by_status, avg_worked_minutes]
+      properties:
+        total:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        avg_worked_minutes:
+          type: integer
+    AttendanceDayListResponse:
+      type: object
+      required: [items, next_cursor, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceDayDTO"
+        next_cursor:
+          type: ["string", "null"]
+        counts:
+          $ref: "#/components/schemas/AttendanceCountsDTO"
+    RecordPunchRequest:
+      type: object
+      required: [kind]
+      properties:
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        shift_id:
+          type: ["string", "null"]
+          format: uuid
+        kind:
+          type: string
+          enum: ["check_in", "break_start", "break_end", "check_out"]
+        recorded_at:
+          type: ["string", "null"]
+          format: date-time
+        note:
+          type: string
+    RecordPunchResponse:
+      type: object
+      required: [id, kind, recorded_at, work_date, attendance_day_id, worked_minutes, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+        work_date:
+          type: string
+          format: date
+        attendance_day_id:
+          type: string
+          format: uuid
+        worked_minutes:
+          type: integer
+        status:
+          type: string
+    AttendanceCorrectionDTO:
+      type: object
+      required: [id, employee_id, employee_name, employee_number, is_self, attendance_day_id, work_date, reason, status, decision_note, version, created_at, can_review]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        employee_name:
+          type: string
+        employee_number:
+          type: string
+        is_self:
+          type: boolean
+        attendance_day_id:
+          type: string
+          format: uuid
+        work_date:
+          type: string
+          format: date
+        requested_check_in_at:
+          type: ["string", "null"]
+          format: date-time
+        requested_check_out_at:
+          type: ["string", "null"]
+          format: date-time
+        reason:
+          type: string
+        status:
+          type: string
+        decision_note:
+          type: string
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        can_review:
+          type: boolean
+    AttendanceCorrectionListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceCorrectionDTO"
+        next_cursor:
+          type: ["string", "null"]
+    SubmitCorrectionRequest:
+      type: object
+      required: [reason]
+      properties:
+        attendance_day_id:
+          type: ["string", "null"]
+          format: uuid
+        work_date:
+          type: ["string", "null"]
+          format: date
+        requested_check_in_at:
+          type: ["string", "null"]
+          format: date-time
+        requested_check_out_at:
+          type: ["string", "null"]
+          format: date-time
+        reason:
+          type: string
+    AttendanceCorrectionCreateResponse:
+      type: object
+      required: [id, attendance_day_id, work_date, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        attendance_day_id:
+          type: string
+          format: uuid
+        work_date:
+          type: string
+          format: date
+        status:
+          type: string
+        version:
+          type: integer
+    CorrectionDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        stage:
+          type: ["string", "null"]
+          enum: ["lead", "hr", null]
+        decision:
+          type: string
+          enum: ["approve", "reject"]
+        note:
+          type: string
+    CorrectionDecisionResponse:
+      type: object
+      required: [id, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        version:
+          type: integer
+    LeavePolicyDTO:
+      type: object
+      required: [id, leave_type, name, version_number, annual_allowance_days, allow_half_day, requires_hr_final, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        leave_type:
+          type: string
+        name:
+          type: string
+        version_number:
+          type: integer
+        annual_allowance_days:
+          type: string
+        allow_half_day:
+          type: boolean
+        requires_hr_final:
+          type: boolean
+        status:
+          type: string
+    LeavePolicyListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeavePolicyDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateLeavePolicyRequest:
+      type: object
+      required: [leave_type, name, annual_allowance_days]
+      properties:
+        leave_type:
+          type: string
+          enum: ["annual", "sick", "personal", "unpaid"]
+        name:
+          type: string
+        annual_allowance_days:
+          type: number
+        allow_half_day:
+          type: boolean
+        requires_hr_final:
+          type: boolean
+    LeaveBalanceItemDTO:
+      type: object
+      required: [leave_type, policy_name, annual_allowance_days, allow_half_day, accrued_days, reserved_days, used_days, available_days]
+      properties:
+        leave_type:
+          type: string
+        policy_name:
+          type: string
+        annual_allowance_days:
+          type: string
+        allow_half_day:
+          type: boolean
+        accrued_days:
+          type: string
+        reserved_days:
+          type: string
+        used_days:
+          type: string
+        available_days:
+          type: string
+    LeaveBalancesResponse:
+      type: object
+      required: [employee_id, balances]
+      properties:
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        balances:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaveBalanceItemDTO"
+    AccrueLeaveRequest:
+      type: object
+      required: [employee_id, leave_type, days, source_id]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        leave_type:
+          type: string
+          enum: ["annual", "sick", "personal", "unpaid"]
+        days:
+          type: number
+        source_id:
+          type: string
+        note:
+          type: string
+    AccrueLeaveResponse:
+      type: object
+      required: [applied, employee_id, leave_type, delta_days]
+      properties:
+        applied:
+          type: boolean
+        employee_id:
+          type: string
+          format: uuid
+        leave_type:
+          type: string
+        delta_days:
+          type: string
+    LeaveRequestDTO:
+      type: object
+      required: [id, employee_id, employee_name, employee_number, is_self, leave_type, start_date, end_date, portion, requested_days, reason, status, decision_note, version, created_at, can_review, can_cancel]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        employee_name:
+          type: string
+        employee_number:
+          type: string
+        is_self:
+          type: boolean
+        leave_type:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        portion:
+          type: string
+        requested_days:
+          type: string
+        reason:
+          type: string
+        status:
+          type: string
+        decision_note:
+          type: string
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        can_review:
+          type: boolean
+        can_cancel:
+          type: boolean
+    LeaveCountsDTO:
+      type: object
+      required: [total, pending, approved, rejected, cancelled, total_active_days]
+      properties:
+        total:
+          type: integer
+        pending:
+          type: integer
+        approved:
+          type: integer
+        rejected:
+          type: integer
+        cancelled:
+          type: integer
+        total_active_days:
+          type: string
+    LeaveRequestListResponse:
+      type: object
+      required: [items, next_cursor, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaveRequestDTO"
+        next_cursor:
+          type: ["string", "null"]
+        counts:
+          $ref: "#/components/schemas/LeaveCountsDTO"
+    CreateLeaveRequest:
+      type: object
+      required: [leave_type, start_date, end_date, reason]
+      properties:
+        employee_id:
+          type: ["string", "null"]
+          format: uuid
+        leave_type:
+          type: string
+          enum: ["annual", "sick", "personal", "unpaid"]
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        portion:
+          type: string
+          enum: ["full_day", "half_day_am", "half_day_pm"]
+        reason:
+          type: string
+    LeaveRequestCreateResponse:
+      type: object
+      required: [id, leave_type, start_date, end_date, requested_days, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        leave_type:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        requested_days:
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+    LeaveDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: ["approve", "reject", "cancel"]
+        note:
+          type: string
+    LeaveDecisionResponse:
+      type: object
+      required: [id, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        version:
+          type: integer
+    TaskDTO:
+      type: object
+      required: [id, creator_membership_id, assignee_membership_id, assignee_name, team_id, title, description, priority, status, version, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        creator_membership_id:
+          type: string
+          format: uuid
+        assignee_membership_id:
+          type: string
+          format: uuid
+        assignee_name:
+          type: string
+        team_id:
+          type: ["string", "null"]
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        due_date:
+          type: ["string", "null"]
+          format: date
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    TaskListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateTaskRequest:
+      type: object
+      required: [title]
+      properties:
+        assignee_membership_id:
+          type: ["string", "null"]
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+          enum: ["low", "medium", "high", "urgent"]
+        due_date:
+          type: ["string", "null"]
+          format: date
+    TaskCreateResponse:
+      type: object
+      required: [id, title, assignee_membership_id, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        assignee_membership_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        version:
+          type: integer
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        priority:
+          type: ["string", "null"]
+          enum: ["low", "medium", "high", "urgent", null]
+        status:
+          type: ["string", "null"]
+          enum: ["open", "in_progress", "completed", "cancelled", null]
+        due_date:
+          type: ["string", "null"]
+          format: date
+    TaskUpdateResponse:
+      type: object
+      required: [id, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+    CalendarEventDTO:
+      type: object
+      required: [id, creator_membership_id, team_id, title, event_kind, visibility, starts_at, ends_at, timezone, location, description, status, version, my_rsvp]
+      properties:
+        id:
+          type: string
+          format: uuid
+        creator_membership_id:
+          type: string
+          format: uuid
+        team_id:
+          type: ["string", "null"]
+          format: uuid
+        title:
+          type: string
+        event_kind:
+          type: string
+        visibility:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+        my_rsvp:
+          type: string
+    CalendarEventListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarEventDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateCalendarEventRequest:
+      type: object
+      required: [title, starts_at, ends_at]
+      properties:
+        title:
+          type: string
+        event_kind:
+          type: string
+        visibility:
+          type: string
+          enum: ["participants", "team", "org"]
+        team_id:
+          type: ["string", "null"]
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        participant_membership_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CalendarEventCreateResponse:
+      type: object
+      required: [id, title, visibility, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        visibility:
+          type: string
+        version:
+          type: integer
+    RsvpCalendarEventRequest:
+      type: object
+      required: [rsvp_status]
+      properties:
+        rsvp_status:
+          type: string
+          enum: ["accepted", "declined", "tentative"]
+    RsvpResponse:
+      type: object
+      required: [event_id, rsvp_status]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        rsvp_status:
+          type: string
+    InboxThreadSummaryDTO:
+      type: object
+      required: [id, subject, last_message_at, unread, archived, starred, latest_snippet, message_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        last_message_at:
+          type: string
+          format: date-time
+        unread:
+          type: boolean
+        read_at:
+          type: ["string", "null"]
+          format: date-time
+        archived:
+          type: boolean
+        starred:
+          type: boolean
+        latest_snippet:
+          type: string
+        message_count:
+          type: integer
+    InboxThreadListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboxThreadSummaryDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateInboxThreadRequest:
+      type: object
+      required: [subject, body, recipient_membership_ids]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+        recipient_membership_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CreateInboxThreadResponse:
+      type: object
+      required: [id, subject, message_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        message_id:
+          type: string
+          format: uuid
+    ReplyInboxThreadRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+    InboxMessageDTO:
+      type: object
+      required: [id, sender_membership_id, sender_name, is_self, body, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sender_membership_id:
+          type: string
+          format: uuid
+        sender_name:
+          type: string
+        is_self:
+          type: boolean
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    InboxReceiptDTO:
+      type: object
+      required: [membership_id, read_at]
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        read_at:
+          type: ["string", "null"]
+          format: date-time
+    InboxThreadDetailResponse:
+      type: object
+      required: [id, subject, unread, read_at, messages, receipts]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        unread:
+          type: boolean
+        read_at:
+          type: ["string", "null"]
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboxMessageDTO"
+        receipts:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboxReceiptDTO"
+    NotificationPreferenceDTO:
+      type: object
+      required: [frequency, email_leave, email_attendance, email_documents, email_messages, in_app_enabled, push_consent, version]
+      properties:
+        frequency:
+          type: string
+          enum: ["immediate", "daily", "weekly"]
+        email_leave:
+          type: boolean
+        email_attendance:
+          type: boolean
+        email_documents:
+          type: boolean
+        email_messages:
+          type: boolean
+        in_app_enabled:
+          type: boolean
+        push_consent:
+          type: boolean
+        version:
+          type: integer
+    UpdateNotificationPreferenceRequest:
+      type: object
+      properties:
+        frequency:
+          type: ["string", "null"]
+          enum: ["immediate", "daily", "weekly", null]
+        email_leave:
+          type: ["boolean", "null"]
+        email_attendance:
+          type: ["boolean", "null"]
+        email_documents:
+          type: ["boolean", "null"]
+        email_messages:
+          type: ["boolean", "null"]
+        in_app_enabled:
+          type: ["boolean", "null"]
+        push_consent:
+          type: ["boolean", "null"]
+    NotificationDTO:
+      type: object
+      required: [id, category, title, summary, action_href, unread, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        action_href:
+          type: string
+        unread:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    NotificationListResponse:
+      type: object
+      required: [items, unread_count, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationDTO"
+        unread_count:
+          type: integer
+        next_cursor:
+          type: ["string", "null"]
+    NotificationReadResponse:
+      type: object
+      required: [id, unread]
+      properties:
+        id:
+          type: string
+          format: uuid
+        unread:
+          type: boolean
+    RecipientDTO:
+      type: object
+      required: [membership_id, full_name, email, is_self]
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: string
+        is_self:
+          type: boolean
+    RecipientListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipientDTO"
+        next_cursor:
+          type: ["string", "null"]
+    DashboardSummaryResponse:
+      type: object
+      required: [pending_leave_approvals, pending_correction_approvals, open_tasks, upcoming_events, unread_threads, unread_notifications]
+      properties:
+        attendance_summary:
+          type: ["object", "null"]
+          additionalProperties: true
+        leave_summary:
+          type: ["object", "null"]
+          additionalProperties: true
+        leave_balances:
+          type: ["object", "null"]
+          additionalProperties: true
+        pending_leave_approvals:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaveRequestDTO"
+        pending_correction_approvals:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceCorrectionDTO"
+        open_tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDTO"
+        upcoming_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarEventDTO"
+        unread_threads:
+          type: integer
+        unread_notifications:
+          type: integer
+    JobOpeningDTO:
+      type: object
+      required: [id, code, title, work_model, employment_type, headcount, currency, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+          format: uuid
+        department_name:
+          type: string
+        team_id:
+          type: ["string", "null"]
+          format: uuid
+        work_model:
+          type: string
+          enum: ["onsite", "hybrid", "remote"]
+        employment_type:
+          type: string
+          enum: ["full_time", "part_time", "contract", "intern"]
+        location:
+          type: string
+        headcount:
+          type: integer
+        salary_min:
+          type: ["string", "null"]
+        salary_max:
+          type: ["string", "null"]
+        currency:
+          type: string
+        status:
+          type: string
+          enum: ["draft", "open", "paused", "closed"]
+        description:
+          type: string
+        applicant_count:
+          type: integer
+        hired_count:
+          type: integer
+        version:
+          type: integer
+    JobOpeningListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobOpeningDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateJobOpeningRequest:
+      type: object
+      required: [code, title]
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+        department_name:
+          type: string
+        team_id:
+          type: ["string", "null"]
+        work_model:
+          type: string
+        employment_type:
+          type: string
+        location:
+          type: string
+        headcount:
+          type: integer
+        salary_min:
+          type: ["string", "number", "null"]
+        salary_max:
+          type: ["string", "number", "null"]
+        currency:
+          type: string
+        description:
+          type: string
+        open_immediately:
+          type: boolean
+    UpdateJobOpeningRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        department_id:
+          type: ["string", "null"]
+        department_name:
+          type: string
+        team_id:
+          type: ["string", "null"]
+        work_model:
+          type: string
+        employment_type:
+          type: string
+        location:
+          type: string
+        headcount:
+          type: integer
+        salary_min:
+          type: ["string", "number", "null"]
+        salary_max:
+          type: ["string", "number", "null"]
+        description:
+          type: string
+    TransitionJobOpeningRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: ["open", "pause", "close", "reopen"]
+        reason:
+          type: string
+    ApplicationDTO:
+      type: object
+      required: [id, job_opening_id, job_code, job_title, department_name, candidate_id, full_name, email, phone, location, source, stage, offer_job_title, offer_work_model, offer_employment_type, applied_at, version, redacted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        job_opening_id:
+          type: string
+          format: uuid
+        job_code:
+          type: string
+        job_title:
+          type: string
+        department_name:
+          type: string
+        candidate_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        location:
+          type: string
+        source:
+          type: string
+        resume_file_id:
+          type: ["string", "null"]
+        notes:
+          type: string
+        stage:
+          type: string
+          enum: ["applied", "screening", "interview", "offer", "hired", "rejected", "withdrawn"]
+        offered_salary:
+          type: ["string", "null"]
+        offered_currency:
+          type: ["string", "null"]
+        offer_job_title:
+          type: string
+        offer_department_id:
+          type: ["string", "null"]
+        offer_team_id:
+          type: ["string", "null"]
+        offer_work_model:
+          type: string
+        offer_employment_type:
+          type: string
+        onboarded_draft_id:
+          type: ["string", "null"]
+        onboarded_employee_id:
+          type: ["string", "null"]
+        applied_at:
+          type: string
+        version:
+          type: integer
+        redacted:
+          type: boolean
+    StageEventDTO:
+      type: object
+      required: [id, from_stage, to_stage, actor_membership_id, reason, created_at]
+      properties:
+        id:
+          type: string
+        from_stage:
+          type: string
+        to_stage:
+          type: string
+        actor_membership_id:
+          type: string
+        reason:
+          type: string
+        created_at:
+          type: string
+    InterviewParticipantDTO:
+      type: object
+      required: [membership_id, full_name, role, response_status, feedback]
+      properties:
+        membership_id:
+          type: string
+        full_name:
+          type: string
+        role:
+          type: string
+        response_status:
+          type: string
+        feedback:
+          type: string
+        rating:
+          type: ["integer", "null"]
+    InterviewDTO:
+      type: object
+      required: [id, application_id, title, interview_kind, starts_at, ends_at, timezone, location, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        application_id:
+          type: string
+          format: uuid
+        candidate_name:
+          type: string
+        job_title:
+          type: string
+        title:
+          type: string
+        interview_kind:
+          type: string
+        starts_at:
+          type: string
+        ends_at:
+          type: string
+        timezone:
+          type: string
+        location:
+          type: string
+        meeting_link:
+          type: string
+        status:
+          type: string
+        notes:
+          type: string
+        version:
+          type: integer
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterviewParticipantDTO"
+    ApplicationDetailDTO:
+      allOf:
+        - $ref: "#/components/schemas/ApplicationDTO"
+        - type: object
+          required: [stage_history, interviews]
+          properties:
+            stage_history:
+              type: array
+              items:
+                $ref: "#/components/schemas/StageEventDTO"
+            interviews:
+              type: array
+              items:
+                $ref: "#/components/schemas/InterviewDTO"
+    ApplicationListResponse:
+      type: object
+      required: [items, summary, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApplicationDTO"
+        summary:
+          type: object
+          required: [total, interviewed, hired, pending_onboarding]
+          properties:
+            total:
+              type: integer
+            interviewed:
+              type: integer
+            hired:
+              type: integer
+            pending_onboarding:
+              type: integer
+        next_cursor:
+          type: ["string", "null"]
+    CreateCandidateApplicationRequest:
+      type: object
+      required: [job_opening_id, full_name, email]
+      properties:
+        job_opening_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        location:
+          type: string
+        source:
+          type: string
+        resume_file_id:
+          type: ["string", "null"]
+        notes:
+          type: string
+    MoveStageRequest:
+      type: object
+      required: [to_stage]
+      properties:
+        to_stage:
+          type: string
+          enum: ["applied", "screening", "interview", "offer", "hired", "rejected", "withdrawn"]
+        reason:
+          type: string
+        offered_salary:
+          type: ["string", "number", "null"]
+        offered_currency:
+          type: ["string", "null"]
+        offer_job_title:
+          type: ["string", "null"]
+        offer_department_id:
+          type: ["string", "null"]
+        offer_team_id:
+          type: ["string", "null"]
+        offer_work_model:
+          type: ["string", "null"]
+        offer_employment_type:
+          type: ["string", "null"]
+    ConvertCandidateRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: ["quick_add", "full_setup"]
+        template_version_id:
+          type: ["string", "null"]
+    ConvertCandidateResponse:
+      type: object
+      required: [application_id, candidate_id, draft_id, draft_status, created, payload]
+      properties:
+        application_id:
+          type: string
+          format: uuid
+        candidate_id:
+          type: string
+          format: uuid
+        draft_id:
+          type: string
+          format: uuid
+        draft_status:
+          type: string
+        onboarded_employee_id:
+          type: ["string", "null"]
+        created:
+          type: boolean
+        payload:
+          type: object
+          additionalProperties: true
+    InterviewListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterviewDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateInterviewRequest:
+      type: object
+      required: [application_id, title, starts_at, ends_at]
+      properties:
+        application_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        interview_kind:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        meeting_link:
+          type: string
+        notes:
+          type: string
+        participants:
+          type: array
+          items:
+            type: object
+            required: [membership_id]
+            properties:
+              membership_id:
+                type: string
+                format: uuid
+              role:
+                type: string
+    UpdateInterviewRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        location:
+          type: string
+        meeting_link:
+          type: string
+        status:
+          type: string
+        notes:
+          type: string
+    InterviewFeedbackRequest:
+      type: object
+      properties:
+        response_status:
+          type: ["string", "null"]
+        feedback:
+          type: ["string", "null"]
+        rating:
+          type: ["integer", "null"]
+    ReviewCycleDTO:
+      type: object
+      required: [id, name, period_kind, period_label, starts_on, ends_on, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        period_kind:
+          type: string
+          enum: ["monthly", "quarterly", "annual"]
+        period_label:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: ["draft", "active", "closed"]
+        version:
+          type: integer
+    ReviewCycleListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewCycleDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateReviewCycleRequest:
+      type: object
+      required: [name, period_label, starts_on, ends_on]
+      properties:
+        name:
+          type: string
+        period_kind:
+          type: string
+        period_label:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        activate_immediately:
+          type: boolean
+    TransitionReviewCycleRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: ["activate", "close"]
+    ReviewAssignmentDTO:
+      type: object
+      required: [id, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        review_id:
+          type: ["string", "null"]
+        cycle_id:
+          type: string
+        cycle_name:
+          type: string
+        subject_employee_id:
+          type: string
+        subject_name:
+          type: string
+        subject_employee_number:
+          type: string
+        reviewer_membership_id:
+          type: string
+        reviewer_name:
+          type: string
+        reviewer_stage:
+          type: string
+        status:
+          type: string
+        due_on:
+          type: ["string", "null"]
+        version:
+          type: integer
+    ReviewAssignmentListResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewAssignmentDTO"
+        next_cursor:
+          type: ["string", "null"]
+    CreateReviewAssignmentRequest:
+      type: object
+      required: [cycle_id, subject_employee_id, reviewer_membership_id]
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+        subject_employee_id:
+          type: string
+          format: uuid
+        reviewer_membership_id:
+          type: string
+          format: uuid
+        reviewer_stage:
+          type: string
+        due_on:
+          type: ["string", "null"]
+    ReviewRecordDTO:
+      type: object
+      required: [id, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle_id:
+          type: string
+        cycle_name:
+          type: string
+        period_kind:
+          type: string
+        period_label:
+          type: string
+        employee_id:
+          type: string
+        employee_name:
+          type: string
+        employee_number:
+          type: string
+        job_title:
+          type: string
+        department_name:
+          type: string
+        is_self:
+          type: boolean
+        status:
+          type: string
+          enum: ["draft", "submitted", "published"]
+        overall_score:
+          type: ["string", "null"]
+        rating_label:
+          type: string
+        teamwork_score:
+          type: ["string", "null"]
+        quality_score:
+          type: ["string", "null"]
+        problem_solving_score:
+          type: ["string", "null"]
+        time_management_score:
+          type: ["string", "null"]
+        public_summary:
+          type: string
+        private_calibration_note:
+          type: ["string", "null"]
+        published_at:
+          type: ["string", "null"]
+        version:
+          type: integer
+    ReviewAnswerDTO:
+      type: object
+      required: [id, assignment_id, reviewer_stage, author_name, scores, shared_comment, is_draft, version]
+      properties:
+        id:
+          type: string
+        assignment_id:
+          type: string
+        reviewer_stage:
+          type: string
+        author_name:
+          type: string
+        scores:
+          type: object
+          additionalProperties: true
+        shared_comment:
+          type: string
+        private_comment:
+          type: ["string", "null"]
+        is_draft:
+          type: boolean
+        submitted_at:
+          type: ["string", "null"]
+        version:
+          type: integer
+    ReviewDetailDTO:
+      allOf:
+        - $ref: "#/components/schemas/ReviewRecordDTO"
+        - type: object
+          required: [cycle_status, answers]
+          properties:
+            cycle_status:
+              type: string
+            answers:
+              type: array
+              items:
+                $ref: "#/components/schemas/ReviewAnswerDTO"
+    ReviewListResponse:
+      type: object
+      required: [items, summary, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewRecordDTO"
+        summary:
+          type: object
+          required: [total, published_count, pending_count, avg_score, teamwork_avg, quality_avg, problem_solving_avg, time_management_avg]
+          properties:
+            total:
+              type: integer
+            published_count:
+              type: integer
+            pending_count:
+              type: integer
+            avg_score:
+              type: string
+            teamwork_avg:
+              type: string
+            quality_avg:
+              type: string
+            problem_solving_avg:
+              type: string
+            time_management_avg:
+              type: string
+        next_cursor:
+          type: ["string", "null"]
+    UpsertReviewAnswerRequest:
+      type: object
+      required: [assignment_id, scores]
+      properties:
+        assignment_id:
+          type: string
+          format: uuid
+        scores:
+          type: object
+          required: [teamwork, quality, problem_solving, time_management]
+          properties:
+            teamwork:
+              type: ["string", "number"]
+            quality:
+              type: ["string", "number"]
+            problem_solving:
+              type: ["string", "number"]
+            time_management:
+              type: ["string", "number"]
+        shared_comment:
+          type: string
+        private_comment:
+          type: string
+        is_draft:
+          type: boolean
+    PublishReviewRequest:
+      type: object
+      properties:
+        public_summary:
+          type: string
+        private_calibration_note:
+          type: string
+        rating_label:
+          type: string
+        overall_score:
+          type: ["string", "number", "null"]

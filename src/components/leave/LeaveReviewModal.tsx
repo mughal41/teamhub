@@ -36,15 +36,19 @@ export function LeaveReviewModal({
   onReject,
   onWithdraw,
 }: LeaveReviewModalProps) {
-  const { canApprove, isOwnOnly, user } = useAuth();
+  const { canApprove, isOwnOnly, user, isApiMode } = useAuth();
   const canApproveLeave = canApprove("leave");
   const selfIdentity = ROLE_IDENTITY[user?.roleId ?? "employee"];
   const isOwnRecord =
     Boolean(record) &&
-    (user?.name?.toLowerCase() === record?.name.toLowerCase() ||
-      selfIdentity.employeeId === record?.id);
+    (isApiMode
+      ? Boolean((record as LeaveActivityItem & { isSelf?: boolean })?.isSelf)
+      : user?.name?.toLowerCase() === record?.name.toLowerCase() ||
+        selfIdentity.employeeId === record?.id);
   const isSelfViewer = isOwnOnly("leave") || isOwnRecord;
-  const canReviewThisRequest = canApproveLeave && !isOwnRecord;
+  const canReviewThisRequest = isApiMode
+    ? Boolean((record as LeaveActivityItem & { canReview?: boolean })?.canReview)
+    : canApproveLeave && !isOwnRecord;
   const [adminRemark, setAdminRemark] = React.useState("");
   const [remarkError, setRemarkError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -64,7 +68,7 @@ export function LeaveReviewModal({
   const isFinalized = record.status === "Approved" || record.status === "Rejected" || record.status === "Cancelled";
 
   // Resolve employee full directory info for leave quotas & supervisor
-  const allEmployees = getCollection<Employee[]>("db_employees", []);
+  const allEmployees = isApiMode ? [] : getCollection<Employee[]>("db_employees", []);
   const employeeInfo = allEmployees.find(
     (e) => e.id === record.id || e.name.toLowerCase() === record.name.toLowerCase()
   );
@@ -101,7 +105,7 @@ export function LeaveReviewModal({
   const supervisorRemarks = record.supervisorComment || (supervisorStatus === "Approved" ? "Verified operational work plan coverage during absence window." : "Awaiting departmental handoff verification.");
 
   // Proactive Conflict Detection: Own overlap, Teammate PTO overlap, and Public Holidays
-  const allLeaves = getCollection<LeaveActivityItem[]>("db_leaves", []);
+  const allLeaves = isApiMode ? [] : getCollection<LeaveActivityItem[]>("db_leaves", []);
   const recStart = record.startDate || "";
   const recEnd = record.endDate || record.startDate || "";
   const datesOverlap = (aStart?: string, aEnd?: string, bStart?: string, bEnd?: string) => {
@@ -150,12 +154,14 @@ export function LeaveReviewModal({
       remainingQuota: projectedBalance,
     };
 
-    // Update in database
-    const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
-    const nextList = currentList.map((item) =>
-      item.id === record.id && item.submit === record.submit && item.period === record.period ? updated : item
-    );
-    saveCollection("db_leaves", nextList);
+    // Update in database (skip localStorage in API mode)
+    if (!isApiMode) {
+      const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
+      const nextList = currentList.map((item) =>
+        item.id === record.id && item.submit === record.submit && item.period === record.period ? updated : item
+      );
+      saveCollection("db_leaves", nextList);
+    }
 
     if (onApprove) onApprove(updated, adminRemark.trim());
     setIsSubmitting(false);
@@ -181,12 +187,14 @@ export function LeaveReviewModal({
       }),
     };
 
-    // Update in database
-    const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
-    const nextList = currentList.map((item) =>
-      item.id === record.id && item.submit === record.submit && item.period === record.period ? updated : item
-    );
-    saveCollection("db_leaves", nextList);
+    // Update in database (skip localStorage in API mode)
+    if (!isApiMode) {
+      const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
+      const nextList = currentList.map((item) =>
+        item.id === record.id && item.submit === record.submit && item.period === record.period ? updated : item
+      );
+      saveCollection("db_leaves", nextList);
+    }
 
     if (onReject) onReject(updated, adminRemark.trim());
     setIsSubmitting(false);
@@ -205,13 +213,15 @@ export function LeaveReviewModal({
       status: "Cancelled",
       adminComment: "Withdrawn by employee prior to final approval.",
     };
-    const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
-    const nextList = currentList.map((item) =>
-      item.id === record.id && item.submit === record.submit && item.period === record.period
-        ? updated
-        : item
-    );
-    saveCollection("db_leaves", nextList);
+    if (!isApiMode) {
+      const currentList = getCollection<LeaveActivityItem[]>("db_leaves", []);
+      const nextList = currentList.map((item) =>
+        item.id === record.id && item.submit === record.submit && item.period === record.period
+          ? updated
+          : item
+      );
+      saveCollection("db_leaves", nextList);
+    }
     onClose();
   };
 

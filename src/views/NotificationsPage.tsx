@@ -1,5 +1,8 @@
 import * as React from "react"
 import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { queryKeys } from "../api/queryKeys"
+import { fetchNotifications, markNotificationRead } from "../api/timeCollab"
 import { AppLayout } from "../components/layout/AppLayout"
 import { 
   Bell, 
@@ -127,9 +130,20 @@ export const DEMO_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export default function NotificationsPage() {
+  const { user, isApiMode, activeOrgId } = useAuth()
+  const queryClient = useQueryClient()
+  const apiNotifsQuery = useQuery({
+    queryKey:
+      isApiMode && activeOrgId && user?.id
+        ? queryKeys.notifications(activeOrgId, user.id)
+        : ["notifs-page", "none"],
+    queryFn: () => fetchNotifications(activeOrgId!),
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+  })
+
   // Empty states applied by default. Initialized to empty array.
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
-    const saved = localStorage.getItem("db_notifications");
+    const saved = isApiMode ? null : localStorage.getItem("db_notifications");
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -141,13 +155,33 @@ export default function NotificationsPage() {
   });
 
   // Save updates on demand via handlers; also keep localStorage synced without infinite loops
-  const persistNotifications = React.useCallback((next: NotificationItem[]) => {
-    setNotifications(next)
-    saveCollection("db_notifications", next)
-  }, [])
+  const persistNotifications = React.useCallback(
+    (next: NotificationItem[]) => {
+      setNotifications(next);
+      if (!isApiMode) saveCollection("db_notifications", next);
+    },
+    [isApiMode]
+  );
+
+  React.useEffect(() => {
+    if (!isApiMode || !apiNotifsQuery.data) return;
+    setNotifications(
+      apiNotifsQuery.data.items.map((n) => ({
+        id: n.id,
+        title: n.title,
+        description: n.summary,
+        category:
+          n.category === "leave" || n.category === "attendance" ? "requests" : "system",
+        time: new Date(n.created_at).toLocaleString(),
+        unread: n.unread,
+        iconType: n.category === "documents" ? "document" : "system",
+      }))
+    );
+  }, [isApiMode, apiNotifsQuery.data]);
 
   // Synchronize state values from other tabs or actions
   React.useEffect(() => {
+    if (isApiMode) return;
     const handleStorageUpdate = () => {
       const saved = localStorage.getItem("db_notifications");
       if (saved) {
@@ -162,12 +196,11 @@ export default function NotificationsPage() {
       window.removeEventListener("storage", handleStorageUpdate);
       window.removeEventListener("db_updated", handleStorageUpdate);
     };
-  }, []);
+  }, [isApiMode]);
 
   // Selected notifications for bulk actions
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  const { user } = useAuth()
   const isSystemAdmin = user?.roleId === "system_admin"
 
   // Category selection filter ('all', 'payroll', 'requests', 'system')
@@ -194,12 +227,13 @@ export default function NotificationsPage() {
 
   // Filter logic based on role scope + Category tabs + Search Query
   const roleScopedNotifications = React.useMemo(() => {
+    if (isApiMode) return notifications;
     const mine = notifications.filter((item) => isNotificationFor(item, user?.roleId))
     if (!isSystemAdmin) return mine
     return mine.filter(
       (item) => item.category === "system" || item.category === "billing"
     )
-  }, [notifications, isSystemAdmin, user?.roleId])
+  }, [isApiMode, notifications, isSystemAdmin, user?.roleId])
 
   const filteredNotifications = roleScopedNotifications.filter(item => {
     const matchesCategory = activeCategory === "all" || item.category === activeCategory
@@ -227,12 +261,30 @@ export default function NotificationsPage() {
   }
 
   // Action methods
-  const handleMarkAllAsRead = () => {
+  const handleMarkAllAsRead = async () => {
+    if (isApiMode && activeOrgId) {
+      await Promise.all(
+        notifications.filter((i) => i.unread).map((i) => markNotificationRead(activeOrgId, i.id))
+      )
+      if (user?.id) {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications(activeOrgId, user.id),
+        })
+      }
+    }
     persistNotifications(notifications.map(item => ({ ...item, unread: false })))
     showToast("All notifications successfully marked as read")
   }
 
-  const handleSingleMarkAsRead = (id: string) => {
+  const handleSingleMarkAsRead = async (id: string) => {
+    if (isApiMode && activeOrgId) {
+      await markNotificationRead(activeOrgId, id)
+      if (user?.id) {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications(activeOrgId, user.id),
+        })
+      }
+    }
     persistNotifications(notifications.map(item => item.id === id ? { ...item, unread: false } : item))
     showToast("Notification marked as read")
   }

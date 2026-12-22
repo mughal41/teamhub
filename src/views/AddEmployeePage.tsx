@@ -34,6 +34,13 @@ import { OnboardingConfirmationView } from "../components/onboarding/OnboardingC
 import { ONBOARDING_TEMPLATES } from "../lib/onboardingPresets";
 import { TeamHubSelect, type TeamHubSelectOption } from "../components/ui/TeamHubSelect";
 import { cn } from "@/src/lib/utils";
+import { LiveAddEmployeeView } from "./people/LiveAddEmployeeView";
+
+export default function AddEmployeePage() {
+  const { isApiMode } = useAuth();
+  if (isApiMode) return <LiveAddEmployeeView />;
+  return <DemoAddEmployeePage />;
+}
 
 const FULL_SETUP_STAGE_META: Record<
   FullSetupStage,
@@ -61,7 +68,7 @@ const FULL_SETUP_STAGE_META: Record<
   },
 };
 
-export default function AddEmployeePage() {
+function DemoAddEmployeePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, canManage } = useAuth();

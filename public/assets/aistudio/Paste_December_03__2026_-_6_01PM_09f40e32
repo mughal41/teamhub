@@ -1,0 +1,788 @@
+# Amend Existing Implementation Plan — TeamHub Intelligent Employee Onboarding 2.0
+
+Act as a principal SaaS product designer, senior UX architect, HRIS domain expert, and senior full-stack software architect.
+
+Critically review and amend the existing New Employee Onboarding implementation plan. Elevate the proposed experience to a best-in-class, enterprise-grade HR onboarding workflow that aims to match or outperform BambooHR, Rippling, HiBob, and Personio in usability, simplicity, efficiency, interactivity, reliability, and overall user experience.
+
+Do not simply add more functionality or visual components. Every proposed amendment must reduce cognitive load, eliminate redundant interactions, prevent errors, improve operational efficiency, or strengthen system reliability.
+
+## 1. Non-Negotiable Requirements
+
+- Preserve TeamHub's existing botanical minimal design language, typography, color palette, component library, spacing system, and overall visual identity.
+- Maintain consistency with the existing Performance, Employees, Recruitment, Payroll, and other dashboard modules.
+- Preserve the existing legacy three-step onboarding form completely intact until explicitly approved for retirement.
+- Do not introduce breaking changes to existing modules, data models, employee records, payroll calculations, increments, or recruitment workflows.
+- Inspect the existing codebase, reusable components, data stores, and architecture before proposing changes.
+- Do not introduce unnecessary dependencies, duplicate components, architectural complexity, or excessive UI decoration.
+- Do not begin implementation yet. First produce a comprehensive amended implementation plan for review and approval.
+
+## 2. Simplify the Overall Onboarding Architecture
+
+Replace the unnecessary hierarchy of multiple competing switches with a unified, intuitive onboarding workspace containing three primary paths:
+
+### Quick Add — Fast Registration
+For HR users who want to register an employee with minimal manual effort.
+
+### Full Setup — Complete Employee Configuration
+For HR users who want to configure the employee's complete profile, compensation, benefits, banking, and documents.
+
+### Invite Employee — Self-Service Onboarding
+For HR users who want employees to complete their own personal information, banking details, emergency contacts, and documents through a secure invitation.
+
+Keep the legacy form accessible through a clearly labelled secondary action, such as “Switch to Legacy Form,” without permanently removing it.
+
+Quick Add should be the default for new users, with the system remembering each HR user's preferred mode.
+
+Switching between onboarding modes must preserve all applicable entered information without resetting the form.
+
+Avoid creating separate routes or disconnected workflows unless technically necessary.
+
+## 3. Redesign Quick Add for Maximum Efficiency
+
+The existing Quick Add concept still exposes too many fields.
+
+Redesign it using progressive disclosure, intelligent defaults, and context-aware inputs.
+
+Initially display approximately six essential inputs:
+
+- Full Name
+- Work Email
+- Department
+- Job Title
+- Joining Date
+- Starting Compensation
+
+Additional mandatory fields should appear dynamically based on company policies, employment type, jurisdiction, and operational requirements.
+
+Automatically suggest or derive, where reliable company configuration exists:
+
+- Employee ID
+- Employment Type
+- Work Model
+- Reporting Manager
+- Pay Structure
+- Salary Band
+- Currency and Pay Frequency
+- Applicable Allowances
+- Applicable Benefits
+- Department-specific Onboarding Tasks
+
+Present these values within a compact “Suggested Configuration” section with a clear “Review or Customize” action.
+
+All suggested values must remain editable by authorized users.
+
+Never silently assign unknown, incorrect, or unverified values. Clearly distinguish suggestions from confirmed values.
+
+Do not overwrite manually edited fields when the department, work model, or employment type changes.
+
+Where a required configuration is missing, reveal the relevant input with a clear explanation.
+
+Target completion times, subject to usability testing:
+
+- Imported hired candidate: under 30 seconds.
+- Manual Quick Add: under 60 seconds.
+- Full Setup: approximately 2–5 minutes, excluding external document preparation.
+
+Do not enforce artificial time limits.
+
+## 4. Intelligent Recruitment Integration
+
+Enhance the existing Hired Candidate Import feature.
+
+The candidate selector should:
+
+- Support searchable candidate names, roles, departments, and email addresses.
+- Display relevant candidate information in a clean, compact layout.
+- Exclude candidates who have already been onboarded.
+- Detect existing employee records and potential duplicates.
+- Import all available, authorized, and relevant information from Recruitment.
+- Include approved compensation, accepted offer details, employment type, joining date, and department where available.
+- Automatically apply appropriate department and role presets.
+- Preserve the original recruitment-to-employee relationship for auditability.
+
+Allow HR to preview imported information before committing it.
+
+Do not silently replace existing form values when importing a candidate into a partially completed draft. Provide a field-level merge or confirmation mechanism where conflicts exist.
+
+Ensure candidates are only marked as onboarded after successful employee creation.
+
+## 5. Intelligent Department and Role Presets
+
+Upgrade department presets into a contextual onboarding configuration engine.
+
+Presets should consider:
+
+- Department
+- Job Title
+- Employment Type
+- Work Model
+- Seniority
+- Office Location
+- Applicable Company Policies
+
+Use existing organizational configurations as the source of truth instead of hardcoded dummy data.
+
+Automatically recommend appropriate:
+
+- Reporting leads
+- Compensation structures
+- Salary bands
+- Allowances
+- Benefits
+- Leave policies
+- Working schedules
+- Required documents
+- Onboarding tasks
+
+Clearly indicate which values were automatically suggested and which were manually customized.
+
+When presets change, preserve manual overrides and present meaningful differences before applying changes that affect existing selections.
+
+Provide a “Reset to Recommended Defaults” action.
+
+Never apply compensation changes outside the existing Payroll/Increments governance boundaries.
+
+## 6. Improve Full Setup Using Progressive Sections
+
+Retain a maximum of two primary onboarding stages:
+
+### Part 1 — Employee Profile and Placement
+
+Include:
+
+- Identity and contact information
+- Personal information
+- Department and role
+- Employment configuration
+- Reporting relationships
+- Joining date
+- Emergency contact
+- Address information
+
+### Part 2 — Compensation, Benefits and Compliance
+
+Include:
+
+- Starting compensation
+- Pay structure
+- Banking and tax information
+- Allowances
+- Benefits
+- Required and optional documents
+- Applicable onboarding policies
+
+Organize information into logical sections with progressive disclosure.
+
+Frequently used fields should remain immediately visible. Less frequently used or optional sections should be expandable.
+
+Avoid unnecessarily long forms, excessive nested cards, mandatory accordion interactions, and redundant review pages.
+
+Allow users to navigate backward without losing information.
+
+Validate sections contextually and avoid blocking progression for information that can legitimately be completed later.
+
+## 7. Introduce Employee Self-Service Onboarding
+
+Add a secure employee invitation workflow.
+
+HR should only need to configure the employee's basic identity, invitation email, role, department, joining date, and any company-required employment information.
+
+The employee should receive a secure invitation allowing them to complete:
+
+- Personal information
+- Contact information
+- Address
+- Emergency contacts
+- Banking information
+- Tax information
+- Identity documents
+- Profile photograph
+- Relevant declarations
+- Policy acknowledgements
+- Contract signatures, where supported
+
+Provide a simplified, mobile-first employee-facing onboarding experience separate from the HR administration interface.
+
+Include:
+
+- Clear progress indicators
+- Auto-save and resume functionality
+- Invitation expiration
+- Resend and revoke invitation actions
+- Secure identity verification
+- Submission confirmation
+- HR review and approval where necessary
+
+Employees must only have access to their own authorized onboarding information.
+
+Do not expose confidential HR information, internal salary bands, private notes, or unrelated employee records.
+
+If the current architecture does not support secure authentication, invitations, email delivery, or electronic signatures, identify these as explicit dependencies rather than simulating successful production functionality.
+
+## 8. Optimize the Live Preview and Readiness Panel
+
+Retain the right-hand live preview concept, but make it operationally useful rather than decorative.
+
+Use a sticky desktop panel approximately 320–340px wide, adjusted responsively to available space.
+
+The panel should contain:
+
+- Employee avatar or initials
+- Full name
+- Role and department
+- Employee ID or pending assignment
+- Reporting manager
+- Employment type
+- Work model
+- Joining date
+- Starting compensation
+- Pay structure
+- Applied benefits and allowances
+
+Introduce two clearly differentiated indicators:
+
+1. Registration Readiness — whether the employee can be successfully created.
+2. Onboarding Completion — whether the employee's broader onboarding requirements have been completed.
+
+Do not confuse optional pending items with registration errors.
+
+Allow HR to click incomplete checklist items to navigate directly to the relevant field or section.
+
+Avoid excessive animations, repeated status badges, misleading progress percentages, and duplicate information.
+
+On smaller screens, collapse the preview into an accessible summary section without sacrificing functionality.
+
+## 9. Implement Best-in-Class Form Interactions
+
+Ensure every interaction is designed for speed, accessibility, clarity, and predictability.
+
+Include:
+
+- Searchable dropdowns where appropriate.
+- Intelligent role suggestions with custom entry support.
+- Editable work email suggestions.
+- International phone number input.
+- Accessible calendar date pickers with month and year navigation.
+- Currency-aware compensation inputs.
+- Correct localization of dates, numbers, currencies, and phone numbers.
+- Contextual inline validation.
+- Clear required and optional field distinctions.
+- Meaningful input placeholders.
+- Keyboard navigation and predictable tab order.
+- Appropriate autofill support.
+- Accessible tooltips for unfamiliar terminology.
+- Immediate visual feedback after actions.
+- Logical focus management after validation errors.
+
+Avoid validating untouched fields prematurely.
+
+Validate after relevant interactions and provide a complete validation summary on submission if errors remain.
+
+Error messages must explain what happened and how to resolve it.
+
+Never rely exclusively on color to communicate errors or status.
+
+## 10. Introduce Reliable Auto-Save and Draft Management
+
+Improve the existing draft architecture.
+
+Support:
+
+- Automatic background draft saving.
+- Multiple onboarding drafts per authorized HR user.
+- Resume existing draft.
+- Rename, discard, and manage drafts.
+- Last-saved timestamps.
+- Clear Saving, Saved, Offline, and Save Failed states.
+- Recovery after accidental refresh, browser closure, or navigation.
+- Protection against accidental draft deletion.
+- Conflict handling when the same draft is modified in multiple sessions.
+- Preservation of entered information when switching onboarding modes.
+
+Distinguish clearly between:
+
+- Temporary onboarding drafts.
+- Explicitly saved roster drafts.
+- Successfully created employee records.
+
+Sensitive employee information, banking information, tax IDs, credentials, and identity documents must not be persisted in unprotected browser localStorage.
+
+For production, use secure, authenticated server-side draft persistence with appropriate access controls, encryption, and retention policies.
+
+If the current application is a frontend-only prototype, explicitly separate prototype draft behavior from the production architecture and avoid storing real sensitive information.
+
+## 11. Add Intelligent Validation and Error Prevention
+
+Introduce comprehensive validation before employee creation.
+
+Detect and handle:
+
+- Duplicate employee records.
+- Duplicate email addresses.
+- Duplicate employee IDs.
+- Previously onboarded recruitment candidates.
+- Invalid or inconsistent employment dates.
+- Missing required organizational configuration.
+- Invalid compensation amounts.
+- Compensation outside configured salary bands.
+- Incompatible pay structures.
+- Invalid reporting relationships.
+- Missing jurisdiction-specific requirements.
+- Unauthorized compensation or policy overrides.
+
+Distinguish between:
+
+- Blocking errors.
+- Non-blocking warnings.
+- Informational recommendations.
+
+Allow authorized users to resolve or explicitly acknowledge appropriate warnings.
+
+Never force HR through unnecessary confirmation dialogs for routine actions.
+
+Use confirmation dialogs only for destructive, irreversible, or significant actions.
+
+## 12. Make Document Requirements Policy-Aware
+
+Preserve the principle that unnecessary document uploads should not prevent employee registration.
+
+However, do not classify every document as universally optional.
+
+Support configurable document requirements based on:
+
+- Company policy
+- Employee location
+- Employment type
+- Applicable jurisdiction
+- Role-specific compliance requirements
+
+Distinguish between documents that are:
+
+- Required before employee creation.
+- Required before employment activation or access provisioning.
+- Required before a specified deadline.
+- Optional.
+
+Provide a clear document upload experience with:
+
+- Drag and drop
+- File type validation
+- File size validation
+- Upload progress
+- Retry failed upload
+- Replace or remove document
+- Secure preview
+- Upload confirmation
+
+For production, include secure document storage, malware scanning, authorization checks, and appropriate retention policies.
+
+Do not use fake or placeholder document uploads to satisfy mandatory compliance requirements.
+
+## 13. Separate Employee Creation from Onboarding Completion
+
+Replace misleading success messages such as “Employee Onboarded Successfully” when outstanding onboarding requirements remain.
+
+Use separate lifecycle concepts:
+
+### Employee Record
+
+- Draft
+- Scheduled
+- Active
+- Other existing employment statuses
+
+### Onboarding Lifecycle
+
+- Not Started
+- Invitation Sent
+- In Progress
+- Pending Review
+- Completed
+
+### Compliance Readiness
+
+- Ready
+- Pending Requirements
+- Restricted, where applicable
+
+Keep these concepts independent and integrate them with the existing employee lifecycle rather than overwriting established status logic.
+
+After successful registration, display:
+
+“Employee Successfully Added”
+
+Show the employee summary, completed configurations, pending onboarding tasks, responsible parties, and next actions.
+
+Provide direct actions:
+
+- Open Employee Profile
+- Send or Manage Onboarding Invitation
+- View Onboarding Tasks
+- Onboard Another Employee
+- Back to Employees
+
+Avoid forced redirects and unnecessary success-screen animations.
+
+## 14. Introduce Automated Onboarding Task Management
+
+Transform onboarding from a registration form into a coordinated employee lifecycle workflow.
+
+Support onboarding task templates configurable by department, role, employment type, location, and company policy.
+
+Example task ownership:
+
+**HR**
+- Verify documents.
+- Review employment information.
+- Confirm policy assignment.
+
+**Employee**
+- Complete personal information.
+- Submit documents.
+- Acknowledge policies.
+
+**IT**
+- Provision accounts.
+- Assign devices.
+- Configure access.
+
+**Reporting Manager**
+- Prepare first-day schedule.
+- Assign onboarding buddy.
+- Conduct introductory meetings.
+
+**Finance**
+- Verify compensation configuration.
+- Complete payroll readiness.
+
+Each task should support, where applicable:
+
+- Assigned owner
+- Due date
+- Priority
+- Status
+- Completion criteria
+- Dependencies
+- Reminders
+- Audit history
+
+Derive deadlines from joining dates and configured onboarding policies.
+
+Provide meaningful progress indicators calculated from actual applicable tasks.
+
+Avoid displaying unnecessary task-management complexity to users who only require Quick Add.
+
+Integrate with existing Tasks, Notifications, Calendar, and Employee Profile modules where supported rather than creating duplicate systems.
+
+## 15. Upgrade Technical Reliability and Data Integrity
+
+Critically reassess the existing localStorage-based architecture and independent writes to Employee, Payroll, Recruitment, and Audit stores.
+
+For production architecture, require:
+
+- Secure server-side persistence.
+- Server-authoritative employee ID generation.
+- Unique database constraints.
+- Atomic transactions for related employee creation operations where possible.
+- Idempotent submission handling.
+- Protection against duplicate submissions.
+- Concurrency control.
+- Reliable retry and failure recovery mechanisms.
+- Server-side validation.
+- Tenant-level data isolation where applicable.
+- Role-based access control.
+- Field-level authorization for sensitive HR information.
+- Encryption in transit and at rest.
+- Auditable changes.
+- Appropriate backup and recovery mechanisms.
+
+External actions such as emails, invitations, notifications, and provisioning should run through reliable, retryable background jobs or an equivalent transactional outbox mechanism.
+
+A failed external notification must not cause duplicate employee creation or falsely report successful invitation delivery.
+
+Preserve existing compensation and increment history integrity.
+
+Ensure the UI never reports successful employee creation before persistence is confirmed.
+
+If the current project is a frontend prototype, provide separate prototype-compatible and production-ready architectural recommendations. Do not introduce a backend migration without explicitly identifying its scope, dependencies, and impact.
+
+## 16. Refine UI Design to Premium SaaS Standards
+
+Maintain TeamHub's existing design identity:
+
+- Workspace background: `#F4F6F5`
+- Primary surfaces: `#FFFFFF`
+- Primary accent: `#0E4D41`
+- Interactive accent: `#35BFA3`
+- Selected surfaces: `#E4F2D3`
+- Existing Plus Jakarta Sans / DM Sans typography, where configured.
+
+Use existing design tokens and components as the source of truth.
+
+Apply the following design principles:
+
+- Clear visual hierarchy.
+- Generous but efficient whitespace.
+- Consistent alignment and spacing.
+- Balanced desktop form-to-preview proportions.
+- Compact yet readable form layouts.
+- Consistent input heights and border treatments.
+- Accessible text contrast.
+- Subtle, purposeful transitions.
+- Minimal visual noise.
+- One clearly dominant primary action per workflow state.
+- Consistent secondary and destructive action placement.
+
+Avoid:
+
+- Excessive rounded pills.
+- Unnecessary gradients.
+- Decorative cards without functional purpose.
+- Excessive shadows.
+- Nested card stacks.
+- Large empty areas.
+- Overwhelming multi-column forms.
+- Repeated headings.
+- Excessive icons.
+- Unnecessary modal dialogs.
+- Flashy animations.
+- Layout shifts during interaction.
+
+Use progressive disclosure rather than hiding essential actions.
+
+The final result should feel like a natural extension of the existing TeamHub dashboard, not an unrelated third-party template.
+
+## 17. Responsive Design and Accessibility
+
+Design desktop, tablet, and mobile experiences intentionally.
+
+Desktop:
+- Primary form workspace with sticky contextual preview.
+- Efficient two or three-column field grouping where appropriate.
+
+Tablet:
+- Adaptive form columns.
+- Collapsible preview when horizontal space becomes limited.
+
+Mobile:
+- Single-column form layout.
+- Accessible expandable preview.
+- Sticky primary action where appropriate.
+- No horizontal scrolling.
+- No clipped dropdowns or calendar overlays.
+- Comfortable touch targets.
+
+Target WCAG 2.2 AA accessibility conformance.
+
+Include keyboard accessibility, screen-reader labels, focus indicators, accessible error announcements, reduced-motion support, and appropriate contrast.
+
+Prefer 44px touch targets for interactive controls where practical.
+
+## 18. Design Every Interaction State
+
+The amended plan must explicitly describe the UI and expected behavior for:
+
+- First-time empty form.
+- Partially completed form.
+- Imported candidate.
+- No available hired candidates.
+- Candidate search with no results.
+- Applied department preset.
+- Conflicting preset values.
+- Manually overridden defaults.
+- Existing draft recovery.
+- Multiple saved drafts.
+- Unsaved changes.
+- Auto-save failure.
+- Offline or interrupted connection.
+- Loading states.
+- Validation errors.
+- Duplicate employee detection.
+- Permission restrictions.
+- File upload in progress.
+- Failed document upload.
+- Submission in progress.
+- Successful employee creation.
+- Partial external-service failure.
+- Invitation pending or expired.
+- Onboarding in progress.
+- Onboarding completed.
+
+Each state must provide a clear next action and recovery path.
+
+No dead ends, misleading success states, unexplained disabled actions, or silent failures.
+
+## 19. Performance and Measurable Quality Targets
+
+Define measurable acceptance criteria rather than claiming a subjective 10/10 rating.
+
+Include targets for:
+
+- Quick Add task completion time.
+- Candidate import completion time.
+- First-attempt task success rate.
+- Form abandonment rate.
+- Number of manually entered fields.
+- Validation error recovery.
+- Draft recovery success.
+- Duplicate employee prevention.
+- Data consistency.
+- Accessibility conformance.
+- Responsive layout stability.
+- Interaction responsiveness.
+- User satisfaction.
+- System Usability Scale (SUS).
+
+Recommended design targets:
+
+- At least 95% successful completion of core onboarding tasks during representative usability testing.
+- SUS score of 90 or above as an aspirational usability target.
+- Zero duplicate records during concurrency and submission-retry tests.
+- Zero silent data-loss scenarios in defined recovery tests.
+- No critical or high-severity unresolved security vulnerabilities before production release.
+- WCAG 2.2 AA conformance.
+- Responsive feedback for routine interactions, with meaningful loading feedback for slower operations.
+
+Explain how each target will be tested and validated.
+
+Do not claim that targets have been achieved before testing.
+
+## 20. Required UX Deliverables
+
+Before implementation, provide detailed descriptions or high-fidelity mockups for:
+
+1. Empty Quick Add workspace.
+2. Hired Candidate selector.
+3. Imported candidate with suggested configuration.
+4. Expanded customization controls.
+5. Full Setup — Part 1.
+6. Full Setup — Part 2.
+7. Employee Invitation configuration.
+8. Employee-facing self-service onboarding.
+9. Draft recovery and management.
+10. Validation and duplicate detection.
+11. Employee creation confirmation.
+12. Employee onboarding progress and task management.
+13. Pending requirements on the Employee Profile.
+14. Mobile onboarding experience.
+15. Loading, error, and recovery states.
+
+Show how these screens connect through a complete end-to-end user flow diagram.
+
+Use realistic demonstration data only in mockups, never as automatically prefilled production employee information.
+
+## 21. Testing and Verification Strategy
+
+Include comprehensive:
+
+- Unit tests.
+- Integration tests.
+- End-to-end workflow tests.
+- Regression tests.
+- Accessibility tests.
+- Responsive layout tests.
+- Permission and security tests.
+- Concurrent submission tests.
+- Draft recovery tests.
+- Error injection and failure recovery tests.
+- Payroll and Recruitment synchronization tests.
+- Usability testing with representative HR users.
+- Employee-facing onboarding usability tests.
+
+Verify that existing employee, recruitment, payroll, increments, and legacy onboarding functionalities remain unaffected.
+
+Define explicit acceptance criteria for every major workflow.
+
+## 22. Prioritize Implementation into Practical Phases
+
+Do not attempt to implement every enterprise-level enhancement in one release.
+
+### Phase 1 — Premium Core Experience
+
+- Simplified Quick Add.
+- Improved Full Setup.
+- Candidate import.
+- Intelligent presets.
+- Live preview.
+- Improved validation.
+- Draft recovery.
+- Policy-aware documents.
+- Accurate employee creation confirmation.
+- Legacy workflow preservation.
+
+### Phase 2 — Reliability and Production Foundation
+
+- Secure persistence.
+- Data integrity improvements.
+- Transactional employee creation.
+- Authorization and permissions.
+- Auditability.
+- Concurrency protection.
+- Secure document management.
+- Failure recovery.
+
+Production release must not proceed until required reliability and security controls are completed.
+
+### Phase 3 — Employee Self-Service
+
+- Secure invitations.
+- Employee-facing onboarding.
+- Personal information submission.
+- Document submission.
+- HR review.
+- Invitation lifecycle management.
+
+### Phase 4 — Enterprise Workflow Automation
+
+- Onboarding templates.
+- Task ownership.
+- Cross-department workflows.
+- Notifications and reminders.
+- Policy-driven requirements.
+- Onboarding analytics and reporting.
+
+Identify dependencies between phases and adjust sequencing based on the existing codebase and architectural capabilities.
+
+Avoid overengineering and unnecessary feature creep.
+
+## 23. Required Final Plan Structure
+
+Amend the existing implementation plan into a comprehensive, standalone document containing:
+
+1. Executive Summary.
+2. Current Flow Assessment.
+3. Identified UX and Technical Weaknesses.
+4. Revised Product Objectives.
+5. Proposed End-to-End User Flow.
+6. Screen-by-Screen UX Specifications.
+7. Detailed Interaction and State Specifications.
+8. Design System and Visual Guidelines.
+9. Responsive and Accessibility Specifications.
+10. Component Architecture.
+11. State Management Strategy.
+12. Data Model Changes.
+13. Recruitment and Payroll Integration.
+14. Security and Privacy Architecture.
+15. Reliability and Failure Recovery Strategy.
+16. Backward Compatibility and Migration Strategy.
+17. File-by-File Proposed Changes Based on Actual Codebase Inspection.
+18. Implementation Phases and Dependencies.
+19. Testing and Verification Strategy.
+20. Measurable Acceptance Criteria.
+21. Risks, Trade-offs, and Outstanding Decisions.
+22. Before-versus-After Comparison.
+23. Final UX Quality Assessment.
+
+Clearly identify which elements of the existing plan are retained, amended, replaced, or newly introduced.
+
+Separate confirmed requirements from recommended enhancements and unresolved product decisions.
+
+Challenge any requirement that unnecessarily increases complexity, reduces reliability, or contradicts the goal of an intuitive onboarding experience.
+
+The objective is not to maximize the number of features. The objective is to deliver maximum capability with minimum perceived complexity.
+
+Do not provide superficial praise or automatically assign a 10/10 rating.
+
+Evaluate the revised plan critically against leading HR SaaS onboarding experiences and identify any remaining limitations.
+
+Present the amended implementation plan for approval before modifying application code.

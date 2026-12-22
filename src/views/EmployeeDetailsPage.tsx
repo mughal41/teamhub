@@ -38,6 +38,7 @@ import {
   AlertTriangle,
   History,
 } from "lucide-react";
+import { getEmployeeContractAlert } from "../lib/policyRules";
 import { CardActionMenu } from "../components/ui/CardActionMenu";
 import {
   AreaChart,
@@ -98,6 +99,17 @@ import {
 } from "../lib/onboardingLifecycle";
 import { getOperationalDateConfig } from "../lib/onboardingPresets";
 import { parseNumericMoney } from "../lib/onboardingValidation";
+import { LiveEmployeeDetailsView } from "./people/LiveEmployeeDetailsView";
+
+export default function EmployeeDetailsPage({
+  selfProfileMode = false,
+}: {
+  selfProfileMode?: boolean;
+}) {
+  const { isApiMode } = useAuth();
+  if (isApiMode) return <LiveEmployeeDetailsView selfProfileMode={selfProfileMode} />;
+  return <DemoEmployeeDetailsPage selfProfileMode={selfProfileMode} />;
+}
 
 // Social media icon for X
 function XLogo({ className }: { className?: string }) {
@@ -141,7 +153,7 @@ interface PayrollConfig {
   benefits: { label: string; amount: number }[];
 }
 
-export default function EmployeeDetailsPage({
+function DemoEmployeeDetailsPage({
   selfProfileMode = false,
 }: {
   selfProfileMode?: boolean;
@@ -461,6 +473,8 @@ export default function EmployeeDetailsPage({
 
   // Form states for modals
   const [editPersonalForm, setEditPersonalForm] = React.useState(buildPersonalFormState);
+  const [renewContractOpen, setRenewContractOpen] = React.useState(false);
+  const [renewContractDate, setRenewContractDate] = React.useState("2036-06-30");
 
   // Sync personal form when employee changes
   React.useEffect(() => {
@@ -1430,6 +1444,80 @@ export default function EmployeeDetailsPage({
             </div>
           </div>
         </div>
+
+        {!isSystemAdmin &&
+          (canEditEmployee || isViewingOwnProfile) &&
+          (() => {
+            const contractAlert = canEditEmployee ? getEmployeeContractAlert(employee, 60) : null;
+            if (!contractAlert) return null;
+            return (
+              <section
+                aria-label="Contract Expiry Alert"
+                className="bg-amber-50/70 rounded-2xl px-5 py-3.5 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                    <Clock className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <h2 className="text-[14px] font-semibold text-[#203430]">
+                      {contractAlert.daysRemaining < 0
+                        ? "Yearly Contract Expired"
+                        : `Contract Expiring in ${contractAlert.daysRemaining} Day(s)`}
+                    </h2>
+                    <p className="text-xs text-[#63716E]">
+                      Current {employee.type} contract end date: {contractAlert.endDateISO}. Schedule renewal or update employment terms.
+                    </p>
+                  </div>
+                </div>
+                {renewContractOpen ? (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <input
+                      type="date"
+                      value={renewContractDate}
+                      onChange={(e) => setRenewContractDate(e.target.value)}
+                      className="h-9 px-2.5 rounded-xl border border-amber-300 bg-white text-xs text-[#203430] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!renewContractDate) return;
+                        const updated = employeeStore.map((emp) =>
+                          emp.id === employee.id ? { ...emp, contractEndDate: renewContractDate } : emp
+                        );
+                        setEmployeeStore(updated);
+                        saveCollection("db_employees", updated);
+                        setRenewContractOpen(false);
+                        setToastMessage(`Contract renewed through ${renewContractDate}.`);
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Save Renewal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRenewContractOpen(false)}
+                      className="h-9 px-3 rounded-xl bg-white border border-[#DCE2E0] text-xs font-semibold text-[#203430] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const yr = Number(contractAlert.endDateISO.slice(0, 4)) + 1;
+                      setRenewContractDate(`${yr}${contractAlert.endDateISO.slice(4)}`);
+                      setRenewContractOpen(true);
+                    }}
+                    className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer shrink-0"
+                  >
+                    Renew / Update Contract
+                  </button>
+                )}
+              </section>
+            );
+          })()}
 
         {/* Lifecycle-Aware Conditional Onboarding & Compliance Readiness */}
         {!isSystemAdmin &&

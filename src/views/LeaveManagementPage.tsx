@@ -46,6 +46,15 @@ import { CustomDateRangeModal } from "../components/leave/CustomDateRangeModal";
 import { TeamHubDatePicker } from "../components/ui/DatePicker";
 import { useAuth } from "../context/AuthContext";
 import { useGlobalModals } from "../context/GlobalModalsContext";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../api/queryKeys";
+import {
+  decideLeaveRequest,
+  fetchLeaveBalances,
+  fetchLeaveRequests,
+} from "../api/timeCollab";
+import { mapApiLeaveRequestToUi } from "../lib/timeCollabMappers";
+import { ApiError } from "../api/client";
 import { filterByRoleScope, ROLE_IDENTITY } from "../lib/roleScope";
 import { RoleScopeBanner } from "../components/auth/RoleScopeBanner";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
@@ -53,8 +62,9 @@ import { CardActionMenu } from "../components/ui/CardActionMenu";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 
 export default function LeaveManagementPage() {
-  const { canApprove, canManage, canView, isOwnOnly, user } = useAuth();
+  const { canApprove, canManage, canView, isOwnOnly, user, isApiMode, activeOrgId } = useAuth();
   const { openApplyLeave } = useGlobalModals();
+  const queryClient = useQueryClient();
   const canApproveLeave = canApprove("leave");
   const canManageLeave = canManage("leave");
   const canAddLeave = canView("leave"); // apply / add for own or higher
@@ -62,27 +72,57 @@ export default function LeaveManagementPage() {
   const selfIdentity = ROLE_IDENTITY[user?.roleId ?? "employee"];
   const isOwnRow = React.useCallback(
     (row: LeaveActivityItem) =>
-      row.id === selfIdentity.employeeId ||
-      row.name.trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
-    [selfIdentity.employeeId, selfIdentity.employeeName]
+      isApiMode
+        ? Boolean((row as LeaveActivityItem & { isSelf?: boolean }).isSelf)
+        : row.id === selfIdentity.employeeId ||
+          row.name.trim().toLowerCase() === selfIdentity.employeeName.toLowerCase(),
+    [isApiMode, selfIdentity.employeeId, selfIdentity.employeeName]
   );
+
+  const apiEnabled = Boolean(isApiMode && activeOrgId && user?.id);
+  const apiBalancesQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.leaveBalances(activeOrgId!, user!.id)
+      : ["leave-page-bal", "none"],
+    queryFn: () => fetchLeaveBalances(activeOrgId!),
+    enabled: apiEnabled,
+  });
+  const apiRequestsQuery = useQuery({
+    queryKey: apiEnabled
+      ? queryKeys.leaveRequests(activeOrgId!, user!.id, {})
+      : ["leave-page-reqs", "none"],
+    queryFn: () => fetchLeaveRequests(activeOrgId!),
+    enabled: apiEnabled,
+  });
 
   // Database leaves collection
   const [activitiesRaw, setActivities] = React.useState<LeaveActivityItem[]>(() => {
-    return getCollection<LeaveActivityItem[]>("db_leaves", []);
+    return isApiMode ? [] : getCollection<LeaveActivityItem[]>("db_leaves", []);
   });
+
+  React.useEffect(() => {
+    if (!isApiMode || !apiRequestsQuery.data) return;
+    setActivities(
+      apiRequestsQuery.data.items.map((r) =>
+        mapApiLeaveRequestToUi(r, apiBalancesQuery.data?.balances)
+      )
+    );
+  }, [isApiMode, apiRequestsQuery.data, apiBalancesQuery.data?.balances]);
 
   // Role-scoped leave rows (own / team / company)
   const activities = React.useMemo(
     () =>
-      user
-        ? filterByRoleScope(activitiesRaw, user.roleId, "leave")
-        : activitiesRaw,
-    [activitiesRaw, user]
+      isApiMode
+        ? activitiesRaw
+        : user
+          ? filterByRoleScope(activitiesRaw, user.roleId, "leave")
+          : activitiesRaw,
+    [isApiMode, activitiesRaw, user]
   );
 
-  // Sync with storage & db_updated events
+  // Sync with storage & db_updated events (demo mode only)
   React.useEffect(() => {
+    if (isApiMode) return;
     const handleDbUpdate = () => {
       setActivities(getCollection<LeaveActivityItem[]>("db_leaves", []));
     };
@@ -94,7 +134,7 @@ export default function LeaveManagementPage() {
       window.removeEventListener("storage", handleDbUpdate);
       window.removeEventListener("db_updated", handleDbUpdate);
     };
-  }, []);
+  }, [isApiMode]);
 
   // Toast feedback state with optional Undo action
   const [toast, setToast] = React.useState<{
@@ -112,7 +152,26 @@ export default function LeaveManagementPage() {
   }, []);
 
   const handleWithdrawLeave = React.useCallback(
-    (target: LeaveActivityItem) => {
+    async (target: LeaveActivityItem) => {
+      if (isApiMode && activeOrgId) {
+        const meta = target as LeaveActivityItem & { apiId?: string; apiVersion?: number };
+        if (!meta.apiId || meta.apiVersion === undefined) return;
+        try {
+          await decideLeaveRequest(activeOrgId, meta.apiId, meta.apiVersion, {
+            decision: "cancel",
+            note: "Withdrawn by user",
+          });
+          if (user?.id) {
+            await queryClient.invalidateQueries({
+              queryKey: queryKeys.orgScope(activeOrgId, user.id),
+            });
+          }
+          showToast(`Leave request (${target.period}) cancelled`);
+        } catch (err) {
+          showToast(err instanceof ApiError ? err.message : "Could not cancel leave request.");
+        }
+        return;
+      }
       const matchesTarget = (item: LeaveActivityItem) =>
         item.id === target.id &&
         item.submit === target.submit &&
@@ -176,7 +235,37 @@ export default function LeaveManagementPage() {
     return activities.filter((a) => a.status === "Approved");
   }, [activities]);
 
+  const isScopedRestricted =
+    leaveOwnOnly || user?.roleId === "team_lead" || user?.roleId === "senior";
+
   const kpiStats = React.useMemo(() => {
+    if (isApiMode || isScopedRestricted) {
+      const uniqueEmployees = new Set(activities.map((a) => a.id));
+      const approvedUnique = new Set(approvedLeaves.map((a) => a.id));
+      const totalScoped = activities.length;
+      const annualCount = activities.filter((a) => a.type === "Annual Leave").length;
+      const sickCount = activities.filter((a) => a.type === "Sick Leave").length;
+      const otherCount = activities.filter(
+        (a) => a.type === "Other Leave" || a.type === "Casual Leave"
+      ).length;
+      const annualPct = totalScoped > 0 ? Math.round((annualCount / totalScoped) * 100) : 0;
+      const sickPct = totalScoped > 0 ? Math.round((sickCount / totalScoped) * 100) : 0;
+      const otherPct = totalScoped > 0 ? Math.round((otherCount / totalScoped) * 100) : 0;
+      const empDenom = Math.max(uniqueEmployees.size, 1);
+      const pct = Math.round((approvedUnique.size / empDenom) * 100);
+      return {
+        totalOnLeaveToday: leaveOwnOnly ? totalScoped : approvedUnique.size,
+        approvedCount: approvedLeaves.length,
+        pendingCount: activities.filter((a) => a.status === "Pending").length,
+        workforcePctFormatted: `${pct}%`,
+        annualCount,
+        annualPct,
+        sickCount,
+        sickPct,
+        otherCount,
+        otherPct,
+      };
+    }
     // Unique employees currently on approved leave
     const uniqueApprovedEmployees = new Set(approvedLeaves.map((a) => a.id));
     const totalOnLeaveToday = uniqueApprovedEmployees.size || (activities.length > 0 ? 6 : 0);
@@ -198,6 +287,8 @@ export default function LeaveManagementPage() {
 
     return {
       totalOnLeaveToday,
+      approvedCount: approvedLeaves.length,
+      pendingCount: activities.filter((a) => a.status === "Pending").length,
       workforcePctFormatted,
       annualCount,
       annualPct,
@@ -206,15 +297,43 @@ export default function LeaveManagementPage() {
       otherCount,
       otherPct,
     };
-  }, [approvedLeaves, activities.length]);
+  }, [approvedLeaves, activities, isApiMode, isScopedRestricted, leaveOwnOnly]);
 
   // ==========================================
   // LEAVE OVERVIEW (REPORTING PERIOD & CHART)
   // ==========================================
   const [overviewPeriod, setOverviewPeriod] = React.useState<string>("This Week");
 
-  // Overview Chart Data according to reporting period
+  // Overview Chart Data according to reporting period (scoped for Employee/Lead roles)
   const overviewChartData = React.useMemo(() => {
+    if (leaveOwnOnly) {
+      const ownCount = activities.length;
+      if (overviewPeriod === "This Month" || overviewPeriod === "Last 30 Days") {
+        return [
+          { label: "W1", count: 0, isHighlight: false, fullDate: "1–7 Jun 2035" },
+          { label: "W2", count: 0, isHighlight: false, fullDate: "8–14 Jun 2035" },
+          { label: "W3", count: ownCount, isHighlight: ownCount > 0, fullDate: "15–21 Jun 2035" },
+          { label: "W4", count: 0, isHighlight: false, fullDate: "22–28 Jun 2035" },
+        ];
+      }
+      if (overviewPeriod === "This Year") {
+        return [
+          { label: "Jan", count: 0, isHighlight: false, fullDate: "January 2035" },
+          { label: "Feb", count: 0, isHighlight: false, fullDate: "February 2035" },
+          { label: "Mar", count: 0, isHighlight: false, fullDate: "March 2035" },
+          { label: "Apr", count: 0, isHighlight: false, fullDate: "April 2035" },
+          { label: "May", count: 0, isHighlight: false, fullDate: "May 2035" },
+          { label: "Jun", count: ownCount, isHighlight: ownCount > 0, fullDate: "June 2035" },
+        ];
+      }
+      return [
+        { label: "Mon", count: ownCount > 0 ? 1 : 0, isHighlight: ownCount > 0, fullDate: "Monday, 11 Jun" },
+        { label: "Tue", count: 0, isHighlight: false, fullDate: "Tuesday, 12 Jun" },
+        { label: "Wed", count: 0, isHighlight: false, fullDate: "Wednesday, 13 Jun" },
+        { label: "Thu", count: 0, isHighlight: false, fullDate: "Thursday, 14 Jun" },
+        { label: "Fri", count: 0, isHighlight: false, fullDate: "Friday, 15 Jun" },
+      ];
+    }
     if (overviewPeriod === "This Month" || overviewPeriod === "Last 30 Days") {
       return [
         { label: "W1", count: 4, isHighlight: false, fullDate: "1–7 Jun 2035" },
@@ -285,12 +404,13 @@ export default function LeaveManagementPage() {
 
   // Calendar dates with leave indicators for June 2035
   const isJune2035 = calendarYear === 2035 && calendarMonth === 5;
-  const leaveDaysJune = [17, 18, 19, 20, 21, 22]; // Jacob Yuen, Anya Rodriguez, Lina Armand
+  const leaveDaysJune = leaveOwnOnly ? [] : [17, 18, 19, 20, 21, 22];
   const publicHolidayDayJune = 7; // Corporate Field Day / Holiday
 
   // Filter employee leaves list based on selected calendar date
   const employeeLeavesForSelectedDate = React.useMemo(() => {
     if (activities.length === 0) return [];
+    if (leaveOwnOnly) return [];
 
     // Check records covering selected day
     return activities.filter((a) => {
@@ -303,13 +423,13 @@ export default function LeaveManagementPage() {
       if (selectedCalendarDay >= 15 && selectedCalendarDay <= 16 && a.id === "EMP-0356") return true; // Sara Kim
       if (selectedCalendarDay === 12 && a.id === "EMP-0320") return true; // Farah Nabila
 
-      // Default fallback for days without explicit records:
-      if (selectedCalendarDay === 21) {
+      // Default fallback for days without explicit records (company/HR view only):
+      if (!isScopedRestricted && selectedCalendarDay === 21) {
         return ["EMP-0312", "EMP-0115", "EMP-0275"].includes(a.id);
       }
       return false;
     });
-  }, [activities, selectedCalendarDay]);
+  }, [activities, selectedCalendarDay, leaveOwnOnly, isScopedRestricted]);
 
   // ==========================================
   // LEAVE TYPES DONUT CHART
@@ -317,18 +437,28 @@ export default function LeaveManagementPage() {
   const [selectedDonutType, setSelectedDonutType] = React.useState<string | null>(null);
 
   const donutData = React.useMemo(() => {
-    const annualCount = approvedLeaves.filter((a) => a.type === "Annual Leave").length || 3;
-    const sickCount = approvedLeaves.filter((a) => a.type === "Sick Leave").length || 2;
-    const otherCount = approvedLeaves.filter((a) => a.type === "Other Leave").length || 1;
-    const casualCount = approvedLeaves.filter((a) => a.type === "Casual Leave").length || 0;
+    const useStrictScoped = isApiMode || isScopedRestricted;
+    const src = useStrictScoped ? activities : approvedLeaves;
+    const annualCount = useStrictScoped
+      ? src.filter((a) => a.type === "Annual Leave").length
+      : src.filter((a) => a.type === "Annual Leave").length || 3;
+    const sickCount = useStrictScoped
+      ? src.filter((a) => a.type === "Sick Leave").length
+      : src.filter((a) => a.type === "Sick Leave").length || 2;
+    const otherCount = useStrictScoped
+      ? src.filter((a) => a.type === "Other Leave").length
+      : src.filter((a) => a.type === "Other Leave").length || 1;
+    const casualCount = src.filter((a) => a.type === "Casual Leave").length;
 
-    const total = annualCount + sickCount + otherCount + casualCount || 6;
+    const total = annualCount + sickCount + otherCount + casualCount;
+    const fmtPct = (c: number) =>
+      total > 0 ? `${Math.round((c / total) * 1000) / 10}%` : "0%";
 
     return [
       {
         name: "Annual Leave",
         count: annualCount,
-        percentage: total > 0 ? "50%" : "0%",
+        percentage: useStrictScoped ? fmtPct(annualCount) : total > 0 ? "50%" : "0%",
         color: "#0E4D41",
         badgeBg: "#0E4D41",
         badgeText: "#FFFFFF",
@@ -336,7 +466,7 @@ export default function LeaveManagementPage() {
       {
         name: "Sick Leave",
         count: sickCount,
-        percentage: total > 0 ? "33.3%" : "0%",
+        percentage: useStrictScoped ? fmtPct(sickCount) : total > 0 ? "33.3%" : "0%",
         color: "#35BFA3",
         badgeBg: "#35BFA3",
         badgeText: "#FFFFFF",
@@ -344,7 +474,7 @@ export default function LeaveManagementPage() {
       {
         name: "Other Leaves",
         count: otherCount,
-        percentage: total > 0 ? "16.7%" : "0%",
+        percentage: useStrictScoped ? fmtPct(otherCount) : total > 0 ? "16.7%" : "0%",
         color: "#E4F2D3",
         badgeBg: "#E4F2D3",
         badgeText: "#203430",
@@ -352,13 +482,13 @@ export default function LeaveManagementPage() {
       {
         name: "Casual Leave",
         count: casualCount,
-        percentage: "0%",
+        percentage: useStrictScoped ? fmtPct(casualCount) : "0%",
         color: "#E5E6E6",
         badgeBg: "#E5E6E6",
         badgeText: "#203430",
       },
     ];
-  }, [approvedLeaves]);
+  }, [activities, approvedLeaves, isApiMode, isScopedRestricted]);
 
   // ==========================================
   // LEAVE ACTIVITY TABLE (SEARCH, FILTER, SORT, PAGINATION)
@@ -509,17 +639,21 @@ export default function LeaveManagementPage() {
             <StatSummaryGrid pageId="leaveManagement">
               <StatSummaryCard
                 tone="sage"
-                label="On Leave (Today)"
+                label={leaveOwnOnly ? "My Leave Requests" : "On Leave (Today)"}
                 value={kpiStats.totalOnLeaveToday}
-                unit="Employees"
-                summary={`${kpiStats.workforcePctFormatted} of workforce`}
+                unit={leaveOwnOnly ? (kpiStats.totalOnLeaveToday === 1 ? "Request" : "Requests") : "Employees"}
+                summary={
+                  leaveOwnOnly
+                    ? `${kpiStats.approvedCount} approved · ${kpiStats.pendingCount} pending`
+                    : `${kpiStats.workforcePctFormatted} of workforce`
+                }
               />
               <StatSummaryCard
                 tone="teal"
                 label="Annual Leave"
                 value={kpiStats.annualCount}
-                unit="Employees"
-                summary={`${kpiStats.annualPct}% of total leave`}
+                unit={leaveOwnOnly ? (kpiStats.annualCount === 1 ? "Request" : "Requests") : "Employees"}
+                summary={leaveOwnOnly ? `${kpiStats.annualPct}% of my requests` : `${kpiStats.annualPct}% of total leave`}
                 onClick={() =>
                   setSelectedDonutType(
                     selectedDonutType === "Annual Leave" ? null : "Annual Leave"
@@ -530,8 +664,8 @@ export default function LeaveManagementPage() {
                 tone="forest"
                 label="Sick Leave"
                 value={kpiStats.sickCount}
-                unit="Employees"
-                summary={`${kpiStats.sickPct}% of total leave`}
+                unit={leaveOwnOnly ? (kpiStats.sickCount === 1 ? "Request" : "Requests") : "Employees"}
+                summary={leaveOwnOnly ? `${kpiStats.sickPct}% of my requests` : `${kpiStats.sickPct}% of total leave`}
                 onClick={() =>
                   setSelectedDonutType(
                     selectedDonutType === "Sick Leave" ? null : "Sick Leave"
@@ -542,8 +676,8 @@ export default function LeaveManagementPage() {
                 tone="slate"
                 label="Other Leaves"
                 value={kpiStats.otherCount}
-                unit="Employees"
-                summary={`${kpiStats.otherPct}% of total leave`}
+                unit={leaveOwnOnly ? (kpiStats.otherCount === 1 ? "Request" : "Requests") : "Employees"}
+                summary={leaveOwnOnly ? `${kpiStats.otherPct}% of my requests` : `${kpiStats.otherPct}% of total leave`}
                 onClick={() =>
                   setSelectedDonutType(
                     selectedDonutType === "Other Leave" ? null : "Other Leave"
@@ -614,7 +748,7 @@ export default function LeaveManagementPage() {
                               </p>
                               <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#0E4D41]">
                                 <span className="h-2 w-2 rounded-full bg-[#35BFA3]" />
-                                <span>{data.count} Employees</span>
+                                <span>{leaveOwnOnly ? `${data.count} Request(s)` : `${data.count} Employees`}</span>
                               </div>
                             </div>
                           );
@@ -766,11 +900,11 @@ export default function LeaveManagementPage() {
                 {/* Vertical Divider Line */}
                 <div className="hidden sm:block w-[1px] bg-[#E5E6E6] self-stretch" />
 
-                {/* Right Half: Employee Leaves list */}
+                {/* Right Half: Employee Leaves / My Leave Dates list */}
                 <div className="flex-1 flex flex-col justify-between min-w-0 pl-0 sm:pl-2">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%] truncate">
-                      Employee Leaves
+                      {leaveOwnOnly ? "My Leave Dates" : "Employee Leaves"}
                     </h3>
                     <CardActionMenu
                       open={activeCardMenu === "empLeaves"}
@@ -831,7 +965,7 @@ export default function LeaveManagementPage() {
                       <div className="h-full flex flex-col items-center justify-center text-center p-4">
                         <CalendarIcon className="h-6 w-6 text-[#A4ACAB] mb-1.5" />
                         <p className="text-[12px] text-[#63716E]">
-                          No employees on leave for this date.
+                          {leaveOwnOnly ? "No personal leave scheduled on this date." : "No employees on leave for this date."}
                         </p>
                       </div>
                     )}
@@ -849,7 +983,7 @@ export default function LeaveManagementPage() {
             <Card className="p-4 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs flex flex-col justify-between h-auto lg:h-[460px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
-                  Leave Types
+                  {leaveOwnOnly ? "My Leave Types" : "Leave Types"}
                 </h3>
                 <CardActionMenu
                   open={activeCardMenu === "donut"}
@@ -916,7 +1050,9 @@ export default function LeaveManagementPage() {
                           <div className="bg-white p-2 rounded-lg border border-[#EBECEB] shadow-md text-left text-[11px]">
                             <p className="font-bold text-[#203430]">{d.name}</p>
                             <p className="text-[#63716E]">
-                              {d.count} employees ({d.percentage})
+                              {leaveOwnOnly
+                                ? `${d.count} ${d.count === 1 ? "request" : "requests"} (${d.percentage})`
+                                : `${d.count} employees (${d.percentage})`}
                             </p>
                           </div>
                         );
@@ -925,13 +1061,13 @@ export default function LeaveManagementPage() {
                   </PieChart>
                 </ResponsiveContainer>
 
-                {/* Center Content: 6 Employees */}
+                {/* Center Content */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-[30px] sm:text-[40px] font-bold text-[#0E4D41] tracking-[-0.04em] leading-none">
                     {kpiStats.totalOnLeaveToday}
                   </span>
                   <span className="text-[10.5px] sm:text-[11px] text-[#63716E] leading-[130%] mt-0.5">
-                    Employees
+                    {leaveOwnOnly ? (kpiStats.totalOnLeaveToday === 1 ? "Request" : "Requests") : "Employees"}
                   </span>
                 </div>
               </div>
@@ -968,7 +1104,9 @@ export default function LeaveManagementPage() {
                         </span>
                       </div>
                       <span className="text-[12px] text-[#63716E] shrink-0 pl-1">
-                        {item.count} employee
+                        {leaveOwnOnly
+                          ? `${item.count} ${item.count === 1 ? "request" : "requests"}`
+                          : `${item.count} employee`}
                       </span>
                     </button>
                   );
@@ -1652,10 +1790,50 @@ export default function LeaveManagementPage() {
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}
         record={selectedLeaveForReview}
-        onApprove={(updated) => {
+        onApprove={async (updated, remark) => {
+          if (isApiMode && activeOrgId) {
+            const meta = updated as LeaveActivityItem & { apiId?: string; apiVersion?: number };
+            if (meta.apiId && meta.apiVersion !== undefined) {
+              try {
+                await decideLeaveRequest(activeOrgId, meta.apiId, meta.apiVersion, {
+                  decision: "approve",
+                  note: remark || "Approved",
+                });
+                if (user?.id) {
+                  await queryClient.invalidateQueries({
+                    queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                  });
+                }
+                showToast(`Approved leave request for ${updated.name}!`);
+              } catch (err) {
+                showToast(err instanceof ApiError ? err.message : "Could not approve request.");
+              }
+              return;
+            }
+          }
           showToast(`Approved leave request for ${updated.name}!`);
         }}
-        onReject={(updated) => {
+        onReject={async (updated, remark) => {
+          if (isApiMode && activeOrgId) {
+            const meta = updated as LeaveActivityItem & { apiId?: string; apiVersion?: number };
+            if (meta.apiId && meta.apiVersion !== undefined) {
+              try {
+                await decideLeaveRequest(activeOrgId, meta.apiId, meta.apiVersion, {
+                  decision: "reject",
+                  note: remark,
+                });
+                if (user?.id) {
+                  await queryClient.invalidateQueries({
+                    queryKey: queryKeys.orgScope(activeOrgId, user.id),
+                  });
+                }
+                showToast(`Rejected leave request for ${updated.name}.`);
+              } catch (err) {
+                showToast(err instanceof ApiError ? err.message : "Could not reject request.");
+              }
+              return;
+            }
+          }
           showToast(`Rejected leave request for ${updated.name}.`);
         }}
         onWithdraw={handleWithdrawLeave}

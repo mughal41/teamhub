@@ -1,6 +1,11 @@
 import * as React from "react"
 import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { AppLayout } from "../components/layout/AppLayout"
+import { StepUpMfaModal } from "../components/auth/StepUpMfaModal"
+import { apiRequest, ApiError } from "../api/client"
+import { queryKeys } from "../api/queryKeys"
+import type { components } from "../api/generated"
 import { 
   Building, 
   UploadCloud, 
@@ -51,11 +56,38 @@ You can read/write this model through localStorage under "db_organization_profil
 }
 */
 
+type ConfigRevisionListResponse = components["schemas"]["ConfigRevisionListResponse"]
+type ConfigRevisionSummary = components["schemas"]["ConfigRevisionSummary"]
+
 export default function OrganizationProfilePage() {
-  const { user } = useAuth()
+  const { user, isApiMode, activeOrgId, refreshSession } = useAuth()
+  const qc = useQueryClient()
   const isSystemAdmin = user?.roleId === "system_admin"
-  // Read saved data or fall back to completely empty placeholders and states
+  // Read saved demo data or fall back to empty placeholders (API mode uses server revisions only)
   const [profileData, setProfileData] = useState(() => {
+    if (isApiMode) {
+      return {
+        companyName: "",
+        legalName: "",
+        regNo: "",
+        industry: "",
+        currencyPref: "USD",
+        primaryColor: "#0E4D41",
+        secondaryColor: "#35BFA3",
+        tagline: "",
+        address: "",
+        city: "",
+        state: "",
+        zip: "",
+        country: "",
+        phone: "",
+        email: "",
+        linkedin: "",
+        twitter: "",
+        website: "",
+        logoPreview: ""
+      }
+    }
     const saved = localStorage.getItem("db_organization_profile")
     if (saved) {
       try {
@@ -120,9 +152,126 @@ export default function OrganizationProfilePage() {
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [dragActiveLogo, setDragActiveLogo] = useState(false)
+  const [apiTimezone, setApiTimezone] = useState("UTC")
+  const [apiPunchMode, setApiPunchMode] = useState<"two_punch" | "four_punch">("two_punch")
+  const [apiErrorMsg, setApiErrorMsg] = useState<string | null>(null)
+  const [stepUpOpen, setStepUpOpen] = useState(false)
+  const [pendingStepUpAction, setPendingStepUpAction] = useState<(() => Promise<void>) | null>(null)
+
+  const revisionsQuery = useQuery({
+    queryKey:
+      isApiMode && activeOrgId && user?.id
+        ? queryKeys.configRevisions(activeOrgId, user.id)
+        : ["disabled", "config-revisions"],
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+    queryFn: () =>
+      apiRequest<ConfigRevisionListResponse>(`/orgs/${activeOrgId}/settings/config-revisions`),
+  })
+
+  const latestDraft: ConfigRevisionSummary | undefined = React.useMemo(
+    () => (revisionsQuery.data?.items ?? []).find((r) => r.status === "draft"),
+    [revisionsQuery.data]
+  )
+  const latestPublished: ConfigRevisionSummary | undefined = React.useMemo(
+    () => (revisionsQuery.data?.items ?? []).find((r) => r.status === "published"),
+    [revisionsQuery.data]
+  )
+
+  React.useEffect(() => {
+    if (!isApiMode) return
+    const activeRev = latestDraft ?? latestPublished
+    if (!activeRev) return
+    setCompanyName(activeRev.settings_payload.display_name)
+    setApiTimezone(activeRev.settings_payload.timezone)
+    setApiPunchMode(activeRev.settings_payload.attendance_punch_mode)
+    setPrimaryColor(activeRev.settings_payload.brand_primary_color)
+    setSecondaryColor(activeRev.settings_payload.brand_accent_color)
+  }, [isApiMode, latestDraft, latestPublished])
+
+  const buildApiSettingsPayload = () => ({
+    display_name: (companyName || "TeamHub Organization").trim(),
+    timezone: apiTimezone.trim() || "UTC",
+    attendance_punch_mode: apiPunchMode,
+    brand_primary_color: /^#[0-9A-Fa-f]{6}$/.test(primaryColor) ? primaryColor : "#0E4D41",
+    brand_accent_color: /^#[0-9A-Fa-f]{6}$/.test(secondaryColor) ? secondaryColor : "#35BFA3",
+    enabled_modules: latestDraft?.settings_payload.enabled_modules ??
+      latestPublished?.settings_payload.enabled_modules ?? ["people", "attendance", "leave"],
+  })
+
+  const saveApiDraft = async () => {
+    if (!activeOrgId || !user?.id) return
+    setApiErrorMsg(null)
+    setIsSaving(true)
+    try {
+      const settingsPayload = buildApiSettingsPayload()
+      if (latestDraft) {
+        await apiRequest(`/orgs/${activeOrgId}/settings/config-revisions/${latestDraft.id}`, {
+          method: "PATCH",
+          ifMatch: `"${latestDraft.version}"`,
+          body: { settings_payload: settingsPayload },
+        })
+      } else {
+        await apiRequest(`/orgs/${activeOrgId}/settings/config-revisions`, {
+          method: "POST",
+          body: { settings_payload: settingsPayload },
+        })
+      }
+      await qc.invalidateQueries({
+        queryKey: queryKeys.configRevisions(activeOrgId, user.id),
+      })
+      setSuccessToast(true)
+      setTimeout(() => setSuccessToast(false), 3500)
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "step_up_required") {
+        setPendingStepUpAction(() => saveApiDraft)
+        setStepUpOpen(true)
+      } else if (err instanceof ApiError) {
+        setApiErrorMsg(err.message)
+      } else {
+        setApiErrorMsg("Failed to save configuration draft.")
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const publishApiDraft = async (rev: ConfigRevisionSummary) => {
+    if (!activeOrgId || !user?.id) return
+    setApiErrorMsg(null)
+    setIsSaving(true)
+    try {
+      const todayISO = new Date().toISOString().slice(0, 10)
+      await apiRequest(`/orgs/${activeOrgId}/settings/config-revisions/${rev.id}/publish`, {
+        method: "POST",
+        ifMatch: `"${rev.version}"`,
+        body: { effective_date: todayISO },
+      })
+      await qc.invalidateQueries({
+        queryKey: queryKeys.configRevisions(activeOrgId, user.id),
+      })
+      await refreshSession()
+      setSuccessToast(true)
+      setTimeout(() => setSuccessToast(false), 3500)
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "step_up_required") {
+        setPendingStepUpAction(() => () => publishApiDraft(rev))
+        setStepUpOpen(true)
+      } else if (err instanceof ApiError) {
+        setApiErrorMsg(err.message)
+      } else {
+        setApiErrorMsg("Failed to publish configuration revision.")
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
+    if (isApiMode) {
+      void saveApiDraft()
+      return
+    }
     
     const payload = {
       companyName,
@@ -243,7 +392,7 @@ export default function OrganizationProfilePage() {
           <p className="text-sm text-[#63716E] font-medium">
             Customize corporate identity information, color schemes, address markers, and contact handles.
           </p>
-          {!companyName && (
+          {!isApiMode && !companyName && (
             <button
               type="button"
               onClick={restoreDemoProfile}
@@ -253,6 +402,62 @@ export default function OrganizationProfilePage() {
             </button>
           )}
         </div>
+
+        {isApiMode && (
+          <div className="mb-6 bg-white border border-[#DCE2E0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#63716E]">
+                  Configuration Revisions
+                </span>
+                {latestPublished && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E4F2D3] text-[#0E4D41] text-[11px] font-bold">
+                    Published Rev #{latestPublished.revision_number} ({latestPublished.effective_date})
+                  </span>
+                )}
+                {latestDraft && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">
+                    Draft Rev #{latestDraft.revision_number} (v{latestDraft.version})
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#63716E]">
+                Published revisions are immutable. Saving creates or updates a draft revision; publishing activates it atomically.
+              </p>
+              {apiErrorMsg && (
+                <p className="text-xs font-semibold text-[#B42318]">{apiErrorMsg}</p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                aria-label="Attendance punch mode"
+                value={apiPunchMode}
+                onChange={(e) => setApiPunchMode(e.target.value as "two_punch" | "four_punch")}
+                className="h-9 rounded-xl border border-[#DCE2E0] bg-white px-3 text-xs font-semibold text-[#203430]"
+              >
+                <option value="two_punch">Two-Punch</option>
+                <option value="four_punch">Four-Punch</option>
+              </select>
+              <input
+                aria-label="Organization IANA timezone"
+                value={apiTimezone}
+                onChange={(e) => setApiTimezone(e.target.value)}
+                placeholder="UTC"
+                className="h-9 w-36 rounded-xl border border-[#DCE2E0] bg-white px-3 text-xs font-semibold text-[#203430]"
+              />
+              {latestDraft && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void publishApiDraft(latestDraft)}
+                  className="h-9 px-4 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  Publish Rev #{latestDraft.revision_number}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Main profile form columns wrapper */}
         <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
@@ -638,8 +843,8 @@ export default function OrganizationProfilePage() {
               </div>
             </div>
 
-            {/* Section 4: Authorized Developer & Prototype Controls */}
-            {isSystemAdmin && (
+            {/* Section 4: Authorized Developer & Prototype Controls (dev demo mode only) */}
+            {!isApiMode && isSystemAdmin && (
               <DeveloperWorkspaceControlsCard
                 onChanged={() => {
                   setSuccessToast(true)
@@ -819,6 +1024,19 @@ export default function OrganizationProfilePage() {
         </div>
       )}
 
+      <StepUpMfaModal
+        isOpen={stepUpOpen}
+        onClose={() => {
+          setStepUpOpen(false)
+          setPendingStepUpAction(null)
+        }}
+        onVerified={() => {
+          const fn = pendingStepUpAction
+          setPendingStepUpAction(null)
+          if (fn) void fn()
+        }}
+        actionLabel="updating organization configuration"
+      />
     </AppLayout>
   )
 }

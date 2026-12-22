@@ -30,9 +30,11 @@ import {
   incrementCostInYear,
   approveIncrement,
   createAndApplyIncrement,
+  forwardIncrementToFinance,
   findEmployee,
   canDecideFor,
   isoToDisplay,
+  isIncrementPending,
   lockedMonthsBetween,
   resolveEffectiveDate,
   hasPendingIncrement,
@@ -71,7 +73,12 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
   // Finance (full access) creates increments; per-row decisions also block self-approval
   // and let HR act as second signatory on the Finance manager's own increment.
   const canDecide = canManage("compensation");
+  const isHrReviewer = user?.roleId === "hr_manager";
   const decide = (employeeId: string) => canDecideFor(user?.roleId, canDecide, employeeId);
+  const canHrForward = (r: IncrementRequest) =>
+    isHrReviewer && (r.status === "Pending HR" || r.status === "Pending") && r.employeeId !== ownId;
+  const canFinanceApprove = (r: IncrementRequest) =>
+    (r.status === "Pending Finance" || r.status === "Pending") && decide(r.employeeId);
   const ownId = getOwnEmployeeId(user?.roleId);
   const { format } = useCurrency();
   const { showToast, toastNode } = useToast();
@@ -79,8 +86,9 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
   const allIncrements = useDbRefresh(getIncrements);
   const employees = useDbRefresh(getEmployees);
   const canPropose = !!user && canProposeIncrement(user.roleId);
+  const isOwnOnlyRole = user?.roleId === "employee" || user?.roleId === "senior";
 
-  // Team lead sees and requests for their own team only (null = whole company)
+  // Employee/Senior see own; Team lead sees team; HR/Finance see company
   const visibleNames = user ? getVisibleNames(user.roleId, "compensation") : null;
   const teamIds = React.useMemo(
     () => (visibleNames ? employees.filter((e) => visibleNames.includes(e.name)).map((e) => e.id) : null),
@@ -96,7 +104,7 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
 
   const empById = React.useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
 
-  const pending = increments.filter((r) => r.status === "Pending");
+  const pending = increments.filter((r) => isIncrementPending(r.status));
   const approved = increments.filter((r) => r.status === "Approved");
   // Budget figures are for the current budget year and the whole company
   const budgetYear = currentYear();
@@ -118,7 +126,8 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
   };
 
   const rows = increments.filter((r) => {
-    if (tab !== "All" && r.status !== tab) return false;
+    if (tab === "Pending" && !isIncrementPending(r.status)) return false;
+    if (tab !== "All" && tab !== "Pending" && r.status !== tab) return false;
     if (!query.trim()) return true;
     const emp = empById.get(r.employeeId);
     const q = query.toLowerCase();
@@ -141,7 +150,9 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
             <Lock className="h-3.5 w-3.5 text-[#63716E] shrink-0" />
             <span>
               {canPropose
-                ? "Request increments below — the Finance manager reviews & approves."
+                ? isHrReviewer
+                  ? "Review incoming requests & forward to Finance, or submit a revision."
+                  : "Submit self-requests or team recommendations -> HR reviews & forwards to Finance."
                 : "View only — increments are approved by the Finance manager."}
               {user?.roleId === "hr_manager" && " You sign off on Finance's own increment."}
             </span>
@@ -241,11 +252,11 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
               rows.map((r) => {
                 const emp = empById.get(r.employeeId);
                 const pct = incrementPercent(r);
-                const canReviewRow = r.status === "Pending" && decide(r.employeeId);
+                const canReviewRow = canHrForward(r) || canFinanceApprove(r);
                 const statusTone =
                   r.status === "Approved"
                     ? "teal"
-                    : r.status === "Pending"
+                    : isIncrementPending(r.status)
                       ? "amber"
                       : "slate";
                 return (
@@ -380,12 +391,16 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
                             onClick={() => setReviewing(r)}
                             className={cn(
                               "h-7 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 bg-white border hover:bg-[#F7F9F8]",
-                              r.status === "Pending" && decide(r.employeeId)
+                              canHrForward(r) || canFinanceApprove(r)
                                 ? "border-[#35BFA3]/30 text-[#0E4D41]"
                                 : "border-[#DCE2E0] text-[#203430]"
                             )}
                           >
-                            {r.status === "Pending" && decide(r.employeeId) ? "Review" : <><Eye className="h-3 w-3" /> View</>}
+                            {canHrForward(r)
+                              ? "HR Review"
+                              : canFinanceApprove(r)
+                                ? "Review"
+                                : <><Eye className="h-3 w-3" /> View</>}
                           </button>
                         </td>
                       </tr>
@@ -401,12 +416,19 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
       {reviewing && (
         <IncrementReviewModal
           request={reviewing}
-          canDecide={decide(reviewing.employeeId)}
+          canHrForward={canHrForward(reviewing)}
+          canDecide={canFinanceApprove(reviewing)}
           isOwn={reviewing.employeeId === ownId}
           budgetLeft={budgetLeft}
           onClose={() => setReviewing(null)}
+          onForwardToFinance={(comment) => {
+            if (!canHrForward(reviewing)) return;
+            forwardIncrementToFinance(reviewing.id, user?.name || "HR Manager", comment);
+            setReviewing(null);
+            showToast(`${reviewing.id} forwarded to Finance Officer for decision`);
+          }}
           onApprove={(comment, payArrears) => {
-            if (!decide(reviewing.employeeId)) return;
+            if (!canFinanceApprove(reviewing)) return;
             const res = approveIncrement(reviewing.id, user?.name || "Finance", comment, { payArrears });
             setReviewing(null);
             if (res) {
@@ -419,8 +441,8 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
             }
           }}
           onReject={(comment) => {
-            if (!decide(reviewing.employeeId)) return;
-            rejectIncrement(reviewing.id, user?.name || "Finance", comment);
+            if (!(canHrForward(reviewing) || canFinanceApprove(reviewing))) return;
+            rejectIncrement(reviewing.id, user?.name || "Reviewer", comment);
             setReviewing(null);
             showToast(`Increment ${reviewing.id} rejected`);
           }}
@@ -430,21 +452,25 @@ export default function IncrementsPage({ embedded = false }: { embedded?: boolea
       {creating && (
         <NewIncrementModal
           mode={canDecide ? "grant" : "request"}
-          excludeEmployeeId={ownId}
+          ownEmployeeId={ownId}
+          isOwnOnly={isOwnOnlyRole}
           allowedIds={teamIds}
           onClose={() => setCreating(false)}
           onSave={(input) => {
-            if (!canDecide) {
+            if (!canDecide || input.employeeId === ownId) {
+              const initialStage =
+                isHrReviewer && input.employeeId !== ownId ? "Pending Finance" : "Pending HR";
               const req = requestIncrement({
                 ...input,
                 requestedBy: user?.name || "",
                 requestedByRole: user?.roleLabel || "",
+                initialStage,
               });
               setCreating(false);
               setTab("Pending");
               showToast(
                 req
-                  ? `${req.id} sent to Finance for approval`
+                  ? `${req.id} submitted (${req.status})`
                   : "Could not send — this employee already has a pending request"
               );
               return;
@@ -536,18 +562,22 @@ function SalaryCompare({ current, proposed }: { current: number; proposed: numbe
 
 function IncrementReviewModal({
   request,
+  canHrForward,
   canDecide,
   isOwn,
   budgetLeft,
   onClose,
+  onForwardToFinance,
   onApprove,
   onReject,
 }: {
   request: IncrementRequest;
+  canHrForward: boolean;
   canDecide: boolean;
   isOwn: boolean;
   budgetLeft: number;
   onClose: () => void;
+  onForwardToFinance: (comment: string) => void;
   onApprove: (comment: string, payArrears: boolean) => void;
   onReject: (comment: string) => void;
 }) {
@@ -555,7 +585,8 @@ function IncrementReviewModal({
   const [comment, setComment] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const emp = findEmployee(request.employeeId);
-  const isPending = request.status === "Pending";
+  const isPending = isIncrementPending(request.status);
+  const canAct = isPending && (canHrForward || canDecide);
   const impact = request.proposedSalary - request.currentSalary;
   const pct = incrementPercent(request);
   // If the requested month is already locked, approval starts it in the first open month
@@ -579,7 +610,7 @@ function IncrementReviewModal({
       subtitle={`${request.type} revision · effective ${request.effectiveDate}`}
       onClose={onClose}
       footer={
-        isPending && canDecide ? (
+        canAct ? (
           <>
             <button
               type="button"
@@ -594,9 +625,23 @@ function IncrementReviewModal({
             >
               Reject
             </button>
-            <button type="button" className={primaryBtn} onClick={() => onApprove(comment.trim(), payArrears)}>
-              Approve
-            </button>
+            {canHrForward ? (
+              <button
+                type="button"
+                className={primaryBtn}
+                onClick={() => onForwardToFinance(comment.trim())}
+              >
+                Forward to Finance
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={primaryBtn}
+                onClick={() => onApprove(comment.trim(), payArrears)}
+              >
+                Approve
+              </button>
+            )}
           </>
         ) : (
           <button type="button" className={secondaryBtn} onClick={onClose}>
@@ -687,10 +732,20 @@ function IncrementReviewModal({
         </div>
       )}
 
-      {isPending && canDecide && (
+      {request.hrReviewedBy && (
+        <div className="rounded-xl bg-[#F8FCF3] border border-[#E4F2D3] p-3 text-[11px] space-y-0.5">
+          <p className="font-semibold text-[#0E4D41]">
+            HR Initial Review · {request.hrReviewedBy} ({request.hrReviewedOn})
+          </p>
+          {request.hrComment && <p className="text-[#203430]">{request.hrComment}</p>}
+        </div>
+      )}
+
+      {canAct && (
         <div>
           <label className={fieldLabel} htmlFor="inc-comment">
-            Finance comment {<span className="text-[#A4ACAB] font-normal">(required to reject)</span>}
+            {canHrForward ? "HR review note" : "Finance comment"}{" "}
+            {<span className="text-[#A4ACAB] font-normal">(required to reject)</span>}
           </label>
           <textarea
             id="inc-comment"
@@ -731,16 +786,17 @@ function IncrementReviewModal({
 
 function NewIncrementModal({
   mode: formMode = "grant",
-  excludeEmployeeId,
+  ownEmployeeId,
+  isOwnOnly = false,
   allowedIds,
   onClose,
   onSave,
 }: {
-  /** grant = Finance approves on creation; request = HR / team lead ask Finance */
+  /** grant = Finance approves on creation; request = Employee/Lead/HR requests */
   mode?: "grant" | "request";
-  /** The signed-in user — nobody grants or requests their own increment */
-  excludeEmployeeId?: string;
-  /** Limit choices (team lead → own team) */
+  ownEmployeeId?: string;
+  isOwnOnly?: boolean;
+  /** Limit choices (team lead -> own team; employee -> self) */
   allowedIds?: string[] | null;
   onClose: () => void;
   onSave: (input: {
@@ -757,13 +813,15 @@ function NewIncrementModal({
         (e) =>
           e.status !== "Resigned" &&
           e.status !== "Terminated" &&
-          e.id !== excludeEmployeeId &&
+          (!isOwnOnly || e.id === ownEmployeeId) &&
           (!allowedIds || allowedIds.includes(e.id))
       ),
-    [excludeEmployeeId, allowedIds]
+    [ownEmployeeId, isOwnOnly, allowedIds]
   );
   const isRequest = formMode === "request";
-  const [employeeId, setEmployeeId] = React.useState("");
+  const [employeeId, setEmployeeId] = React.useState(() =>
+    isOwnOnly && ownEmployeeId ? ownEmployeeId : ""
+  );
   const [type, setType] = React.useState<IncrementType>("Annual");
   const [mode, setMode] = React.useState<"percent" | "amount">("percent");
   const [value, setValue] = React.useState("");
@@ -807,8 +865,15 @@ function NewIncrementModal({
       title={isRequest ? "Request Increment" : "New Increment"}
       subtitle={
         isRequest
-          ? "Sent to Finance for approval — nothing changes until Finance approves"
+          ? "Submit an increment request for HR & Finance review — nothing changes until approved"
           : "Finance-initiated salary revision — Payroll uses it from the effective date"
+      }
+      footerNote={
+        isRequest ? (
+          <span>
+            Routes to <strong className="text-[#203430]">HR Manager → Finance Officer</strong>
+          </span>
+        ) : undefined
       }
       onClose={onClose}
       footer={
@@ -817,26 +882,55 @@ function NewIncrementModal({
             Cancel
           </button>
           <button type="button" className={primaryBtn} onClick={submit}>
-            {isRequest ? "Send Request" : "Approve Increment"}
+            {isRequest ? "Submit Request" : "Approve Increment"}
           </button>
         </>
       }
     >
       <div>
-        <label className={fieldLabel} htmlFor="inc-emp">Employee</label>
-        <select
-          id="inc-emp"
-          value={employeeId}
-          onChange={(e) => setEmployeeId(e.target.value)}
-          className={cn(fieldInput, errors.employee && "border-[#E63D4B]")}
-        >
-          <option value="">Select employee</option>
-          {employees.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name} · {e.id} · {e.dept}
-            </option>
-          ))}
-        </select>
+        <span className={fieldLabel}>Employee *</span>
+        {isOwnOnly && emp ? (
+          <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#EBECEB] flex items-center gap-3">
+            {emp.avatar ? (
+              <img
+                src={emp.avatar}
+                alt={emp.name}
+                className="h-9 w-9 rounded-full object-cover shrink-0 border border-[#DCE2E0]"
+              />
+            ) : (
+              <div className="h-9 w-9 rounded-full bg-[#D4E7D8] shrink-0" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[13px] font-bold text-[#203430]">{emp.name}</span>
+                <span className="px-1.5 py-0.5 rounded bg-[#E4F2D3] text-[#0E4D41] text-[10px] font-bold">
+                  {emp.id}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-[#DCE2E0] text-[#63716E] text-[10px] font-semibold">
+                  Own Profile
+                </span>
+              </div>
+              <p className="text-[11px] text-[#63716E] truncate mt-0.5">
+                {emp.role} • {emp.dept}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <select
+            id="inc-emp"
+            aria-label="Employee"
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            className={cn(fieldInput, errors.employee && "border-[#E63D4B]")}
+          >
+            <option value="">Select employee</option>
+            {employees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name} · {e.id} · {e.dept}
+              </option>
+            ))}
+          </select>
+        )}
         {errors.employee && <p className="mt-1 text-[11px] text-[#E63D4B]">{errors.employee}</p>}
       </div>
 

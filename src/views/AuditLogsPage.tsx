@@ -1,8 +1,13 @@
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "../components/layout/AppLayout";
 import { MobileQuickActionBar } from "../components/layout/MobileQuickActionBar";
 import { StyledSelectDropdown } from "../components/admin/AdminSelectDropdowns";
 import { cn } from "@/src/lib/utils";
+import { useAuth } from "../context/AuthContext";
+import { apiRequest, ApiError } from "../api/client";
+import { queryKeys } from "../api/queryKeys";
+import type { components } from "../api/generated";
 import {
   AuditCategory,
   AuditLogEntry,
@@ -53,23 +58,60 @@ const CATEGORY_LABELS: Record<AuditCategory, string> = {
   employees: "Staff Directory",
 };
 
+type AdminAuditListResponse = components["schemas"]["AdminAuditListResponse"];
+
 export default function AuditLogsPage() {
   const navigate = useNavigate();
-  const [logs, setLogs] = React.useState<AuditLogEntry[]>(() => getAuditLogs());
+  const { user, isApiMode, activeOrgId } = useAuth();
+  const [cursor, setCursor] = React.useState<string | undefined>(undefined);
+  const [demoLogs, setDemoLogs] = React.useState<AuditLogEntry[]>(() =>
+    isApiMode ? [] : getAuditLogs()
+  );
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState<"all" | AuditCategory>("all");
   const [severity, setSeverity] = React.useState<"all" | AuditSeverity>("all");
   const [toastMsg, setToastMsg] = React.useState<string | null>(null);
 
+  const auditQuery = useQuery({
+    queryKey:
+      isApiMode && activeOrgId && user?.id
+        ? queryKeys.adminAudit(activeOrgId, user.id, cursor)
+        : ["disabled", "audit"],
+    enabled: Boolean(isApiMode && activeOrgId && user?.id),
+    queryFn: async () => {
+      const params = new URLSearchParams({ limit: "50" });
+      if (cursor) params.set("cursor", cursor);
+      return apiRequest<AdminAuditListResponse>(
+        `/orgs/${activeOrgId}/audit/events?${params.toString()}`
+      );
+    },
+  });
+
   React.useEffect(() => {
-    const syncLogs = () => setLogs(getAuditLogs());
+    if (isApiMode) return;
+    const syncLogs = () => setDemoLogs(getAuditLogs());
     window.addEventListener("db_updated", syncLogs);
     window.addEventListener("storage", syncLogs);
     return () => {
       window.removeEventListener("db_updated", syncLogs);
       window.removeEventListener("storage", syncLogs);
     };
-  }, []);
+  }, [isApiMode]);
+
+  const logs: AuditLogEntry[] = React.useMemo(() => {
+    if (!isApiMode) return demoLogs;
+    return (auditQuery.data?.items ?? []).map((item) => ({
+      id: item.id,
+      timestamp: item.created_at,
+      actor: item.actor_membership_id || item.actor_user_id || "System",
+      actorRole: item.effective_capability,
+      category: item.classification === "security" ? "security" : "roles",
+      action: item.action,
+      target: `${item.resource_type}:${item.resource_id}`,
+      details: JSON.stringify(item.safe_changes),
+      severity: item.classification === "security" ? "warning" : "info",
+    }));
+  }, [isApiMode, demoLogs, auditQuery.data]);
 
   const filteredLogs = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -238,6 +280,27 @@ export default function AuditLogsPage() {
         </section>
 
         {/* Audit Events Table / Mobile Cardons */}
+        {isApiMode && auditQuery.isLoading && (
+          <div className="bg-white rounded-[16px] border border-slate-100 p-6 text-xs text-[#63716E] font-medium">
+            Loading administrative audit events...
+          </div>
+        )}
+        {isApiMode && auditQuery.isError && (
+          <div className="bg-red-50 rounded-[16px] border border-red-200 p-4 flex items-center justify-between gap-3 text-xs text-[#B42318] font-medium">
+            <span>
+              {auditQuery.error instanceof ApiError
+                ? auditQuery.error.message
+                : "Failed to load audit events."}
+            </span>
+            <button
+              type="button"
+              onClick={() => void auditQuery.refetch()}
+              className="px-3 py-1.5 rounded-lg bg-white border border-red-200 font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <section className="bg-white rounded-[16px] border border-slate-100 shadow-2xs overflow-hidden">
           <div className="md:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
             {filteredLogs.length === 0 ? (
@@ -381,6 +444,28 @@ export default function AuditLogsPage() {
             </table>
           </div>
         </section>
+        {isApiMode && (auditQuery.data?.next_cursor || cursor) && (
+          <div className="flex justify-end gap-2">
+            {cursor && (
+              <button
+                type="button"
+                onClick={() => setCursor(undefined)}
+                className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] text-xs font-semibold text-[#203430] cursor-pointer"
+              >
+                Newest Page
+              </button>
+            )}
+            {auditQuery.data?.next_cursor && (
+              <button
+                type="button"
+                onClick={() => setCursor(auditQuery.data?.next_cursor ?? undefined)}
+                className="h-9 px-3.5 rounded-xl bg-[#0E4D41] text-white text-xs font-semibold cursor-pointer"
+              >
+                Next Page
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {toastMsg && (
