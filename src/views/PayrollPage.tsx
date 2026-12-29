@@ -44,6 +44,7 @@ import {
 } from "recharts";
 import { EmployeePayrollModal } from "../components/payroll/EmployeePayrollModal";
 import { PayslipModal } from "../components/payroll/PayslipModal";
+import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
 import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
 import {
   getEmployeePayStructure,
@@ -52,7 +53,7 @@ import {
   getMonthlyPayrollAnalytics,
   periodEndOf,
 } from "../lib/payrollResolver";
-import { isLocked, money, periodKey, periodLabel, recordsForPeriod, upsertPayrollRecord } from "../lib/payrollRun";
+import { isLocked, money, payslipStatusLabel, periodKey, periodLabel, recordsForPeriod, upsertPayrollRecord } from "../lib/payrollRun";
 import { currentCycleParts } from "../lib/cycle";
 import { getPayableArrears, getPayableClaims } from "../lib/finance";
 import { logAudit } from "../lib/audit";
@@ -102,6 +103,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   const [payrollsRaw, setPayrolls] = React.useState<any[]>(() =>
     getCollection<any[]>("db_payroll", [])
   );
+
   const [employeesRaw] = React.useState<Employee[]>(() =>
     getCollection<Employee[]>("db_employees", [])
   );
@@ -144,6 +146,11 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   // Opens on the current cycle (month after the last paid payroll)
   const [selectedMonth, setSelectedMonth] = React.useState(() => currentCycleParts().month);
   const [selectedYear, setSelectedYear] = React.useState(() => currentCycleParts().year);
+
+  React.useEffect(() => {
+    setStatusFilter("All");
+    setCurrentPage(1);
+  }, [selectedMonth, selectedYear]);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = React.useState(false);
   const monthPickerRef = React.useRef<HTMLDivElement>(null);
 
@@ -415,7 +422,9 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
         pSubRole.includes(q);
 
       const matchesStatus =
-        stFilter === "all" || pStatus === stFilter;
+        stFilter === "all" ||
+        (stFilter === "remaining" && pStatus !== "processed" && pStatus !== "paid") ||
+        pStatus === stFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -481,10 +490,10 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   };
 
   const handleSaveDraft = (updatedRecord: any) =>
-    savePayslip(updatedRecord, `Payroll draft saved for ${updatedRecord.name}`);
+    savePayslip(updatedRecord, `Saved ${updatedRecord.name}'s payslip. You can finish it later.`);
 
   const handleFinalize = (updatedRecord: any) => {
-    savePayslip(updatedRecord, `Payslip finalized for ${updatedRecord.name}`);
+    savePayslip(updatedRecord, `${updatedRecord.name}'s payslip is ready.`);
     logAudit({
       module: "Payroll",
       action: "Finalized payslip",
@@ -494,6 +503,17 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   };
 
   const periodLocked = isLocked(activePeriodLabel);
+  const showRunBar = !payrollOwnOnly && (canRunPayroll || user?.roleId === "hr_manager");
+  const processedCount = currentPeriodPayrolls.filter(
+    (p) => p.status === "Processed" || p.status === "Paid"
+  ).length;
+  const remainingCount = Math.max(0, currentPeriodPayrolls.length - processedCount);
+
+  const focusRemainingPeople = () => {
+    setStatusFilter("Remaining");
+    setCurrentPage(1);
+    document.getElementById("payroll-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Stat-card trends: real change versus the previous month's payslips (no placeholder numbers)
   const prevKey = (() => {
@@ -522,6 +542,16 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   const body = (
     <>
       <div className="space-y-5 relative pb-16 sm:pb-0">
+        {showRunBar && (
+          <PayrollRunBar
+            period={activePeriodLabel}
+            headcount={currentPeriodPayrolls.length}
+            processedCount={processedCount}
+            onToast={showToast}
+            onFocusUnprocessed={focusRemainingPeople}
+          />
+        )}
+
         {/* Real-time Interactive Toast Indicator */}
         {toast && (
           <div className="fixed bottom-16 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-[#203430] text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-[#35BFA3] animate-in fade-in slide-in-from-bottom-2">
@@ -966,21 +996,42 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
           className="border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden p-0 flex flex-col sm:min-h-[708px] scroll-mt-24"
         >
           {/* Table Header Controls */}
-          <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EBECEB]">
-            <div className="flex items-center gap-3">
-              <h2 className="text-[16px] font-semibold text-[#203430] tracking-[-0.04em] leading-[120%]">
-                Payroll List
-              </h2>
+          <div className="p-4 sm:p-5 space-y-4 border-b border-[#EBECEB]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[16px] font-bold text-[#203430] tracking-[-0.04em] leading-[120%]">
+                  People this month
+                </h2>
+                {showRunBar && remainingCount > 0 && !periodLocked && (
+                  <p className="text-[12px] text-[#63716E] mt-1 leading-relaxed">
+                    {canRunPayroll
+                      ? `${remainingCount} still need a check. Open each person, confirm the numbers, then mark the payslip ready.`
+                      : `${remainingCount} payslips are not ready yet. Finance is still preparing them.`}
+                  </p>
+                )}
+                {showRunBar && remainingCount === 0 && !periodLocked && (
+                  <p className="text-[12px] text-[#63716E] mt-1 leading-relaxed">
+                    {canRunPayroll
+                      ? "Every payslip is ready. Use the steps above to send this month to HR."
+                      : "Every payslip is ready. Finance still needs to send this month to you."}
+                  </p>
+                )}
+                {showRunBar && periodLocked && (
+                  <p className="text-[12px] text-[#63716E] mt-1 leading-relaxed">
+                    This month is locked. You can view payslips, but you cannot change amounts.
+                  </p>
+                )}
+              </div>
 
               {/* Monthly Period Selector Dropdown */}
-              <div className="relative" ref={monthPickerRef}>
+              <div className="relative shrink-0" ref={monthPickerRef}>
                 <button
                   type="button"
                   onClick={() => setIsMonthPickerOpen(!isMonthPickerOpen)}
-                  className="h-[34px] px-3 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] rounded-[8px] text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-[34px] px-3 bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41] rounded-[8px] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Select Payroll Period"
                 >
-                  <Calendar className="h-3.5 w-3.5 text-[#0E4D41]" />
+                  <Calendar className="h-3.5 w-3.5" />
                   <span>{activePeriodLabel}</span>
                   <ChevronDown
                     className={cn(
@@ -991,7 +1042,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 </button>
 
                 {isMonthPickerOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 w-60 bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-3 z-50 animate-in fade-in zoom-in-95 text-left">
+                  <div className="absolute right-0 top-full mt-1.5 w-60 bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-3 z-50 animate-in fade-in zoom-in-95 text-left">
                     <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider mb-1.5">
                       Payroll Month
                     </p>
@@ -1055,20 +1106,10 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
             </div>
 
             {/* Right Action Tools: Search, Filter, Sort */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {(canRunPayroll || user?.roleId === "hr_manager") && (
-                <button
-                  type="button"
-                  onClick={() => setIsPoliciesModalOpen(true)}
-                  className="flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-semibold border border-[#DCE2E0] bg-white text-[#203430] hover:bg-[#F7F9F8] transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E4D41]" />
-                  <span>Late &amp; Medical Rules</span>
-                </button>
-              )}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
               {/* Search Field */}
-              <div className="relative w-full sm:w-auto">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#203430]" />
+              <div className="relative w-full lg:flex-1 lg:min-w-[220px] lg:max-w-[280px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#63716E]" />
                 <input
                   type="text"
                   value={searchTerm}
@@ -1076,8 +1117,8 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search employee, ID, etc"
-                  className="pl-8 pr-3 h-[34px] w-full sm:w-[223px] bg-[#F7F7F7] rounded-[8px] border-none text-[12px] text-[#203430] placeholder-[#63716E] outline-none focus:ring-1 focus:ring-[#35BFA3]"
+                  placeholder="Search by name or ID"
+                  className="pl-8 pr-8 h-[34px] w-full bg-[#F7F7F7] rounded-[8px] border border-[#EBECEB] text-[12px] text-[#203430] placeholder-[#A4ACAB] outline-none focus:border-[#35BFA3]"
                 />
                 {searchTerm && (
                   <button
@@ -1090,20 +1131,38 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 )}
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+              {(canRunPayroll || user?.roleId === "hr_manager") && (
+                <button
+                  type="button"
+                  onClick={() => setIsPoliciesModalOpen(true)}
+                  className="flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-bold border border-[#E5E6E6] bg-white text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shadow-2xs"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E4D41]" />
+                  <span>Late &amp; medical rules</span>
+                </button>
+              )}
+
               {/* Status Filter Dropdown */}
               <div className="relative" ref={filterRef}>
                 <button
                   type="button"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
                   className={cn(
-                    "flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-semibold border transition-colors cursor-pointer",
+                    "flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-bold transition-colors cursor-pointer",
                     statusFilter !== "All"
-                      ? "bg-[#F4F6F5] border-[#35BFA3]/35 text-[#0E4D41]"
-                      : "bg-white border-[#DCE2E0] text-[#203430] hover:bg-[#F7F9F8]"
+                      ? "bg-[#D8ECBE] text-[#0E4D41]"
+                      : "bg-[#E4F2D3] hover:bg-[#D8ECBE] text-[#0E4D41]"
                   )}
                 >
                   <Filter className="h-3.5 w-3.5" />
-                  <span>{statusFilter === "All" ? "Filter" : statusFilter}</span>
+                  <span>
+                    {statusFilter === "All"
+                      ? "Filter"
+                      : statusFilter === "Remaining"
+                        ? "Still to check"
+                        : payslipStatusLabel(statusFilter)}
+                  </span>
                   <ChevronDown
                     className={cn(
                       "h-3 w-3 transition-transform",
@@ -1115,15 +1174,16 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 {isFilterOpen && (
                   <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-44 max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-lg border border-[#E5E6E6] p-1.5 z-50 animate-in fade-in zoom-in-95 text-left">
                     <p className="text-[10px] font-bold text-[#63716E] uppercase tracking-wider px-2 py-1">
-                      Payroll Status
+                      Payslip status
                     </p>
                     {[
                       "All",
-                      "Paid",
-                      "Processed",
-                      "Pending",
-                      "Draft",
+                      "Remaining",
                       "Not Processed",
+                      "Draft",
+                      "Pending",
+                      "Processed",
+                      "Paid",
                     ].map((st) => (
                       <button
                         key={st}
@@ -1140,7 +1200,13 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                             : "text-[#203430] hover:bg-[#F7F7F7]"
                         )}
                       >
-                        <span>{st === "All" ? "All Payrolls" : st}</span>
+                        <span>
+                          {st === "All"
+                            ? "All people"
+                            : st === "Remaining"
+                              ? "Still to check"
+                              : payslipStatusLabel(st)}
+                        </span>
                         {statusFilter === st && (
                           <Check className="h-3 w-3 text-[#0E4D41]" />
                         )}
@@ -1152,16 +1218,16 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
 
               {/* Sort By Dropdown */}
               <div className="flex items-center gap-1.5 text-xs text-[#63716E]" ref={sortRef}>
-                <span className="text-[11px] text-[#63716E] hidden sm:inline">
-                  Sort by:
+                <span className="text-[11px] font-medium text-[#63716E] hidden sm:inline">
+                  Sort by
                 </span>
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setIsSortOpen(!isSortOpen)}
-                    className="flex items-center gap-1.5 bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] h-[34px] px-3 rounded-[8px] text-[12px] font-semibold text-[#203430] transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] h-[34px] px-3 rounded-[8px] text-[12px] font-bold text-[#203430] transition-colors cursor-pointer shadow-2xs"
                   >
-                    <span>{sortBy}</span>
+                    <span>{sortBy === "Total" ? "Take-home" : sortBy}</span>
                     <ChevronDown
                       className={cn(
                         "h-3 w-3 transition-transform",
@@ -1187,7 +1253,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                               : "text-[#203430] hover:bg-[#F7F7F7]"
                           )}
                         >
-                          <span>{item}</span>
+                          <span>{item === "Total" ? "Take-home" : item}</span>
                           {sortBy === item && (
                             <Check className="h-3 w-3 text-[#0E4D41]" />
                           )}
@@ -1203,33 +1269,34 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 <button
                   type="button"
                   onClick={() => navigate("/compensation/structures")}
-                  className="flex items-center gap-1.5 bg-white border border-[#EBECEB] hover:bg-[#F7F7F7] hover:border-[#35BFA3] text-[#203430] h-[34px] px-3 rounded-[8px] text-[12px] font-semibold transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] h-[34px] px-3 rounded-[8px] text-[12px] font-bold transition-colors cursor-pointer shadow-2xs"
                   title="Manage reusable salary and benefit structures"
                 >
-                  <Layers className="h-3.5 w-3.5 text-[#35BFA3]" />
-                  <span>Pay Structures</span>
+                  <Layers className="h-3.5 w-3.5 text-[#006B5F]" />
+                  <span>Pay structures</span>
                 </button>
               )}
               {payrollOwnOnly && (
-                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+                <span className="text-[11px] font-bold text-[#63716E] bg-[#F7F7F7] px-2.5 py-1.5 rounded-[8px]">
                   Own payslip only
                 </span>
               )}
+              </div>
             </div>
           </div>
 
           {/* Mobile Cardon List (< sm) */}
-          <div className="sm:hidden p-3 space-y-2.5 bg-[#FAFBFA]">
+          <div className="sm:hidden p-3 space-y-2.5 bg-[#F7F7F7]">
             {paginatedPayrolls.length === 0 ? (
-              <div className="px-4 py-12 text-center space-y-2.5 bg-white rounded-2xl border border-dashed border-[#DCE2E0]">
-                <div className="h-10 w-10 bg-[#F4F6F5] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#63716E] mx-auto">
+              <div className="px-4 py-12 text-center space-y-2.5 bg-white rounded-2xl border border-dashed border-[#E5E6E6]">
+                <div className="h-10 w-10 bg-[#F7F7F7] border border-[#EBECEB] rounded-full flex items-center justify-center text-[#63716E] mx-auto">
                   <CircleDollarSign className="h-5 w-5" />
                 </div>
                 <p className="text-[13px] font-bold text-[#203430]">
                   No payroll records found
                 </p>
                 <p className="text-[11px] text-[#63716E] max-w-xs mx-auto">
-                  There are no payroll registers matching your current filter for {activePeriodLabel}.
+                  No people match this filter for {activePeriodLabel}.
                 </p>
                 {(statusFilter !== "All" || searchTerm.trim() !== "") && (
                   <button
@@ -1239,7 +1306,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                       setSearchTerm("");
                       setCurrentPage(1);
                     }}
-                    className="h-8 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-[11px] font-semibold cursor-pointer"
+                    className="h-8 px-3.5 rounded-xl bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] text-[11px] font-bold cursor-pointer"
                   >
                     Reset Filters
                   </button>
@@ -1247,7 +1314,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               </div>
             ) : (
               paginatedPayrolls.map((emp) => {
-                const statusLabel = emp.status || "Draft";
+                const statusLabel = payslipStatusLabel(emp.status);
                 const statusTone =
                   emp.status === "Paid"
                     ? "teal"
@@ -1257,18 +1324,20 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                         ? "amber"
                         : "muted";
                 const actionLabel =
-                  emp.status === "Processed"
-                    ? "View Details"
+                  emp.status === "Paid"
+                    ? "View"
+                    : emp.status === "Processed"
+                    ? "View"
                     : emp.status === "Draft"
                       ? canRunPayroll && !periodLocked
-                        ? "Continue"
+                        ? "Finish"
                         : "View"
                       : emp.status === "Pending"
                         ? canRunPayroll && !periodLocked
-                          ? "Review"
+                          ? "Check"
                           : "View"
                         : canRunPayroll && !periodLocked
-                          ? "Process"
+                          ? "Check & confirm"
                           : "View";
                 return (
                   <MobileEmployeeCard
@@ -1304,14 +1373,14 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="h-9 px-3.5 rounded-xl bg-white border border-[#DCE2E0] hover:bg-[#F7F9F8] text-[#203430] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                            className="h-9 px-3.5 rounded-xl bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] text-xs font-bold cursor-pointer whitespace-nowrap"
                           >
                             Breakdown
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDownloadPayslip(emp)}
-                            className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            className="h-9 px-3.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <FileText className="h-3.5 w-3.5" />
                             <span>Payslip</span>
@@ -1321,7 +1390,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                         <button
                           type="button"
                           onClick={() => handleRowClick(emp)}
-                          className="h-9 px-3.5 rounded-xl bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                          className="h-9 px-3.5 rounded-xl bg-[#35BFA3] hover:bg-[#28C2A9] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           {actionLabel}
                         </button>
@@ -1337,39 +1406,33 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
           <div className="hidden sm:block flex-1 overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#F7F7F7] select-none">
-                <tr className="text-[10px] font-normal text-[#63716E] border-b border-[#EBECEB]">
+                <tr className="text-[10px] font-black uppercase tracking-wide text-[#63716E] border-b border-[#EBECEB]">
                   <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
+                    className="px-2.5 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap w-[200px]"
                     onClick={() => {
                       setSortBy("Name");
                       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
                     }}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Name</span>
-                      <ArrowUpDown className="h-3 w-3" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex items-center gap-1">
-                      <span>Job Title</span>
+                      <span>Person</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
+                    className="px-2.5 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
                     onClick={() => {
                       setSortBy("Date");
                       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
                     }}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Date</span>
+                      <span>Pay date</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
+                    className="px-2.5 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
                     onClick={() => {
                       setSortBy("Salary");
                       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -1380,44 +1443,44 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="px-2.5 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span>Allowances</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="px-2.5 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span>Overtime</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="px-2.5 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-1">
-                      <span>Incen.</span>
+                      <span>Bonuses</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="px-2.5 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-1">
-                      <span>Deduct.</span>
+                      <span>Deductions</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
+                    className="px-2.5 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
                     onClick={() => {
                       setSortBy("Total");
                       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
                     }}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Total</span>
+                      <span>Take-home</span>
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
                   <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
+                    className="px-2.5 py-3 cursor-pointer hover:text-[#203430] whitespace-nowrap"
                     onClick={() => {
                       setSortBy("Status");
                       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -1428,10 +1491,9 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                       <ArrowUpDown className="h-3 w-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-center whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-1">
-                      <span>Payslip</span>
-                      <ArrowUpDown className="h-3 w-3" />
+                  <th className="px-2.5 py-3 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Next step</span>
                     </div>
                   </th>
                 </tr>
@@ -1440,7 +1502,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               <tbody className="divide-y divide-[#E5E6E6] text-[11px]">
                 {paginatedPayrolls.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-6 py-16 text-center">
+                    <td colSpan={10} className="px-6 py-16 text-center">
                       <div className="flex flex-col items-center justify-center space-y-2">
                         <div className="h-10 w-10 bg-slate-50 border border-slate-200 rounded-full flex items-center justify-center text-slate-400 mx-auto">
                           <CircleDollarSign className="h-5 w-5" />
@@ -1459,142 +1521,129 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                     <tr
                       key={emp.id}
                       onClick={() => handleRowClick(emp)}
-                      className="hover:bg-[#F7F7F7]/80 transition-colors cursor-pointer group"
+                      className="hover:bg-[#F8FCF3] transition-colors cursor-pointer group"
                     >
-                      {/* Name & ID */}
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
+                      {/* Name, role, and ID */}
+                      <td className="px-2.5 py-3.5 max-w-[200px]">
+                        <div className="flex items-center gap-3">
                           <img
                             src={emp.avatar}
                             alt={emp.name}
-                            className="h-7 w-7 rounded-full object-cover bg-[#35BFA3]"
+                            className="h-9 w-9 rounded-full object-cover bg-[#D4E7D8] shrink-0"
                           />
-                          <div>
-                            <p className="font-medium text-[#203430] group-hover:text-[#35BFA3] transition-colors leading-tight">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-bold text-[#203430] group-hover:text-[#0E4D41] transition-colors leading-tight truncate">
                               {emp.name}
                             </p>
-                            <p className="text-[10px] text-[#63716E] leading-tight">
-                              {emp.id}
+                            <p className="text-[11px] text-[#63716E] leading-tight mt-0.5 truncate" title={`${emp.id} · ${emp.role || "Staff"}${emp.subRole ? ` · ${emp.subRole}` : ""}`}>
+                              {emp.id} · {emp.role || "Staff"}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* Job Title & SubRole */}
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="font-normal text-[#203430] leading-tight">
-                          {emp.role}
-                        </p>
-                        <p className="text-[10px] text-[#63716E] leading-tight">
-                          {emp.subRole}
-                        </p>
-                      </td>
-
                       {/* Date */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#203430]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-normal text-[#63716E]">
                         {emp.date}
                       </td>
 
                       {/* Salary */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#203430]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-medium text-[#203430] tabular-nums">
                         {emp.salary}
                       </td>
 
                       {/* Allowances */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#63716E]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-normal text-[#63716E] tabular-nums">
                         {emp.allowance}
                       </td>
 
                       {/* Overtime */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#63716E]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-normal text-[#63716E] tabular-nums">
                         {emp.overtime}
                       </td>
 
                       {/* Incentives */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#63716E]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-normal text-[#63716E] tabular-nums">
                         {emp.incen}
                       </td>
 
                       {/* Deductions */}
-                      <td className="px-4 py-3 whitespace-nowrap font-normal text-[#63716E]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-normal text-[#63716E] tabular-nums">
                         {emp.deduct}
                       </td>
 
                       {/* Total Net Pay */}
-                      <td className="px-4 py-3 whitespace-nowrap font-bold text-[#0E4D41]">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap font-bold text-[#0E4D41] tabular-nums">
                         {emp.total}
                       </td>
 
                       {/* Status Badge */}
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-2.5 py-3.5 whitespace-nowrap">
                         {emp.status === "Paid" ? (
-                          <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2 py-0.5 rounded-[12px] text-[11px] leading-tight font-normal">
+                          <span className="inline-flex items-center gap-1 bg-[#35BFA3] text-white px-2.5 py-1 rounded-[12px] text-[11px] leading-tight font-bold whitespace-nowrap">
                             <CheckCircle className="h-3 w-3" />
                             <span>Paid</span>
                           </span>
                         ) : emp.status === "Processed" ? (
-                          <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2 py-0.5 rounded-[12px] text-[11px] leading-tight font-normal">
+                          <span className="inline-flex items-center gap-1 bg-[#0E4D41] text-white px-2.5 py-1 rounded-[12px] text-[11px] leading-tight font-bold whitespace-nowrap">
                             <Check className="h-3 w-3" />
-                            <span>Processed</span>
+                            <span>{payslipStatusLabel(emp.status)}</span>
                           </span>
                         ) : emp.status === "Pending" ? (
-                          <span className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-2 py-0.5 rounded-[12px] text-[11px] leading-tight font-normal">
+                          <span className="inline-flex items-center gap-1 bg-[#F8C947] text-[#203430] px-2.5 py-1 rounded-[12px] text-[11px] leading-tight font-bold whitespace-nowrap">
                             <Clock className="h-3 w-3" />
-                            <span>Pending</span>
+                            <span>{payslipStatusLabel(emp.status)}</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 bg-[#E5E6E6] text-[#203430] px-2 py-0.5 rounded-[12px] text-[11px] leading-tight font-normal">
+                          <span className="inline-flex items-center gap-1 bg-[#E5E6E6] text-[#203430] px-2.5 py-1 rounded-[12px] text-[11px] leading-tight font-bold whitespace-nowrap">
                             <FileText className="h-3 w-3" />
-                            <span>{emp.status || "Draft"}</span>
+                            <span>{payslipStatusLabel(emp.status)}</span>
                           </span>
                         )}
                       </td>
 
                       {/* Action Button: Consistent secondary white outlined row actions */}
                       <td
-                        className="px-4 py-3 whitespace-nowrap text-center"
+                        className="px-2.5 py-3.5 whitespace-nowrap text-right"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {emp.status === "Paid" ? (
                           <button
                             type="button"
                             onClick={() => handleDownloadPayslip(emp)}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F7F7] border border-[#E5E6E6] text-[#203430] h-8 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <FileText className="h-3 w-3 text-[#0E4D41]" />
-                            <span>Download</span>
+                            <span>Payslip</span>
                           </button>
                         ) : emp.status === "Processed" ? (
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F7F7] border border-[#E5E6E6] text-[#203430] h-8 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            <span>View Details</span>
-                          </button>
-                        ) : emp.status === "Draft" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#0E4D41] px-2.5 py-1 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer"
-                          >
-                            <span>{canRunPayroll && !periodLocked ? "Continue" : "View"}</span>
-                          </button>
-                        ) : emp.status === "Pending" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#203430] px-2.5 py-1 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer"
-                          >
-                            <span>{canRunPayroll && !periodLocked ? "Review" : "View"}</span>
+                            <span>View</span>
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleRowClick(emp)}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#F7F9F8] border border-[#DCE2E0] text-[#0E4D41] px-2.5 py-1 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer"
+                            className={cn(
+                              "inline-flex items-center justify-center h-8 px-3 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap",
+                              canRunPayroll && !periodLocked
+                                ? "bg-[#35BFA3] hover:bg-[#28C2A9] text-white shadow-2xs"
+                                : "bg-white hover:bg-[#F7F7F7] border border-[#E5E6E6] text-[#203430]"
+                            )}
                           >
-                            <span>{canRunPayroll && !periodLocked ? "Process" : "View"}</span>
+                            <span>
+                              {canRunPayroll && !periodLocked
+                                ? emp.status === "Draft"
+                                  ? "Finish"
+                                  : emp.status === "Pending"
+                                    ? "Check"
+                                    : "Check & confirm"
+                                : "View"}
+                            </span>
                           </button>
                         )}
                       </td>
@@ -1608,7 +1657,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
           {/* Table Footer with Pagination */}
           <div className="p-4 sm:p-5 border-t border-[#EBECEB] flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
             {/* Rows Per Page */}
-            <div className="flex items-center gap-2 text-[14px] text-[#757575]">
+            <div className="flex items-center gap-2 text-[12px] text-[#63716E]">
               <span>Show</span>
               <div className="relative" ref={pageSizeRef}>
                 <button
@@ -1644,7 +1693,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                   </div>
                 )}
               </div>
-              <span>of {totalResults} results</span>
+              <span>of {totalResults} people</span>
             </div>
 
             {/* Page Buttons */}
@@ -1653,7 +1702,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="h-7 w-7 rounded-[8px] bg-[#F5F5F5] hover:bg-[#e8e8e8] disabled:opacity-40 disabled:hover:bg-[#F5F5F5] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-[8px] bg-[#F7F7F7] hover:bg-[#E5E6E6] disabled:opacity-40 disabled:hover:bg-[#F7F7F7] flex items-center justify-center text-[#203430] transition-colors cursor-pointer border border-[#E5E6E6]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -1675,7 +1724,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                         "h-7 w-7 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center justify-center",
                         currentPage === pageNum
                           ? "bg-[#35BFA3] text-white font-bold"
-                          : "bg-[#F7F7F7] text-[#203430] hover:bg-[#eaeaea]"
+                          : "bg-[#F7F7F7] text-[#203430] hover:bg-[#E5E6E6]"
                       )}
                     >
                       {pageNum}
@@ -1698,7 +1747,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                 type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="h-7 w-7 rounded-[8px] bg-[#F7F7F7] hover:bg-[#eaeaea] disabled:opacity-40 disabled:hover:bg-[#F7F7F7] flex items-center justify-center text-[#203430] transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-[8px] bg-[#F7F7F7] hover:bg-[#E5E6E6] disabled:opacity-40 disabled:hover:bg-[#F7F7F7] flex items-center justify-center text-[#203430] transition-colors cursor-pointer border border-[#E5E6E6]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1744,7 +1793,6 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
 
       <MobileQuickActionBar
         actions={(() => {
-          const pendingCount = payrolls.filter((p) => p.status === "Pending").length;
           const firstPaid = payrolls.find((p) => p.status === "Paid");
           const actions: MobileQuickAction[] = [];
           if (canRunPayroll) {
@@ -1755,17 +1803,19 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               variant: "forest",
               onClick: () => navigate("/compensation/structures"),
             });
-            actions.push({
-              id: "payroll-pending",
-              label: statusFilter === "Pending" ? "All Runs" : "Pending Runs",
-              icon: <Clock className="h-3.5 w-3.5" />,
-              variant: "neutral",
-              badge: pendingCount,
-              onClick: () => {
-                setStatusFilter((prev) => (prev === "Pending" ? "All" : "Pending"));
-                setCurrentPage(1);
-              },
-            });
+            if (remainingCount > 0 && !periodLocked) {
+              actions.push({
+                id: "payroll-pending",
+                label: statusFilter === "Remaining" ? "All people" : "Still to check",
+                icon: <Clock className="h-3.5 w-3.5" />,
+                variant: "neutral",
+                badge: remainingCount,
+                onClick: () => {
+                  setStatusFilter((prev) => (prev === "Remaining" ? "All" : "Remaining"));
+                  setCurrentPage(1);
+                },
+              });
+            }
           } else if (firstPaid) {
             actions.push({
               id: "download-payslip",

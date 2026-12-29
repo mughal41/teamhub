@@ -44,7 +44,7 @@ import {
   isClaimPending,
   isIncrementPending,
 } from "../lib/finance";
-import { getRun } from "../lib/payrollRun";
+import { getRun, payrollNextStep, periodKey, runStatusLabel } from "../lib/payrollRun";
 import { currentPeriodEnd, currentYear, lastPaidPeriodKey } from "../lib/cycle";
 import { getLoanRequests, getLoans, installmentFor, isActive, outstanding, periodLabel } from "../lib/loans";
 import { attendanceDeductions } from "../lib/attendancePay";
@@ -122,6 +122,16 @@ export default function FinanceDashboardPage() {
   const payrollRows = useDbRefresh(() => getCollection<any[]>("db_payroll", []));
   const overrides = useDbRefresh(() => getCollection<any[]>("db_comp_overrides", []));
   const attendanceRecords = useDbRefresh(() => getCollection<any[]>("db_attendance", []));
+  const cyclePayslips = payrollRows.filter((p) => periodKey(p.date) === periodKey(CURRENT_CYCLE()));
+  const processedCount = cyclePayslips.filter((p) => p.status === "Processed" || p.status === "Paid").length;
+  const remainingPayslips = Math.max(0, employees.length - processedCount);
+  const nextPayrollStep = payrollNextStep({
+    status: run.status,
+    roleId: user?.roleId,
+    remaining: remainingPayslips,
+    headcount: employees.length,
+    period: CURRENT_CYCLE(),
+  });
 
   const monthlyTrend = React.useMemo(
     () => getMonthlyPayrollAnalytics(year, payrollRows, employees, structures, overrides),
@@ -308,7 +318,7 @@ export default function FinanceDashboardPage() {
                 Payroll & Compensation Hub
               </h1>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E4D41] bg-[#E4F2D3] px-2 py-0.5 rounded-[7px] tabular-nums">
-                {CURRENT_CYCLE()} · {run.status}
+                {CURRENT_CYCLE()} · {runStatusLabel(run.status)}
               </span>
             </div>
             <p className="text-[11.5px] sm:text-[12px] text-[#63716E] mt-0.5">
@@ -324,7 +334,7 @@ export default function FinanceDashboardPage() {
               className="h-9 px-3.5 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer border-none bg-[#0E4D41] hover:bg-[#0B3C32] text-white transition-colors whitespace-nowrap"
             >
               <CircleDollarSign className="h-3.5 w-3.5" />
-              <span>{payrollDone ? "View Payroll" : "Run Payroll"}</span>
+              <span>{nextPayrollStep.cta}</span>
             </button>
             <button
               type="button"
@@ -357,6 +367,30 @@ export default function FinanceDashboardPage() {
 
         <RoleScopeBanner module="payroll" />
 
+        <Card className="p-5 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#006B5F]">
+                This month’s payroll
+              </p>
+              <h2 className="text-[18px] font-bold text-[#203430] mt-1">{nextPayrollStep.title}</h2>
+              <p className="text-[12px] text-[#63716E] mt-1.5 leading-relaxed max-w-2xl">
+                {nextPayrollStep.detail}
+              </p>
+              <p className="text-[12px] font-semibold text-[#0E4D41] mt-2">
+                {processedCount} of {employees.length} payslips ready · {runStatusLabel(run.status)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/compensation/payroll")}
+              className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer whitespace-nowrap shrink-0 self-start lg:self-center"
+            >
+              {nextPayrollStep.cta}
+            </button>
+          </div>
+        </Card>
+
         {/* 4 actionable finance KPIs */}
         <StatSummaryGrid pageId="financeDashboard">
           {[
@@ -365,7 +399,7 @@ export default function FinanceDashboardPage() {
               label: "Net Payroll",
               val: format(payroll.totalNet),
               unit: CURRENT_CYCLE(),
-              sub: `${payroll.paid}/${payroll.headcount} paid · ${payroll.notProcessed + payroll.pending} to finalize`,
+              sub: `${processedCount} of ${employees.length} payslips ready · ${runStatusLabel(run.status)}`,
               onClick: () => navigate("/compensation/payroll"),
             },
             {
@@ -728,7 +762,7 @@ export default function FinanceDashboardPage() {
         actions={[
           {
             id: "fin-payroll",
-            label: payrollDone ? "Payroll" : "Run Payroll",
+            label: nextPayrollStep.cta,
             icon: <CircleDollarSign className="h-3.5 w-3.5" />,
             variant: "forest",
             onClick: () => navigate("/compensation/payroll"),

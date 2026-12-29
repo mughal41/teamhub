@@ -34,6 +34,114 @@ export const PAYROLL_CHECKER_ROLE: RoleId = "hr_manager";
 
 export type RunStatus = "Open" | "Submitted" | "Approved" | "Paid";
 
+/** Plain-language status for finance and HR users. */
+export function runStatusLabel(status: string): string {
+  switch (status) {
+    case "Open":
+      return "In progress";
+    case "Submitted":
+      return "Waiting for HR";
+    case "Approved":
+      return "Ready to pay";
+    case "Paid":
+      return "Paid & locked";
+    default:
+      return status;
+  }
+}
+
+/** Plain-language payslip status. Stored values stay unchanged. */
+export function payslipStatusLabel(status: string | undefined): string {
+  switch (status) {
+    case "Not Processed":
+      return "Needs review";
+    case "Draft":
+      return "Started";
+    case "Pending":
+      return "Waiting";
+    case "Processed":
+      return "Ready";
+    case "Paid":
+      return "Paid";
+    default:
+      return status || "Needs review";
+  }
+}
+
+export function payrollNextStep(opts: {
+  status: RunStatus | string;
+  roleId?: RoleId;
+  remaining: number;
+  headcount: number;
+  period: string;
+}): { title: string; detail: string; cta: string } {
+  const { status, roleId, remaining, headcount, period } = opts;
+  const isMaker = roleId === PAYROLL_MAKER_ROLE;
+  const isChecker = roleId === PAYROLL_CHECKER_ROLE;
+
+  if (status === "Paid") {
+    return {
+      title: `${period} is closed`,
+      detail: "Salaries are paid and this month is locked. Open any person to download a payslip.",
+      cta: "View payroll",
+    };
+  }
+  if (status === "Submitted") {
+    if (isChecker) {
+      return {
+        title: "Review this month’s payroll",
+        detail: `Finance sent ${headcount} payslips. Check the total, then approve it or send it back with a reason.`,
+        cta: "Review payroll",
+      };
+    }
+    return {
+      title: "Waiting for HR",
+      detail: "HR is checking the payroll. You can look at payslips, but you cannot change them until HR approves or sends it back.",
+      cta: "View payroll",
+    };
+  }
+  if (status === "Approved") {
+    if (isMaker) {
+      return {
+        title: "Pay this month’s salaries",
+        detail: "HR approved the total. Download the bank file, send it to the bank, then mark payroll as paid.",
+        cta: "Pay payroll",
+      };
+    }
+    return {
+      title: "Waiting for Finance to pay",
+      detail: "You approved this month. Finance will download the bank file and mark payroll as paid.",
+      cta: "View payroll",
+    };
+  }
+  if (remaining > 0) {
+    if (isMaker) {
+      return {
+        title: "Check every person’s payslip",
+        detail: `${remaining} of ${headcount} still need a look. Open each person, confirm the numbers, then mark the payslip ready.`,
+        cta: "Continue preparing",
+      };
+    }
+    return {
+      title: "Finance is still preparing",
+      detail: `${remaining} of ${headcount} payslips are not ready yet. You can approve once Finance finishes and sends the run.`,
+      cta: "View payroll",
+    };
+  }
+  if (isMaker) {
+    return {
+      title: "Send this month to HR",
+      detail: `All ${headcount} payslips are ready. HR will check the total before anyone is paid.`,
+      cta: "Send to HR",
+    };
+  }
+  return {
+    title: "Waiting for Finance to send payroll",
+    detail: "Every payslip is ready. Finance still needs to send the run to you for approval.",
+    cta: "View payroll",
+  };
+}
+
 export interface PayrollRun {
   period: string; // "2035-06"
   status: RunStatus;
@@ -75,7 +183,7 @@ export function recordsForPeriod(period: string, records = getPayrollRecords()):
 export function upsertPayrollRecord(record: any): { ok: boolean; reason?: string } {
   const key = periodKey(record.date);
   if (getRun(key).status !== "Open") {
-    return { ok: false, reason: `${periodLabel(key)} payroll is locked (${getRun(key).status}).` };
+    return { ok: false, reason: `${periodLabel(key)} payroll is locked (${runStatusLabel(getRun(key).status)}).` };
   }
   const list = getPayrollRecords();
   const idx = list.findIndex((p) => p.id === record.id && periodKey(p.date) === key);
@@ -115,12 +223,12 @@ export function submitRun(
   headcount: number
 ): Result {
   const run = getRun(period);
-  if (by.roleId !== PAYROLL_MAKER_ROLE) return { ok: false, reason: "Only Finance can submit payroll." };
-  if (run.status !== "Open") return { ok: false, reason: `Payroll is already ${run.status}.` };
+  if (by.roleId !== PAYROLL_MAKER_ROLE) return { ok: false, reason: "Only Finance can send payroll to HR." };
+  if (run.status !== "Open") return { ok: false, reason: `This month is already ${runStatusLabel(run.status).toLowerCase()}.` };
   const recs = recordsForPeriod(period);
   const processed = recs.filter((p) => p.status === "Processed").length;
   if (processed < headcount) {
-    return { ok: false, reason: `${headcount - processed} employee(s) still need their payslip finalized.` };
+    return { ok: false, reason: `${headcount - processed} people still need their payslip marked ready.` };
   }
   const totalNet = recs.reduce((s, p) => s + money(p.total), 0);
   saveRun({ ...run, status: "Submitted", submittedBy: by.name, submittedOn: today(), headcount, totalNet, returnComment: undefined, returnedBy: undefined });
@@ -174,8 +282,8 @@ export function returnRun(period: string, by: { name: string; roleId: RoleId }, 
 /** Maker: pay an approved run. Marks payslips Paid, settles claims and loans, locks the period. */
 export function disburseRun(period: string, by: { name: string; roleId: RoleId }): Result & { paid?: number; claims?: number } {
   const run = getRun(period);
-  if (by.roleId !== PAYROLL_MAKER_ROLE) return { ok: false, reason: "Only Finance can disburse payroll." };
-  if (run.status !== "Approved") return { ok: false, reason: "Payroll must be approved before it is paid." };
+  if (by.roleId !== PAYROLL_MAKER_ROLE) return { ok: false, reason: "Only Finance can pay payroll." };
+  if (run.status !== "Approved") return { ok: false, reason: "HR must approve payroll before anyone is paid." };
   const key = run.period;
   const label = periodLabel(key);
   let paid = 0;

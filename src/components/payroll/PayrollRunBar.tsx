@@ -9,6 +9,7 @@ import {
   Undo2,
   ShieldCheck,
   Banknote,
+  Users,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { Card } from "../ui/LayoutAddons";
@@ -22,9 +23,11 @@ import {
   disburseRun,
   downloadCSV,
   getRun,
+  payrollNextStep,
   periodKey,
   registerRows,
   returnRun,
+  runStatusLabel,
   submitRun,
 } from "../../lib/payrollRun";
 import { logAudit } from "../../lib/audit";
@@ -44,11 +47,11 @@ function useDbTick() {
 
 type FlowStepId = "finalize" | "submit" | "approve" | "pay";
 
-const FLOW_STEPS: { id: FlowStepId; n: number; label: string; detail: string }[] = [
-  { id: "finalize", n: 1, label: "Prepare payslips", detail: "Check each person" },
-  { id: "submit", n: 2, label: "Send to HR", detail: "Ask for approval" },
-  { id: "approve", n: 3, label: "HR reviews", detail: "Approve or send back" },
-  { id: "pay", n: 4, label: "Pay & finish", detail: "Bank file → lock" },
+const FLOW_STEPS: { id: FlowStepId; n: number; label: string; detail: string; owner: string }[] = [
+  { id: "finalize", n: 1, label: "Check each payslip", detail: "Open every person and mark them ready", owner: "Finance" },
+  { id: "submit", n: 2, label: "Send to HR", detail: "Ask HR to check the total", owner: "Finance" },
+  { id: "approve", n: 3, label: "HR reviews", detail: "Approve, or send back to fix", owner: "HR" },
+  { id: "pay", n: 4, label: "Pay salaries", detail: "Bank file, then mark as paid", owner: "Finance" },
 ];
 
 function statusToActiveStep(status: string, allProcessed: boolean): FlowStepId {
@@ -56,21 +59,6 @@ function statusToActiveStep(status: string, allProcessed: boolean): FlowStepId {
   if (status === "Submitted") return "approve";
   if (status === "Open" && allProcessed) return "submit";
   return "finalize";
-}
-
-function plainStatus(status: string): string {
-  switch (status) {
-    case "Open":
-      return "In progress";
-    case "Submitted":
-      return "Waiting for HR";
-    case "Approved":
-      return "Ready to pay";
-    case "Paid":
-      return "Paid & locked";
-    default:
-      return status;
-  }
 }
 
 export function PayrollRunBar({
@@ -107,8 +95,16 @@ export function PayrollRunBar({
   const isMaker = user.roleId === PAYROLL_MAKER_ROLE;
   const isChecker = user.roleId === PAYROLL_CHECKER_ROLE;
   const allProcessed = headcount > 0 && processedCount >= headcount;
+  const remaining = Math.max(0, headcount - processedCount);
   const progressPct =
     headcount > 0 ? Math.min(100, Math.round((processedCount / headcount) * 100)) : 0;
+  const next = payrollNextStep({
+    status: run.status,
+    roleId: user.roleId,
+    remaining,
+    headcount,
+    period,
+  });
 
   const activeStep = statusToActiveStep(run.status, allProcessed);
   const stepDone: Record<FlowStepId, boolean> = {
@@ -119,7 +115,7 @@ export function PayrollRunBar({
   };
 
   const act = (res: { ok: boolean; reason?: string }, okMsg: string) => {
-    if (!res.ok) setError(res.reason || "Action not allowed.");
+    if (!res.ok) setError(res.reason || "This action is not allowed right now.");
     else {
       setError(null);
       onToast(okMsg);
@@ -142,11 +138,10 @@ export function PayrollRunBar({
       ? "bg-[#35BFA3] text-white"
       : run.status === "Submitted"
       ? "bg-[#F8C947] text-[#203430]"
-      : "bg-[#E5E6E6] text-[#203430]";
+      : "bg-[#E4F2D3] text-[#0E4D41]";
 
   return (
-    <Card className="p-0 border border-[#EBECEB] rounded-[16px] bg-white shadow-none overflow-hidden">
-      {/* Hero strip */}
+    <Card className="p-0 border border-[#EBECEB] rounded-[16px] bg-white shadow-2xs overflow-hidden">
       <div className="p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
@@ -155,105 +150,40 @@ export function PayrollRunBar({
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#A4ACAB]">
-                This month’s payroll
+                Monthly payroll
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <h3 className="text-[20px] sm:text-[22px] font-bold text-[#203430] tracking-[-0.02em] leading-none">
                   {period}
                 </h3>
                 <span className={cn("px-2.5 py-0.5 rounded-full text-[11px] font-bold", statusPill)}>
-                  {plainStatus(run.status)}
+                  {runStatusLabel(run.status)}
                 </span>
               </div>
               <p className="text-[12px] text-[#63716E] mt-2 leading-snug max-w-xl">
-                Four simple steps. Only do the highlighted one — everything else can wait.
+                Follow the four steps in order. Finance prepares and pays. HR checks the total before money goes out.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(isMaker || isChecker) && (
-              <button
-                type="button"
-                onClick={() => exportFile("register")}
-                className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
-              >
-                <Download className="h-3.5 w-3.5 text-[#35BFA3]" /> Export list
-              </button>
-            )}
-            {isMaker && (run.status === "Approved" || run.status === "Paid") && (
-              <button
-                type="button"
-                onClick={() => exportFile("bank")}
-                className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
-              >
-                <Banknote className="h-3.5 w-3.5 text-[#35BFA3]" /> Bank file
-              </button>
-            )}
-            {isMaker && run.status === "Open" && !allProcessed && (
-              <button
-                type="button"
-                onClick={() => onFocusUnprocessed?.()}
-                className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer flex items-center gap-1.5"
-              >
-                Continue preparing <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            )}
-            {isMaker && run.status === "Open" && allProcessed && (
-              <button
-                type="button"
-                onClick={() =>
-                  act(submitRun(period, actor, headcount), `${period} sent to HR for approval`)
-                }
-                className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer flex items-center gap-1.5"
-              >
-                <Send className="h-3.5 w-3.5" /> Send to HR
-              </button>
-            )}
-            {isChecker && run.status === "Submitted" && !returning && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setReturning(true)}
-                  className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
-                >
-                  <Undo2 className="h-3.5 w-3.5" /> Send back
-                </button>
-                <button
-                  type="button"
-                  onClick={() => act(approveRun(period, actor), `${period} payroll approved`)}
-                  className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer flex items-center gap-1.5"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" /> Approve
-                </button>
-              </>
-            )}
-            {isMaker && run.status === "Approved" && !confirmPay && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => exportFile("bank")}
-                  className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
-                >
-                  <Banknote className="h-3.5 w-3.5 text-[#35BFA3]" /> Bank file
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmPay(true)}
-                  className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer flex items-center gap-1.5"
-                >
-                  <Lock className="h-3.5 w-3.5" /> Pay &amp; finish
-                </button>
-              </>
-            )}
-          </div>
+          {(isMaker || isChecker) && (
+            <button
+              type="button"
+              onClick={() => exportFile("register")}
+              className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5 text-[#35BFA3]" /> Download list
+            </button>
+          )}
         </div>
 
-        {/* Stepper */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {FLOW_STEPS.map((s) => {
             const done = stepDone[s.id];
             const current = activeStep === s.id && run.status !== "Paid";
+            const yourTurn =
+              current &&
+              ((s.id === "approve" && isChecker) || (s.id !== "approve" && isMaker));
             return (
               <div
                 key={s.id}
@@ -277,9 +207,15 @@ export function PayrollRunBar({
                 <div className="min-w-0 pt-0.5">
                   <p className="text-[12px] font-bold text-[#203430] leading-tight">{s.label}</p>
                   <p className="text-[10px] text-[#63716E] mt-0.5">{s.detail}</p>
-                  {current && (
+                  <p className="text-[10px] font-semibold text-[#0E4D41] mt-1">{s.owner}</p>
+                  {yourTurn && (
                     <span className="inline-flex mt-1.5 px-1.5 py-0.5 rounded-[6px] bg-[#E4F2D3] text-[#0E4D41] text-[9px] font-bold uppercase tracking-wide">
                       Do this now
+                    </span>
+                  )}
+                  {current && !yourTurn && (
+                    <span className="inline-flex mt-1.5 px-1.5 py-0.5 rounded-[6px] bg-[#E5E6E6] text-[#203430] text-[9px] font-bold uppercase tracking-wide">
+                      {s.owner} is doing this
                     </span>
                   )}
                 </div>
@@ -288,11 +224,100 @@ export function PayrollRunBar({
           })}
         </div>
 
+        <div className="rounded-2xl border border-[#E4F2D3] bg-[#F8FCF3] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#006B5F]">
+              Your next step
+            </p>
+            <p className="text-[16px] font-bold text-[#203430] leading-tight">{next.title}</p>
+            <p className="text-[12px] text-[#63716E] leading-relaxed max-w-2xl">{next.detail}</p>
+            {run.status === "Open" && (
+              <p className="text-[12px] font-semibold text-[#0E4D41] flex items-center gap-1.5 pt-1">
+                <Users className="h-3.5 w-3.5" />
+                {processedCount} of {headcount} payslips ready
+              </p>
+            )}
+            {(run.status === "Submitted" || run.status === "Approved") && run.totalNet != null && (
+              <p className="text-[12px] font-semibold text-[#0E4D41] pt-1">
+                Total to pay: {format(run.totalNet)} · {run.headcount || headcount} people
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {isMaker && run.status === "Open" && !allProcessed && (
+              <button
+                type="button"
+                onClick={() => onFocusUnprocessed?.()}
+                className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+              >
+                Show people still to check <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {isMaker && run.status === "Open" && allProcessed && (
+              <button
+                type="button"
+                onClick={() =>
+                  act(submitRun(period, actor, headcount), `${period} sent to HR for approval`)
+                }
+                className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+              >
+                <Send className="h-3.5 w-3.5" /> Send to HR
+              </button>
+            )}
+            {isChecker && run.status === "Submitted" && !returning && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setReturning(true)}
+                  className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
+                >
+                  <Undo2 className="h-3.5 w-3.5" /> Send back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => act(approveRun(period, actor), `${period} payroll approved`)}
+                  className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" /> Approve payroll
+                </button>
+              </>
+            )}
+            {isMaker && run.status === "Approved" && !confirmPay && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => exportFile("bank")}
+                  className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
+                >
+                  <Banknote className="h-3.5 w-3.5 text-[#35BFA3]" /> Download bank file
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmPay(true)}
+                  className="h-9 px-5 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] shadow-2xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <Lock className="h-3.5 w-3.5" /> Mark as paid
+                </button>
+              </>
+            )}
+            {isMaker && run.status === "Paid" && (
+              <button
+                type="button"
+                onClick={() => exportFile("bank")}
+                className="h-9 px-3 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] cursor-pointer flex items-center gap-1.5"
+              >
+                <Banknote className="h-3.5 w-3.5 text-[#35BFA3]" /> Download bank file
+              </button>
+            )}
+          </div>
+        </div>
+
         {run.status === "Open" && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[12px] font-bold text-[#203430]">
-                Progress · {processedCount} of {headcount} ready
+                Payslips ready · {processedCount} of {headcount}
               </p>
               <p className="text-[12px] font-bold text-[#35BFA3] tabular-nums">{progressPct}%</p>
             </div>
@@ -318,7 +343,7 @@ export function PayrollRunBar({
             autoFocus
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="What should Finance correct?"
+            placeholder="Tell Finance what to correct"
             className="flex-1 h-10 px-3 bg-[#F7F7F7] border border-[#EBECEB] rounded-[8px] text-[12px] text-[#203430] outline-none focus:border-[#35BFA3]"
           />
           <button
@@ -341,8 +366,8 @@ export function PayrollRunBar({
       {confirmPay && (
         <div className="mx-5 sm:mx-6 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#F8FCF3] border border-[#35BFA3] px-4 py-3">
           <p className="text-[12px] text-[#203430] leading-relaxed">
-            Pay <strong>{run.headcount}</strong> people <strong>{format(run.totalNet || 0)}</strong> for{" "}
-            {period}? This locks the month and cannot be undone.
+            Mark <strong>{run.headcount}</strong> people as paid for <strong>{format(run.totalNet || 0)}</strong> in{" "}
+            {period}? This closes the month and cannot be undone. Download the bank file first if you have not already sent the transfers.
           </p>
           <div className="flex gap-2 shrink-0">
             <button
@@ -358,13 +383,13 @@ export function PayrollRunBar({
                 const res = disburseRun(period, actor);
                 act(
                   res,
-                  `${period} paid · ${res.paid ?? 0} payslips · ${res.claims ?? 0} claim(s) reimbursed`
+                  `${period} paid · ${res.paid ?? 0} payslips · ${res.claims ?? 0} medical claim(s) reimbursed`
                 );
                 setConfirmPay(false);
               }}
               className="h-9 px-4 rounded-xl text-xs font-bold text-white bg-[#35BFA3] hover:bg-[#28C2A9] cursor-pointer"
             >
-              Yes, pay now
+              Yes, mark as paid
             </button>
           </div>
         </div>
