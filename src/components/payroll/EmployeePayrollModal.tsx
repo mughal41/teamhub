@@ -58,6 +58,10 @@ export interface EmployeePayrollModalProps {
   /** The period's payroll run is submitted/approved/paid — no edits allowed */
   locked?: boolean;
   onDownloadPayslip?: (employee: any) => void;
+  presentation?: "modal" | "page";
+  onPreviewPayslip?: () => void;
+  nextPerson?: { id: string; name: string } | null;
+  onNext?: () => void;
 }
 
 type SectionKey = "earnings" | "attendance" | "deductions";
@@ -79,7 +83,12 @@ function EmployeePayrollModalInner({
   onSaveDraft,
   onFinalize,
   locked = false,
+  presentation = "modal",
+  onPreviewPayslip,
+  nextPerson,
+  onNext,
 }: EmployeePayrollModalProps) {
+  const isPage = presentation === "page";
   const { canManage } = useAuth();
   const hasPayrollAccess = canManage("payroll");
   const canEdit = hasPayrollAccess && !locked;
@@ -466,7 +475,12 @@ function EmployeePayrollModalInner({
 
   const handleSaveDraftClick = () => {
     onSaveDraft?.({ ...currentModalRecord, status: "Draft" });
-    onClose();
+    if (!isPage) onClose();
+  };
+
+  const openPreview = () => {
+    if (onPreviewPayslip) onPreviewPayslip();
+    else setIsPayslipOpen(true);
   };
 
   const handleConfirmFinalizeClick = () => {
@@ -514,14 +528,22 @@ function EmployeePayrollModalInner({
   return (
     <>
       <div
-        className="fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
-        onClick={onClose}
+        className={
+          isPage
+            ? "relative"
+            : "fixed inset-0 bg-[#203430]/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+        }
+        onClick={isPage ? undefined : onClose}
       >
         <div
-          role="dialog"
-          aria-modal="true"
+          role={isPage ? undefined : "dialog"}
+          aria-modal={isPage ? undefined : true}
           aria-label="Check payslip"
-          className="bg-white w-full max-w-5xl max-h-[93dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] animate-in zoom-in-95 duration-200 relative"
+          className={
+            isPage
+              ? "bg-white w-full rounded-[16px] shadow-sm flex flex-col overflow-hidden border border-[#EBECEB] relative"
+              : "bg-white w-full max-w-5xl max-h-[93dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] animate-in zoom-in-95 duration-200 relative"
+          }
           onClick={(e) => e.stopPropagation()}
         >
           {/* 1. CLEAN HEADER */}
@@ -561,21 +583,23 @@ function EmployeePayrollModalInner({
               </span>
               <button
                 type="button"
-                onClick={() => setIsPayslipOpen(true)}
+                onClick={openPreview}
                 aria-label={isFinalizedOrPaid ? "View payslip" : "Preview payslip"}
                 className="h-9 px-2.5 sm:px-3.5 rounded-xl bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] text-[#203430] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
               >
                 <FileText className="h-3.5 w-3.5 text-[#0E4D41]" />
                 <span className="hidden sm:inline">{isFinalizedOrPaid ? "View payslip" : "Preview payslip"}</span>
               </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="h-9 w-9 flex items-center justify-center rounded-[8px] border border-[#E5E6E6] text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              {!isPage && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="h-9 w-9 flex items-center justify-center rounded-[8px] border border-[#E5E6E6] text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -625,7 +649,7 @@ function EmployeePayrollModalInner({
           </div>
 
           {/* 3. COLLAPSIBLE ACCORDION FIELDS (LEFT) + LARGE SUMMARY PANEL (RIGHT) */}
-          <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 bg-[#F9FAFB]">
+          <div className={isPage ? "p-5 sm:p-6 bg-[#F9FAFB]" : "p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 bg-[#F9FAFB]"}>
             {validationError && (
               <div className="mb-4 bg-red-50 border border-red-200 text-[#E63D4B] text-xs px-4 py-3 rounded-xl flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -1494,8 +1518,17 @@ function EmployeePayrollModalInner({
                 onClick={onClose}
                 className="h-9 px-4 rounded-xl text-xs font-bold text-[#203430] bg-white border border-[#E5E6E6] hover:bg-[#F7F7F7] transition-colors cursor-pointer shadow-2xs"
               >
-                Close
+                {isPage ? "Back to people" : "Close"}
               </button>
+              {isPage && nextPerson && onNext && (
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="h-9 px-4 rounded-xl text-xs font-bold text-[#0E4D41] bg-[#E4F2D3] hover:bg-[#D8ECBE] transition-colors cursor-pointer"
+                >
+                  Next: {nextPerson.name}
+                </button>
+              )}
 
               {isEditing && canEdit && (
                 <>
@@ -1521,7 +1554,7 @@ function EmployeePayrollModalInner({
 
           {/* CONFIRM FINALIZATION OVERLAY */}
           {showConfirmFinalize && (
-            <div className="absolute inset-0 bg-[#203430]/35 backdrop-blur-xs flex items-center justify-center p-4 z-20 animate-in fade-in">
+            <div className={`${isPage ? "fixed" : "absolute"} inset-0 bg-[#203430]/35 backdrop-blur-xs flex items-center justify-center p-4 z-40 animate-in fade-in`}>
               <div className="bg-white rounded-2xl border border-[#EBECEB] shadow-2xl p-6 max-w-md w-full text-center space-y-4">
                 <div className="w-12 h-12 rounded-full bg-[#E4F2D3] text-[#0E4D41] flex items-center justify-center mx-auto">
                   <CheckCircle className="h-6 w-6" />
@@ -1574,12 +1607,14 @@ function EmployeePayrollModalInner({
         </div>
       </div>
 
-      <PayslipModal
-        isOpen={isPayslipOpen}
-        onClose={() => setIsPayslipOpen(false)}
-        employee={isFinalizedOrPaid ? employee : currentModalRecord}
-        period={period}
-      />
+      {!onPreviewPayslip && (
+        <PayslipModal
+          isOpen={isPayslipOpen}
+          onClose={() => setIsPayslipOpen(false)}
+          employee={isFinalizedOrPaid ? employee : currentModalRecord}
+          period={period}
+        />
+      )}
     </>
   );
 }

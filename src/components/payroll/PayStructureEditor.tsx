@@ -31,6 +31,7 @@ export interface PayStructureEditorProps {
   availableDepartments?: string[];
   onSave: (structure: PayStructure) => void;
   onCancel: () => void;
+  presentation?: "modal" | "page";
 }
 
 export const EARNINGS_CATALOG = [
@@ -1327,7 +1328,9 @@ function CreatePayStructureModal({
   ],
   onSave,
   onCancel,
+  presentation = "modal",
 }: PayStructureEditorProps) {
+  const isPage = presentation === "page";
   const isDuplicate = mode === "create" && Boolean(initialStructure);
 
   const defaultEarnings: PayComponent[] = React.useMemo(() => {
@@ -1547,12 +1550,22 @@ function CreatePayStructureModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#161c1a]/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
+      className={
+        isPage
+          ? "w-full"
+          : "fixed inset-0 z-50 bg-[#161c1a]/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      }
+      role={isPage ? undefined : "dialog"}
+      aria-modal={isPage ? undefined : true}
       aria-label={isDuplicate ? "Duplicate Pay Structure" : "Create Pay Structure"}
     >
-      <div className="w-full max-w-5xl rounded-2xl bg-white border border-[#EBECEB] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div
+        className={
+          isPage
+            ? "w-full rounded-[16px] bg-white border border-[#EBECEB] shadow-sm overflow-hidden flex flex-col"
+            : "w-full max-w-5xl rounded-2xl bg-white border border-[#EBECEB] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        }
+      >
         <div className="px-6 py-4 border-b border-[#EBECEB] bg-[#FAFBFB] flex flex-wrap items-center justify-between gap-4 shrink-0">
           <div>
             <h2 className="font-display text-[17px] font-bold text-[#203430] leading-tight">

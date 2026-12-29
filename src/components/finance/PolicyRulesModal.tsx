@@ -34,9 +34,13 @@ type PolicyTab = "medical" | "late";
 export function PolicyRulesModal({
   initialTab = "late",
   onClose,
+  presentation = "modal",
+  onTabChange,
 }: {
   initialTab?: PolicyTab;
   onClose: () => void;
+  presentation?: "modal" | "page";
+  onTabChange?: (tab: PolicyTab) => void;
 }) {
   const { format } = useCurrency();
   const { showToast, toastNode } = useToast();
@@ -45,24 +49,23 @@ export function PolicyRulesModal({
   const medicalRules = useDbRefresh(getMedicalQuotaRules);
   const lateRules = useDbRefresh(getLateDeductionRules);
 
-  return (
-    <FinanceModal
-      title="Compensation & Deduction Policies"
-      subtitle="Configure universal medical quotas and late-arrival deduction formulas (fixed, per-minute, threshold, or slabs)."
-      maxWidth="max-w-3xl"
-      onClose={onClose}
-      footer={
-        <button type="button" className={secondaryBtn} onClick={onClose}>
-          Done
-        </button>
-      }
-    >
+  React.useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  const selectTab = (next: PolicyTab) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
+
+  const body = (
+    <>
       {toastNode}
 
       <div className="flex items-center gap-1.5 bg-[#F2F4F3] p-1 rounded-xl w-fit">
         <button
           type="button"
-          onClick={() => setTab("late")}
+          onClick={() => selectTab("late")}
           className={cn(
             "h-8 px-3.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer",
             tab === "late" ? "bg-white text-[#0E4D41] shadow-xs" : "text-[#63716E] hover:text-[#203430]"
@@ -73,7 +76,7 @@ export function PolicyRulesModal({
         </button>
         <button
           type="button"
-          onClick={() => setTab("medical")}
+          onClick={() => selectTab("medical")}
           className={cn(
             "h-8 px-3.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer",
             tab === "medical" ? "bg-white text-[#0E4D41] shadow-xs" : "text-[#63716E] hover:text-[#203430]"
@@ -99,6 +102,41 @@ export function PolicyRulesModal({
           onToast={showToast}
         />
       )}
+    </>
+  );
+
+  if (presentation === "page") {
+    return (
+      <div className="bg-white rounded-[16px] border border-[#EBECEB] shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#EBECEB]">
+          <h2 className="text-[16px] font-bold text-[#203430]">Compensation & Deduction Policies</h2>
+          <p className="text-[12px] text-[#63716E] mt-1">
+            Set late-arrival deductions and medical yearly limits used when checking payslips.
+          </p>
+        </div>
+        <div className="p-5 space-y-4">{body}</div>
+        <div className="px-5 py-3.5 border-t border-[#EBECEB] flex justify-end">
+          <button type="button" className={secondaryBtn} onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <FinanceModal
+      title="Compensation & Deduction Policies"
+      subtitle="Configure universal medical quotas and late-arrival deduction formulas (fixed, per-minute, threshold, or slabs)."
+      maxWidth="max-w-3xl"
+      onClose={onClose}
+      footer={
+        <button type="button" className={secondaryBtn} onClick={onClose}>
+          Done
+        </button>
+      }
+    >
+      {body}
     </FinanceModal>
   );
 }

@@ -12,6 +12,7 @@ export interface EmployeeOverrideModalProps {
   structure: PayStructure | null;
   existingOverride?: EmployeeCompensationOverride | null;
   onSaveOverride: (override: EmployeeCompensationOverride) => void;
+  presentation?: "modal" | "page";
 }
 
 export function EmployeeOverrideModal({
@@ -21,7 +22,9 @@ export function EmployeeOverrideModal({
   structure,
   existingOverride,
   onSaveOverride,
+  presentation = "modal",
 }: EmployeeOverrideModalProps) {
+  const isPage = presentation === "page";
   if (!isOpen || !employee || !structure) return null;
 
   // Read-only: base salary changes only through Increments (approval, effective date, audit)
@@ -80,16 +83,26 @@ export function EmployeeOverrideModal({
 
   return (
     <div
-      className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
-      onClick={onClose}
+      className={
+        isPage
+          ? "w-full"
+          : "fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      }
+      onClick={isPage ? undefined : onClose}
     >
       <div
-        className="bg-white w-full max-w-[620px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+        className={
+          isPage
+            ? "bg-white w-full rounded-[16px] shadow-sm flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+            : "bg-white w-full max-w-[620px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[16px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+        }
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
-          <div className="h-1 w-9 rounded-full bg-slate-200" />
-        </div>
+        {!isPage && (
+          <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+            <div className="h-1 w-9 rounded-full bg-slate-200" />
+          </div>
+        )}
         {/* Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="min-w-0">

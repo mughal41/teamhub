@@ -25,6 +25,7 @@ export interface PayslipModalProps {
   employee: any;
   /** Kept for compatibility — the period is read from the payslip record itself */
   period?: string;
+  presentation?: "modal" | "page";
 }
 
 const KIND_DOT: Record<string, string> = {
@@ -92,16 +93,17 @@ function LineList({
   );
 }
 
-export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModalProps) {
+export function PayslipModal({ isOpen, onClose, employee: record, presentation = "modal" }: PayslipModalProps) {
   const { format } = useCurrency();
+  const isPage = presentation === "page";
   const view = React.useMemo(() => (isOpen && record ? buildPayslipView(record) : null), [isOpen, record]);
 
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isPage) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isPage]);
 
   if (!isOpen || !record || !view) return null;
 
@@ -115,16 +117,16 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
     { label: "Paid", by: view.trail.paidBy, on: view.trail.paidOn, who: "Finance" },
   ];
 
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-[#203430]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
-      onClick={onClose}
-    >
+  const document = (
       <div
-        role="dialog"
-        aria-modal="true"
+        role={isPage ? undefined : "dialog"}
+        aria-modal={isPage ? undefined : true}
         aria-label={`Payslip ${view.periodLabel}`}
-        className="payslip-print bg-white w-full max-w-[860px] max-h-[94dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] animate-in zoom-in-95 duration-200"
+        className={
+          isPage
+            ? "payslip-print bg-white w-full max-w-[860px] rounded-[16px] shadow-sm flex flex-col overflow-hidden border border-[#EBECEB] mx-auto"
+            : "payslip-print bg-white w-full max-w-[860px] max-h-[94dvh] sm:max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] animate-in zoom-in-95 duration-200"
+        }
         onClick={(e) => e.stopPropagation()}
       >
         {/* Toolbar */}
@@ -141,18 +143,20 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
             >
               <Printer className="h-3.5 w-3.5" /> Print / Save PDF
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="h-9 w-9 rounded-xl flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            {!isPage && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-[#63716E] hover:text-[#203430] hover:bg-[#F7F7F7] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="payslip-body overflow-y-auto flex-1 min-h-0 p-4 sm:p-6 space-y-4 bg-[#F9FAFB]">
+        <div className={cn("payslip-body p-4 sm:p-6 space-y-4 bg-[#F9FAFB]", isPage ? "" : "overflow-y-auto flex-1 min-h-0")}>
           {!isPaid && (
             <div className="flex items-start gap-2 rounded-xl px-3 py-2.5 text-[11px] bg-[#FFF8E7] text-[#203430]">
               <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -315,6 +319,16 @@ export function PayslipModal({ isOpen, onClose, employee: record }: PayslipModal
           </p>
         </div>
       </div>
+  );
+
+  if (isPage) return document;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#203430]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      {document}
     </div>
   );
 }

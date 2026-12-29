@@ -57,7 +57,7 @@ import {
   getMonthlyPayrollAnalytics,
 } from "../lib/payrollResolver";
 import { canAccessNav } from "../lib/rbac";
-import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
+import { payrollRulesPath } from "../lib/payrollPages";
 import {
   EmployeeCell,
   StatusPill,
@@ -84,7 +84,6 @@ export default function FinanceDashboardPage() {
   const employees = useDbRefresh(getEmployees);
   const empById = React.useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
 
-  const [showPoliciesModal, setShowPoliciesModal] = React.useState(false);
 
   const pendingInc = increments.filter(
     (r) =>
@@ -665,7 +664,7 @@ export default function FinanceDashboardPage() {
               <div className="pt-3 mt-3 border-t border-[#F0F2F1] flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-bold">
                 <button
                   type="button"
-                  onClick={() => setShowPoliciesModal(true)}
+                  onClick={() => navigate(payrollRulesPath("late", "dashboard"))}
                   className="inline-flex items-center gap-1.5 text-[#0E4D41] hover:text-[#35BFA3] transition-colors cursor-pointer bg-transparent border-none p-0"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -786,9 +785,6 @@ export default function FinanceDashboardPage() {
         ]}
       />
 
-      {showPoliciesModal && (
-        <PolicyRulesModal initialTab="late" onClose={() => setShowPoliciesModal(false)} />
-      )}
     </AppLayout>
   );
 }

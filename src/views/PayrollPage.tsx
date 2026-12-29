@@ -1,9 +1,8 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
 import {
   getCollection,
-  saveCollection,
   Employee,
   PayStructure,
   EmployeeCompensationOverride,
@@ -42,21 +41,17 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { EmployeePayrollModal } from "../components/payroll/EmployeePayrollModal";
-import { PayslipModal } from "../components/payroll/PayslipModal";
 import { PayrollRunBar } from "../components/payroll/PayrollRunBar";
-import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
-import {
-  getEmployeePayStructure,
-  getEmployeeOverride,
-  calculateEmployeePayrollBreakdown,
-  getMonthlyPayrollAnalytics,
-  periodEndOf,
-} from "../lib/payrollResolver";
-import { isLocked, money, payslipStatusLabel, periodKey, periodLabel, recordsForPeriod, upsertPayrollRecord } from "../lib/payrollRun";
+import { getMonthlyPayrollAnalytics } from "../lib/payrollResolver";
+import { isLocked, money, payslipStatusLabel, periodKey, periodLabel, recordsForPeriod } from "../lib/payrollRun";
 import { currentCycleParts } from "../lib/cycle";
-import { getPayableArrears, getPayableClaims } from "../lib/finance";
-import { logAudit } from "../lib/audit";
+import {
+  buildPeriodPayrolls,
+  payrollCheckPath,
+  payrollPayslipPath,
+  payrollRulesPath,
+  periodPartsFromKey,
+} from "../lib/payrollPages";
 import { MobileEmployeeCard } from "../components/ui/MobileEmployeeCard";
 
 function SegmentedProgressBar({
@@ -97,6 +92,8 @@ function SegmentedProgressBar({
 
 export default function PayrollPage({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { canManage, isOwnOnly, user } = useAuth();
   const canRunPayroll = canManage("payroll");
   const payrollOwnOnly = isOwnOnly("payroll");
@@ -143,9 +140,17 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   }, []);
 
   // Monthly Payroll Period selector state (Default June 2035 matching Figma)
-  // Opens on the current cycle (month after the last paid payroll)
-  const [selectedMonth, setSelectedMonth] = React.useState(() => currentCycleParts().month);
-  const [selectedYear, setSelectedYear] = React.useState(() => currentCycleParts().year);
+  // Opens on the current cycle (month after the last paid payroll), or the month in the URL
+  const queryPeriod = periodPartsFromKey(searchParams.get("period") || "");
+  const [selectedMonth, setSelectedMonth] = React.useState(() => queryPeriod?.month || currentCycleParts().month);
+  const [selectedYear, setSelectedYear] = React.useState(() => queryPeriod?.year || currentCycleParts().year);
+
+  React.useEffect(() => {
+    const parts = periodPartsFromKey(searchParams.get("period") || "");
+    if (!parts) return;
+    setSelectedMonth(parts.month);
+    setSelectedYear(parts.year);
+  }, [searchParams]);
 
   React.useEffect(() => {
     setStatusFilter("All");
@@ -187,15 +192,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   const [isPageSizeOpen, setIsPageSizeOpen] = React.useState(false);
   const pageSizeRef = React.useRef<HTMLDivElement>(null);
 
-  // Modal & Toast states
-  const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [toast, setToast] = React.useState<string | null>(null);
-
-  // Payslip inspection modal states
-  const [payslipEmployee, setPayslipEmployee] = React.useState<any | null>(null);
-  const [isPayslipModalOpen, setIsPayslipModalOpen] = React.useState(false);
-  const [isPoliciesModalOpen, setIsPoliciesModalOpen] = React.useState(false);
 
   // Chart reporting period & interactive series states
   const [chartYear, setChartYear] = React.useState("2035");
@@ -221,6 +218,17 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
     setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 4000);
+  };
+
+  React.useEffect(() => {
+    const msg = (location.state as { toast?: string } | null)?.toast;
+    if (!msg) return;
+    showToast(msg);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: {} });
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  const rememberPeriod = (month: string, year: string) => {
+    setSearchParams({ period: periodKey(`${month} ${year}`) }, { replace: true });
   };
 
   // Close dropdowns on click outside
@@ -263,88 +271,18 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
 
   // Build unified payroll items for the period:
   // Maps all eligible employees to their current period payroll status (Paid, Processed, Draft, Pending, or Not Processed)
-  const currentPeriodPayrolls = React.useMemo(() => {
-    const list: any[] = [];
-    const processedIds = new Set<string>();
-
-    const targetMonthAbbr = String(selectedMonth || "").slice(0, 3).toLowerCase();
-    const targetYearSuffix = String(selectedYear || "").slice(-2);
-
-    // 1. Add existing payroll records matching this period
-    (payrolls || []).forEach((p) => {
-      if (!p) return;
-      const pDate = String(p.date || "").toLowerCase();
-      const matchesMonth = targetMonthAbbr ? pDate.includes(targetMonthAbbr) : false;
-      const matchesYear = pDate.includes(targetYearSuffix) || pDate.includes(selectedYear);
-
-      if (matchesMonth && matchesYear) {
-        const struc = getEmployeePayStructure(p.id, p.subRole || p.dept, payStructures);
-        const override = getEmployeeOverride(p.id, struc?.id, compOverrides);
-
-        list.push({
-          ...p,
-          structureId: p.structureId || struc?.id,
-          structureName: p.structureName || struc?.name,
-          hasOverride: p.hasOverride !== undefined ? p.hasOverride : !!override,
-        });
-        if (p.id) processedIds.add(p.id);
-      }
-    });
-
-    // 2. For employees without a processed payroll record this period, surface them as 'Not Processed'
-    // so administrators can initiate "Process Payroll" directly from the Payroll List,
-    // computed dynamically from assigned pay structures and compensation overrides
-    (employees || []).forEach((emp) => {
-      if (!emp || !emp.id) return;
-      if (!processedIds.has(emp.id)) {
-        const struc = getEmployeePayStructure(emp.id, emp.dept, payStructures);
-        const override = getEmployeeOverride(emp.id, struc?.id, compOverrides);
-        const breakdown = calculateEmployeePayrollBreakdown({
-          employee: emp,
-          structure: struc,
-          override,
-          periodEnd: periodEndOf(selectedMonth, selectedYear),
-          // Same approved medical claims the payslip modal will add, so list and modal agree
-          customReimbursements: getPayableClaims(emp.id).map((c) => ({
-            id: c.id,
-            name: `Medical claim ${c.id}`,
-            amount: c.approvedAmount ?? c.amount,
-          })),
-          arrears: getPayableArrears(emp.id).reduce((s, x) => s + x.amount, 0),
-        });
-
-        list.push({
-          id: emp.id,
-          name: emp.name || "Employee",
-          role: emp.role || "Staff",
-          subRole: emp.dept || "Department",
-          date: `28 ${(selectedMonth || "Jun").slice(0, 3)} ${targetYearSuffix}`,
-          salary: `$${breakdown.baseSalary.toLocaleString()}`,
-          allowance: `$${breakdown.totalAllowances.toLocaleString()}`,
-          overtime: breakdown.overtimeAmount > 0 ? `$${breakdown.overtimeAmount.toLocaleString()}` : "—",
-          incen: breakdown.incentiveAmount > 0 ? `$${breakdown.incentiveAmount.toLocaleString()}` : "—",
-          deduct: `$${breakdown.totalDeductions.toLocaleString()}`,
-          total: `$${breakdown.netPayable.toLocaleString()}`,
-          status: "Not Processed",
-          avatar:
-            emp.avatar ||
-            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80",
-          structureId: struc?.id,
-          structureName: struc?.name,
-          hasOverride: !!override,
-        });
-      }
-    });
-
-    return list;
-  }, [
-    payrolls,
-    employees,
-    payStructures,
-    compOverrides,
-    selectedMonth,
-    selectedYear,
-  ]);
+  const currentPeriodPayrolls = React.useMemo(
+    () =>
+      buildPeriodPayrolls({
+        payrolls,
+        employees,
+        payStructures,
+        compOverrides,
+        month: selectedMonth,
+        year: selectedYear,
+      }),
+    [payrolls, employees, payStructures, compOverrides, selectedMonth, selectedYear]
+  );
 
   // Aggregate metrics for KPI cards
   const totalBaseSalary = currentPeriodPayrolls.reduce(
@@ -470,36 +408,9 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
     return filteredPayrolls.slice(start, start + pageSize);
   }, [filteredPayrolls, currentPage, pageSize]);
 
-  // Row Click opens modal
   const handleRowClick = (employee: any) => {
-    setSelectedEmployee(employee);
-    setIsModalOpen(true);
-  };
-
-  // Payslips are saved per employee AND period, and only while the period's run is Open.
-  // Paying out happens for the whole period in the Payroll Run bar (maker-checker).
-  const savePayslip = (updatedRecord: any, okMsg: string) => {
-    if (!canRunPayroll) return;
-    const res = upsertPayrollRecord(updatedRecord);
-    if (!res.ok) {
-      showToast(res.reason || "This payroll period is locked.");
-      return;
-    }
-    setPayrolls(getCollection<any[]>("db_payroll", []));
-    showToast(okMsg);
-  };
-
-  const handleSaveDraft = (updatedRecord: any) =>
-    savePayslip(updatedRecord, `Saved ${updatedRecord.name}'s payslip. You can finish it later.`);
-
-  const handleFinalize = (updatedRecord: any) => {
-    savePayslip(updatedRecord, `${updatedRecord.name}'s payslip is ready.`);
-    logAudit({
-      module: "Payroll",
-      action: "Finalized payslip",
-      target: `${updatedRecord.id} · ${updatedRecord.name} · ${activePeriodLabel}`,
-      amount: parseFloat(String(updatedRecord.total).replace(/[^0-9.-]/g, "")) || 0,
-    });
+    if (!employee?.id) return;
+    navigate(payrollCheckPath(activePeriodLabel, employee.id));
   };
 
   const periodLocked = isLocked(activePeriodLabel);
@@ -535,8 +446,8 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   const trendLabel = prevRecords.length ? `vs ${periodLabel(prevKey).split(" ")[0]}` : "no prior month";
 
   const handleDownloadPayslip = (emp: any) => {
-    setPayslipEmployee(emp);
-    setIsPayslipModalOpen(true);
+    if (!emp?.id) return;
+    navigate(payrollPayslipPath(activePeriodLabel, emp.id, "list"));
   };
 
   const body = (
@@ -1053,6 +964,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                           type="button"
                           onClick={() => {
                             setSelectedMonth(m);
+                            rememberPeriod(m, selectedYear);
                             setCurrentPage(1);
                           }}
                           className={cn(
@@ -1077,6 +989,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
                           type="button"
                           onClick={() => {
                             setSelectedYear(y);
+                            rememberPeriod(selectedMonth, y);
                             setCurrentPage(1);
                           }}
                           className={cn(
@@ -1135,7 +1048,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
               {(canRunPayroll || user?.roleId === "hr_manager") && (
                 <button
                   type="button"
-                  onClick={() => setIsPoliciesModalOpen(true)}
+                  onClick={() => navigate(payrollRulesPath("late", "payroll"))}
                   className="flex items-center gap-1.5 h-[34px] px-3 rounded-[8px] text-[12px] font-bold border border-[#E5E6E6] bg-white text-[#203430] hover:bg-[#F7F7F7] transition-colors cursor-pointer shadow-2xs"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E4D41]" />
@@ -1767,28 +1680,6 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
             ))}
           </div>
         </footer>
-      )}
-
-      <EmployeePayrollModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        employee={selectedEmployee}
-        period={activePeriodLabel}
-        onSaveDraft={handleSaveDraft}
-        onFinalize={handleFinalize}
-        locked={periodLocked}
-        onDownloadPayslip={handleDownloadPayslip}
-      />
-
-      <PayslipModal
-        isOpen={isPayslipModalOpen}
-        onClose={() => setIsPayslipModalOpen(false)}
-        employee={payslipEmployee}
-        period={activePeriodLabel}
-      />
-
-      {isPoliciesModalOpen && (
-        <PolicyRulesModal initialTab="late" onClose={() => setIsPoliciesModalOpen(false)} />
       )}
 
       <MobileQuickActionBar

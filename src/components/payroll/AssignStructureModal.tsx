@@ -24,6 +24,7 @@ export interface AssignStructureModalProps {
     assignedDepartments: string[],
     effectiveDate: string
   ) => void;
+  presentation?: "modal" | "page";
 }
 
 export function AssignStructureModal({
@@ -33,7 +34,9 @@ export function AssignStructureModal({
   allStructures = [],
   employees,
   onApplyAssignment,
+  presentation = "modal",
 }: AssignStructureModalProps) {
+  const isPage = presentation === "page";
   const [scopeType, setScopeType] = React.useState<"department" | "employees">("employees");
   const [selectedDept, setSelectedDept] = React.useState<string>("All");
   const [selectedEmpIds, setSelectedEmpIds] = React.useState<string[]>(
@@ -126,19 +129,29 @@ export function AssignStructureModal({
 
   return (
     <div
-      className="fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
+      className={
+        isPage
+          ? "w-full"
+          : "fixed inset-0 bg-[#161c1a]/60 backdrop-blur-[3px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      }
+      onClick={isPage ? undefined : onClose}
+      role={isPage ? undefined : "dialog"}
+      aria-modal={isPage ? undefined : true}
       aria-label="Assign Pay Structure"
     >
       <div
-        className="bg-white w-full max-w-[640px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[18px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+        className={
+          isPage
+            ? "bg-white w-full rounded-[16px] shadow-sm flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+            : "bg-white w-full max-w-[640px] max-h-[92dvh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-[18px] shadow-2xl flex flex-col overflow-hidden border border-[#EBECEB] select-none"
+        }
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
-          <div className="h-1 w-9 rounded-full bg-slate-200" />
-        </div>
+        {!isPage && (
+          <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0">
+            <div className="h-1 w-9 rounded-full bg-slate-200" />
+          </div>
+        )}
 
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 border-b border-[#EBECEB] flex items-center justify-between gap-2 shrink-0 bg-white">

@@ -39,7 +39,8 @@ import {
   rejectClaim,
   submitClaim,
 } from "../lib/finance";
-import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
+import { useNavigate } from "react-router-dom";
+import { payrollRulesPath } from "../lib/payrollPages";
 import { currentPeriodEnd } from "../lib/cycle";
 import {
   EmployeeCell,
@@ -63,6 +64,7 @@ const TABS: Tab[] = ["All", "Pending", "Approved", "Reimbursed", "Rejected"];
 
 export default function MedicalBenefitsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, canManage, isOwnOnly } = useAuth();
+  const navigate = useNavigate();
   const canDecide = canManage("benefits");
   const ownOnly = isOwnOnly("benefits");
   const myEmployeeId = user ? ROLE_IDENTITY[user.roleId].employeeId : undefined;
@@ -84,7 +86,6 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
   const [query, setQuery] = React.useState("");
   const [reviewing, setReviewing] = React.useState<MedicalClaim | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
-  const [managingQuotas, setManagingQuotas] = React.useState(false);
 
   const sum = (list: MedicalClaim[], approved = false) =>
     list.reduce((s, c) => s + (approved ? c.approvedAmount ?? c.amount : c.amount), 0);
@@ -236,7 +237,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                     <button
                       type="button"
                       className={secondaryBtn}
-                      onClick={() => setManagingQuotas(true)}
+                      onClick={() => navigate(payrollRulesPath("medical", "benefits"))}
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                       Quota Rules
@@ -476,7 +477,7 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
                 {(canDecide || user?.roleId === "hr_manager") && (
                   <button
                     type="button"
-                    onClick={() => setManagingQuotas(true)}
+                    onClick={() => navigate(payrollRulesPath("medical", "benefits"))}
                     className="text-[11px] font-bold text-[#0E4D41] hover:underline cursor-pointer"
                   >
                     Configure
@@ -542,10 +543,6 @@ export default function MedicalBenefitsPage({ embedded = false }: { embedded?: b
             showToast(`${reviewing.id} rejected`);
           }}
         />
-      )}
-
-      {managingQuotas && (
-        <PolicyRulesModal initialTab="medical" onClose={() => setManagingQuotas(false)} />
       )}
 
       {submitting && me && (

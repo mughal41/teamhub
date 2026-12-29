@@ -1,6 +1,6 @@
 import * as React from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
-import { PolicyRulesModal } from "../components/finance/PolicyRulesModal";
 import {
   getCollection,
   saveCollection,
@@ -28,13 +28,18 @@ import {
   Check,
 } from "lucide-react";
 import { cn } from "../lib/utils";
-import { AssignStructureModal } from "../components/payroll/AssignStructureModal";
-import { EmployeeOverrideModal } from "../components/payroll/EmployeeOverrideModal";
 import {
   PayStructureEditor,
   PaycheckPreviewPanel,
   computeStructurePreview,
 } from "../components/payroll/PayStructureEditor";
+import {
+  payrollRulesPath,
+  structureAssignPath,
+  structureCreatePath,
+  structureDuplicatePath,
+  structureOverridePath,
+} from "../lib/payrollPages";
 import { useAuth } from "../context/AuthContext";
 import { getOwnEmployeeId } from "../lib/finance";
 import { logAudit } from "../lib/audit";
@@ -51,6 +56,9 @@ function getStructureIcon(scope: string) {
 
 export default function PayStructuresPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const ownEmployeeId = getOwnEmployeeId(user?.roleId);
 
   const [structures, setStructures] = React.useState<PayStructure[]>(() =>
@@ -64,7 +72,9 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
   );
 
   // Navigation & Filter State
-  const [selectedStructureId, setSelectedStructureId] = React.useState<string | null>(null);
+  const [selectedStructureId, setSelectedStructureId] = React.useState<string | null>(
+    () => searchParams.get("id")
+  );
   const [openViewSections, setOpenViewSections] = React.useState({
     earnings: true,
     deductions: false,
@@ -73,23 +83,35 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
   const [searchTerm, setSearchTerm] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<"All" | "Active" | "Inactive">("All");
 
-  // Modal Create / Duplicate & Dedicated Edit State
-  const [builderModalOpen, setBuilderModalOpen] = React.useState(false);
-  const [duplicateDraft, setDuplicateDraft] = React.useState<PayStructure | null>(null);
   const [isEditingStructure, setIsEditingStructure] = React.useState(false);
 
-  const [justCreatedId, setJustCreatedId] = React.useState<string | null>(null);
+  const [justCreatedId, setJustCreatedId] = React.useState<string | null>(
+    () => (searchParams.get("created") === "1" ? searchParams.get("id") : null)
+  );
   const [toast, setToast] = React.useState<string | null>(null);
   const [sampleBaseSalary, setSampleBaseSalary] = React.useState<number>(3500);
-
-  const [isAssignModalOpen, setIsAssignModalOpen] = React.useState(false);
-  const [isOverrideModalOpen, setIsOverrideModalOpen] = React.useState(false);
-  const [showPoliciesModal, setShowPoliciesModal] = React.useState(false);
-  const [selectedEmployeeForOverride, setSelectedEmployeeForOverride] = React.useState<Employee | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
+  };
+
+  React.useEffect(() => {
+    const id = searchParams.get("id");
+    setSelectedStructureId(id);
+    if (searchParams.get("created") === "1" && id) setJustCreatedId(id);
+  }, [searchParams]);
+
+  React.useEffect(() => {
+    const msg = (location.state as { toast?: string } | null)?.toast;
+    if (!msg) return;
+    showToast(msg);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: {} });
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  const openStructure = (id: string | null) => {
+    setSelectedStructureId(id);
+    setSearchParams(id ? { id } : {}, { replace: true });
   };
 
   React.useEffect(() => {
@@ -157,70 +179,8 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
     showToast(`Saved updates to "${updated.name}"`);
   };
 
-  const handleSaveCreatedStructure = (saved: PayStructure) => {
-    const next = [...structures, saved];
-    setStructures(next);
-    saveCollection("db_pay_structures", next);
-    logAudit({
-      module: "Compensation",
-      action: duplicateDraft ? "Duplicated Pay Structure" : "Created Pay Structure",
-      target: saved.name,
-      note: `Scope: ${saved.applicableScope}`,
-    });
-    setBuilderModalOpen(false);
-    setDuplicateDraft(null);
-    setSelectedStructureId(saved.id);
-    setJustCreatedId(saved.id);
-    showToast(`Created "${saved.name}"`);
-  };
-
   const handleDuplicateStructure = (source: PayStructure) => {
-    setDuplicateDraft({
-      ...JSON.parse(JSON.stringify(source)),
-      id: `STRUC-00${Date.now().toString().slice(-3)}`,
-      name: `${source.name} (Copy)`,
-      assignedEmployeeIds: [],
-      assignedDepartments: [],
-    });
-    setBuilderModalOpen(true);
-  };
-
-  const handleApplyAssignment = (
-    structureId: string,
-    assignedEmployeeIds: string[],
-    assignedDepartments: string[],
-    effectiveDate: string
-  ) => {
-    const next = structures.map((s) =>
-      s.id === structureId
-        ? { ...s, assignedEmployeeIds, assignedDepartments, effectiveDate }
-        : s
-    );
-    setStructures(next);
-    saveCollection("db_pay_structures", next);
-    logAudit({
-      module: "Compensation",
-      action: "Assigned Staff to Structure",
-      target: selectedStructure?.name || structureId,
-      note: `${assignedEmployeeIds.length} employee(s) enrolled`,
-    });
-    showToast(`Updated enrollment (${assignedEmployeeIds.length} staff enrolled)`);
-  };
-
-  const handleSaveOverride = (newOverride: EmployeeCompensationOverride) => {
-    const filtered = overrides.filter(
-      (o) => !(o.employeeId === newOverride.employeeId && o.structureId === newOverride.structureId)
-    );
-    const next = [...filtered, newOverride];
-    setOverrides(next);
-    saveCollection("db_comp_overrides", next);
-    logAudit({
-      module: "Compensation",
-      action: "Saved Employee Pay Override",
-      target: selectedEmployeeForOverride?.name || newOverride.employeeId,
-      note: `Structure ${newOverride.structureId}`,
-    });
-    showToast(`Saved custom allowances for ${selectedEmployeeForOverride?.name || "employee"}`);
+    navigate(structureDuplicatePath(source.id));
   };
 
   const availableDepts = React.useMemo(
@@ -285,7 +245,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setShowPoliciesModal(true)}
+                onClick={() => navigate(payrollRulesPath("late", "structures"))}
                 className="h-9 px-3.5 rounded-lg border border-[#DCE2E0] bg-white hover:border-[#0E4D41] text-xs font-semibold text-[#203430] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E4D41]" />
@@ -294,10 +254,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
 
               <button
                 type="button"
-                onClick={() => {
-                  setDuplicateDraft(null);
-                  setBuilderModalOpen(true);
-                }}
+                onClick={() => navigate(structureCreatePath())}
                 className="h-9 px-4 rounded-lg bg-[#0E4D41] hover:bg-[#0B3C32] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="h-4 w-4" />
@@ -346,7 +303,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                     className="rounded-2xl border border-[#E5E8E7] bg-white p-5 shadow-2xs hover:border-[#35BFA3] transition-all flex flex-col justify-between gap-4"
                   >
                     <div
-                      onClick={() => setSelectedStructureId(structure.id)}
+                      onClick={() => openStructure(structure.id)}
                       className="cursor-pointer space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -436,7 +393,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                         </button>
                         <button
                           type="button"
-                          onClick={() => setSelectedStructureId(structure.id)}
+                          onClick={() => openStructure(structure.id)}
                           className="h-8.5 px-3.5 rounded-xl border border-[#DCE2E0] bg-white hover:border-[#0E4D41] hover:bg-[#F8FCF3] text-xs font-bold text-[#203430] hover:text-[#0E4D41] inline-flex items-center gap-1 cursor-pointer transition-colors"
                         >
                           <span>Inspect & Edit</span>
@@ -475,7 +432,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsAssignModalOpen(true)}
+                  onClick={() => navigate(structureAssignPath(selectedStructure.id))}
                   className="h-8 px-3.5 rounded-lg bg-[#0E4D41] text-white text-xs font-semibold cursor-pointer"
                 >
                   Assign Staff
@@ -497,7 +454,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedStructureId(null);
+                  openStructure(null);
                   setJustCreatedId(null);
                 }}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#63716E] hover:text-[#0E4D41] cursor-pointer transition-colors"
@@ -517,7 +474,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsAssignModalOpen(true)}
+                  onClick={() => navigate(structureAssignPath(selectedStructure.id))}
                   className="h-9 px-3.5 rounded-xl border border-[#DCE2E0] bg-white hover:border-[#0E4D41] text-[#203430] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Users className="h-3.5 w-3.5 text-[#0E4D41]" />
@@ -826,7 +783,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                       </span>
                       <button
                         type="button"
-                        onClick={() => setIsAssignModalOpen(true)}
+                        onClick={() => navigate(structureAssignPath(selectedStructure.id))}
                         className="h-7.5 px-3 rounded-lg border border-[#DCE2E0] bg-white hover:border-[#0E4D41] text-xs font-bold text-[#0E4D41] inline-flex items-center gap-1 cursor-pointer shrink-0"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -841,7 +798,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                         </p>
                         <button
                           type="button"
-                          onClick={() => setIsAssignModalOpen(true)}
+                          onClick={() => navigate(structureAssignPath(selectedStructure.id))}
                           className="h-8 px-3.5 rounded-lg bg-[#0E4D41] text-white text-xs font-bold cursor-pointer"
                         >
                           Assign Employees
@@ -889,8 +846,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedEmployeeForOverride(emp);
-                                  setIsOverrideModalOpen(true);
+                                  navigate(structureOverridePath(selectedStructure.id, emp.id));
                                 }}
                                 className="h-7.5 px-3 rounded-lg border border-[#DCE2E0] bg-white hover:border-[#0E4D41] text-[11px] font-bold text-[#203430] cursor-pointer shrink-0"
                               >
@@ -913,7 +869,7 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
                 deductions={selectedStructure.deductions}
                 sampleBase={sampleBaseSalary}
                 onChangeSampleBase={setSampleBaseSalary}
-                onOpenPolicyRules={() => setShowPoliciesModal(true)}
+                onOpenPolicyRules={() => navigate(payrollRulesPath("late", "structures"))}
                 title="Monthly Pay Preview"
                 subtitle="Estimated take-home at sample base"
               />
@@ -922,70 +878,18 @@ export default function PayStructuresPage({ embedded = false }: { embedded?: boo
         </div>
       )}
 
-      {/* =====================================================================
-          MODALS
-         ===================================================================== */}
-      {builderModalOpen && (
-        <PayStructureEditor
-          mode="create"
-          initialStructure={duplicateDraft}
-          availableDepartments={availableDepts}
-          onSave={handleSaveCreatedStructure}
-          onCancel={() => {
-            setBuilderModalOpen(false);
-            setDuplicateDraft(null);
-          }}
-        />
-      )}
-
-      <AssignStructureModal
-        isOpen={isAssignModalOpen}
-        onClose={() => setIsAssignModalOpen(false)}
-        structure={selectedStructure}
-        allStructures={structures}
-        employees={employees}
-        onApplyAssignment={handleApplyAssignment}
-      />
-
-      <EmployeeOverrideModal
-        isOpen={isOverrideModalOpen}
-        onClose={() => {
-          setIsOverrideModalOpen(false);
-          setSelectedEmployeeForOverride(null);
-        }}
-        employee={selectedEmployeeForOverride}
-        structure={selectedStructure}
-        existingOverride={
-          selectedEmployeeForOverride && selectedStructure
-            ? overrides.find(
-                (o) =>
-                  o.employeeId === selectedEmployeeForOverride.id &&
-                  o.structureId === selectedStructure.id
-              ) || null
-            : null
-        }
-        onSaveOverride={handleSaveOverride}
-      />
-
-      {showPoliciesModal && (
-        <PolicyRulesModal initialTab="late" onClose={() => setShowPoliciesModal(false)} />
-      )}
-
       <MobileQuickActionBar
         actions={[
           {
             id: "policies",
             label: "Policies",
-            onClick: () => setShowPoliciesModal(true),
+            onClick: () => navigate(payrollRulesPath("late", "structures")),
             variant: "neutral",
           },
           {
             id: "create-structure",
             label: "Create Plan",
-            onClick: () => {
-              setDuplicateDraft(null);
-              setBuilderModalOpen(true);
-            },
+            onClick: () => navigate(structureCreatePath()),
             variant: "forest",
           },
         ]}

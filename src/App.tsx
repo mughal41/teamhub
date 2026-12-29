@@ -11,6 +11,12 @@ import EmployeeListPage from "./views/EmployeeListPage";
 import EmployeeDetailsPage from "./views/EmployeeDetailsPage";
 import LeaveManagementPage from "./views/LeaveManagementPage";
 import CompensationPage from "./views/CompensationPage";
+import PayrollEmployeePage from "./views/PayrollEmployeePage";
+import PayrollPayslipPage from "./views/PayrollPayslipPage";
+import PayrollRulesPage from "./views/PayrollRulesPage";
+import PayStructureCreatePage from "./views/PayStructureCreatePage";
+import PayStructureAssignPage from "./views/PayStructureAssignPage";
+import PayStructureOverridePage from "./views/PayStructureOverridePage";
 import AttendancePage from "./views/AttendancePage";
 import PerformancePage from "./views/PerformancePage";
 import InboxPage from "./views/InboxPage";
@@ -196,6 +202,62 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <PerformancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/payroll/rules"
+            element={
+              <ProtectedRoute>
+                <PayrollRulesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/payroll/:periodKey/:employeeId/payslip"
+            element={
+              <ProtectedRoute>
+                <PayrollPayslipPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/payroll/:periodKey/:employeeId"
+            element={
+              <ProtectedRoute>
+                <PayrollEmployeePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/structures/new"
+            element={
+              <ProtectedRoute>
+                <PayStructureCreatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/structures/:structureId/duplicate"
+            element={
+              <ProtectedRoute>
+                <PayStructureCreatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/structures/:structureId/assign"
+            element={
+              <ProtectedRoute>
+                <PayStructureAssignPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/compensation/structures/:structureId/people/:employeeId"
+            element={
+              <ProtectedRoute>
+                <PayStructureOverridePage />
               </ProtectedRoute>
             }
           />
